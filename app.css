@@ -1,0 +1,160 @@
+:root{
+  --bg:#12141a; --bg2:#171a22; --panel:#1b1f29; --panel2:#212734;
+  --line:#2c3444; --line2:#3a445a;
+  --txt:#dfe5f0; --dim:#8b96ab; --faint:#5d6779;
+  --accent:#5aa9ff; --accent2:#2b6fb8;
+  --ok:#4ec9a0; --warn:#e0a458; --bad:#e06c75;
+  --r:8px; --f:13px;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--bg); color:var(--txt);
+  font:var(--f)/1.45 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);
+  border-radius:6px;padding:4px 9px;cursor:pointer}
+button:hover{background:var(--line);border-color:var(--line2)}
+button:active{transform:translateY(1px)}
+button.pri{background:var(--accent2);border-color:var(--accent)}
+button.pri:hover{background:var(--accent)}
+button.danger{background:#3a1c20;border-color:#7a2f37;color:#ff9aa2}
+button.danger:hover{background:var(--bad);border-color:var(--bad);color:#fff}
+.sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.spacer{flex:1}
+
+/* ---------- top bar ---------- */
+#topbar{display:flex;align-items:center;gap:6px;padding:8px 10px;
+  background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto;flex-wrap:wrap}
+#topbar .brand{font-weight:700;letter-spacing:.4px;margin-right:6px}
+#topbar .brand small{color:var(--faint);font-weight:400;margin-left:6px}
+#zoomlabel{min-width:52px;text-align:center;color:var(--dim);font-variant-numeric:tabular-nums}
+
+/* ---------- layout ---------- */
+#main{flex:1;display:flex;min-height:0}
+#viewport{flex:1;position:relative;overflow:hidden;cursor:grab;
+  background:
+    radial-gradient(circle at 1px 1px, #232a37 1px, transparent 0) 0 0/24px 24px,
+    var(--bg);}
+#viewport.panning{cursor:grabbing}
+/* No static will-change here: a permanently promoted compositor layer is
+   rasterised once and then bitmap-scaled, which is what makes zoomed text
+   blurry. applyTransform() adds the hint for the duration of the gesture and
+   settleRaster() removes it, forcing a crisp re-raster at the final scale. */
+/* width:max-content matters — an absolutely positioned box otherwise shrink-to-fits
+   against the viewport, so a nowrap row overflows it and every measurement of the
+   board (fitView in particular) comes back clipped. */
+#world{position:absolute;top:0;left:0;transform-origin:0 0;width:max-content}
+
+/* ---------- containers ---------- */
+.children-area{display:flex;flex-direction:column;gap:8px;padding:8px;min-height:34px;
+  border-radius:var(--r);border:1px dashed transparent}
+/* No wrapping: a board is one row, a list is one column. Wrapping would make
+   "grows to fit its items" depend on the parent's width, which is the opposite
+   of a container sizing itself to its contents. Width is handled by pan/zoom. */
+.children-area.row{flex-direction:row;flex-wrap:nowrap;align-items:flex-start;padding:12px}
+.children-area.drop-ok{border-color:var(--accent);background:#5aa9ff12}
+/* The gutter is functional, not decorative: #canvas is shrink-to-fit, so without
+   this padding a full board leaves no empty background to drop onto and a card
+   can never be dragged back out to the top level. */
+#canvas{min-width:400px;min-height:300px;padding:64px}
+
+.node{display:flex;flex-direction:column;background:var(--panel);
+  border:1px solid var(--line);border-radius:var(--r);min-width:270px;
+  box-shadow:0 1px 3px #0006}
+/* No max-width: a card must be free to widen to fit a row of children.
+   Runaway width is bounded by .body's max-width, not by the card's. */
+.children-area.row > .node{flex:0 0 auto}
+.node.sel{border-color:var(--accent);box-shadow:0 0 0 2px #5aa9ff44}
+.node.dragging{opacity:.35}
+.node.hit{outline:2px solid var(--warn);outline-offset:2px}
+.node[data-depth="2"],.node[data-depth="4"]{background:var(--bg2)}
+.node[data-depth="3"],.node[data-depth="5"]{background:var(--panel2)}
+
+.node-head{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 4px;
+  border-bottom:1px solid var(--line);cursor:grab;user-select:none;border-radius:var(--r) var(--r) 0 0}
+.node-head:active{cursor:grabbing}
+.grip{color:var(--faint);padding:0 2px;letter-spacing:-2px;font-size:14px}
+.idb{font:600 11px/1 ui-monospace,Consolas,monospace;color:var(--accent);
+  background:#5aa9ff1c;border:1px solid #5aa9ff33;border-radius:4px;padding:3px 5px;
+  flex:0 0 auto;cursor:copy}
+.idb:hover{background:#5aa9ff33}
+.title{flex:1;min-width:40px;font-weight:600;padding:2px 4px;border-radius:4px;
+  cursor:text;outline:none;overflow-wrap:anywhere}
+.title:hover{background:#ffffff0a}
+.title:focus{background:#ffffff12;box-shadow:inset 0 0 0 1px var(--line2)}
+.title:empty::before,.body:empty::before{content:attr(data-ph);color:var(--faint);font-weight:400}
+.hbtn{background:none;border:none;padding:2px 5px;color:var(--dim);border-radius:4px;line-height:1}
+.hbtn:hover{background:var(--line);color:var(--txt)}
+.hbtn.del:hover{background:var(--bad);color:#fff}
+
+.body-wrap{position:relative;padding:6px 8px}
+.body{max-width:420px;color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere;
+  outline:none;padding:2px 4px;border-radius:4px;cursor:text;min-height:1.4em}
+.body:hover{background:#ffffff0a}
+.body:focus{background:#ffffff12;color:var(--txt);box-shadow:inset 0 0 0 1px var(--line2)}
+.node:not(.tx) .body:not(:focus){display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.more{display:none;margin-top:2px;font-size:11px;color:var(--accent);background:none;border:none;padding:2px 4px}
+.node.clamped .more{display:inline-block}
+.more:hover{background:var(--line)}
+
+.node-foot{padding:0 8px 8px;display:flex;gap:6px;flex-wrap:wrap}
+.node-foot button{font-size:11px;padding:2px 8px;color:var(--faint);background:none;border:1px dashed var(--line)}
+.node-foot button:hover{color:var(--txt);border-style:solid}
+.node.collapsed > .children-area,.node.collapsed > .node-foot,.node.collapsed > .body-wrap{display:none}
+.badge-count{font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+.empty-hint{color:var(--faint);font-size:11px;font-style:italic;padding:2px 4px;user-select:none}
+
+.drop-line{background:var(--accent);border-radius:2px;box-shadow:0 0 8px var(--accent);flex:0 0 auto}
+.children-area:not(.row) > .drop-line{height:3px;width:100%}
+.children-area.row > .drop-line{width:3px;align-self:stretch;min-height:40px}
+
+#ghost{position:fixed;z-index:9000;pointer-events:none;background:var(--accent2);
+  border:1px solid var(--accent);border-radius:6px;padding:5px 10px;font-weight:600;
+  box-shadow:0 6px 20px #000a;opacity:.95;max-width:280px;overflow:hidden;
+  white-space:nowrap;text-overflow:ellipsis}
+
+/* ---------- sidebar ---------- */
+#sidebar{width:340px;flex:0 0 auto;background:var(--panel);border-left:1px solid var(--line);
+  display:flex;flex-direction:column;min-height:0}
+#sidebar h3{margin:0;padding:10px 12px 6px;font-size:11px;letter-spacing:1px;
+  text-transform:uppercase;color:var(--faint)}
+.sb-tools{display:flex;gap:4px;padding:0 8px 8px;flex-wrap:wrap}
+.sb-tools button{font-size:11px;padding:3px 7px}
+#filter{width:calc(100% - 16px);margin:0 8px 8px;padding:5px 8px;background:var(--bg);
+  border:1px solid var(--line);border-radius:6px;color:var(--txt);font:inherit;outline:none}
+#filter:focus{border-color:var(--accent)}
+#tree{flex:1;overflow:auto;padding:0 6px 12px}
+.trow{display:flex;align-items:center;gap:5px;padding:3px 4px;border-radius:5px;cursor:pointer;
+  white-space:nowrap}
+.trow:hover{background:var(--panel2)}
+.trow.sel{background:#5aa9ff26;box-shadow:inset 0 0 0 1px var(--accent)}
+.trow.dim{opacity:.28}
+.trow.match{background:#e0a4581f}
+.chev{width:14px;flex:0 0 auto;color:var(--dim);text-align:center;font-size:10px}
+.chev.leaf{opacity:.2}
+.trow .rid{font:600 10px/1 ui-monospace,monospace;color:var(--accent);flex:0 0 auto}
+.trow .rt{overflow:hidden;text-overflow:ellipsis}
+.trow .rc{color:var(--faint);font-size:10px}
+#status{padding:6px 12px;border-top:1px solid var(--line);color:var(--faint);font-size:11px;
+  display:flex;gap:10px;flex-wrap:wrap}
+
+/* ---------- modal / toast ---------- */
+#overlay{position:fixed;inset:0;background:#000a;display:none;align-items:center;
+  justify-content:center;z-index:9500}
+#overlay.on{display:flex}
+#modal{background:var(--panel);border:1px solid var(--line2);border-radius:10px;
+  width:min(760px,92vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 60px #000}
+#modal header{padding:12px 14px;border-bottom:1px solid var(--line);font-weight:600;
+  display:flex;align-items:center;gap:10px}
+#modal header small{color:var(--faint);font-weight:400}
+#mtext{flex:1;min-height:340px;margin:0;padding:12px 14px;background:var(--bg);border:none;
+  color:var(--txt);font:12px/1.5 ui-monospace,Consolas,monospace;resize:none;outline:none}
+#modal footer{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center}
+#merr{color:var(--bad);font-size:12px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:9px 14px;
+  display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px #000a;z-index:9600;
+  transition:transform .18s ease,opacity .18s ease;opacity:0;pointer-events:none}
+#toast.on{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}

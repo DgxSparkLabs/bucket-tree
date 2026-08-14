@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bucket Tree</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<div id="topbar">
+  <span class="brand">Bucket&nbsp;Tree <small>v3</small></span>
+  <button class="pri" id="b-new">+ Bucket</button>
+  <button id="b-child" title="Add a child inside the selected bucket">+ Child</button>
+  <span class="sep"></span>
+  <button id="b-undo" title="Ctrl+Z">↶</button>
+  <button id="b-redo" title="Ctrl+Shift+Z">↷</button>
+  <span class="sep"></span>
+  <button id="b-zout">−</button><span id="zoomlabel">100%</span><button id="b-zin">+</button>
+  <button id="b-fit" title="Fit all buckets in view">Fit</button>
+  <button id="b-reset" title="Zoom 100%, origin">Reset</button>
+  <span class="sep"></span>
+  <button id="b-layout" title="Arrange the TOP-LEVEL buckets in a row (board) or a column (list)">Layout: Board</button>
+  <button id="b-col-canvas" title="Collapse every bucket on the canvas">Collapse all</button>
+  <button id="b-exp-canvas" title="Expand every bucket on the canvas">Expand all</button>
+  <span class="spacer"></span>
+  <button id="b-copy">Copy state JSON</button>
+  <button id="b-addjson">Add from JSON</button>
+  <button id="b-load">Load state JSON</button>
+  <button id="b-demo" title="Replace state with a sample tree">Demo</button>
+  <button id="b-wipe" class="danger" title="Delete every bucket">🗑</button>
+</div>
+
+<div id="main">
+  <div id="viewport">
+    <div id="world"><div id="canvas" class="children-area row"></div></div>
+  </div>
+
+  <div id="sidebar">
+    <h3>Hierarchy</h3>
+    <div class="sb-tools">
+      <button id="b-exp" title="Expand every row in THIS sidebar only">Expand all</button>
+      <button id="b-col" title="Collapse every row in THIS sidebar only">Collapse all</button>
+      <button id="b-copy2">Copy JSON</button>
+      <button id="b-load2">Load JSON</button>
+    </div>
+    <input id="filter" placeholder="Filter by text or id…">
+    <div id="tree"></div>
+    <div id="status"></div>
+  </div>
+</div>
+
+<div id="overlay"><div id="modal">
+  <header><span id="mtitle">JSON</span><small id="msub"></small><span class="spacer"></span>
+    <button class="hbtn" id="m-x">✕</button></header>
+  <textarea id="mtext" spellcheck="false"></textarea>
+  <footer><button class="pri" id="m-ok">OK</button><button id="m-copy">Copy</button>
+    <span id="merr"></span><span class="spacer"></span><button id="m-cancel">Close</button></footer>
+</div></div>
+
+<div id="toast"><span id="toast-msg"></span><button id="toast-act" style="display:none"></button></div>
+
+<script src="app.js"></script>
+</body>
+</html>
