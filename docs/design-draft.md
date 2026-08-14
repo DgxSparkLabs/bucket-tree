@@ -41,11 +41,19 @@ categories quickly, and get clean JSON out. Agents drive it through
 Scope, in order. Only pass one is settled; later passes will be
 re-scoped as we learn.
 
-- [ ] **Pass 1 — the card and the store.** File split; the show-more
-      bug fix; autosave with per-board keys and the version guard;
-      quota failure handling; the ribbon; flow control moved into it;
-      collapse means children only; text tri-state; density lens and
-      the "set all cards to" verb.
+- [ ] **Pass 1 — the card and the store.** File split (done); autosave
+      with per-board keys and the version guard; the ribbon; flow
+      control moved into it; collapse means children only; text
+      tri-state; density lens and the "set all cards to" verb.
+      Plus three live defects, listed below.
+- [ ] **Pass 1 also carries the live defects**, because each is a state
+      the user cannot get out of and all three are small:
+      the show-more bug; Escape not closing the modal; collapse hiding
+      the body and footer when it should hide children only.
+- [ ] **Quota failure handling is proposed for pass one** — see 10.5
+      for why the failure path is part of the autosave feature rather
+      than an enhancement to it. **Awaiting confirmation**; it is the
+      only pass-one scope change of any size.
 - [ ] **Pass 2 — input.** Focus model, binding table, `?` overlay,
       multi-select, arrow navigation, multi-select drag.
 - [ ] **Pass 3 — classification.** Palettes, tags, and the single
@@ -401,6 +409,12 @@ Depth selection in a gap, for a row at depth 3:
       result, and it will read as data loss.
 - [ ] **Bulk operations are scoped by the filter** and must state the
       count before acting ("select 6 buckets").
+- [ ] **Ids always match, regardless of the scope toggle.** A short id
+      or full uuid typed into the query matches that bucket even when
+      scope is set to titles-only. *Reason:* an id match is
+      unambiguous and can never be a false positive, so excluding it
+      would only ever surprise. The current filter box already behaves
+      this way and it should not regress.
 - [ ] Debounce plus a precomputed lowercase index; regex over hundreds
       of bodies on every keystroke needs both from the start.
 
@@ -561,6 +575,14 @@ View:
       board**
 - [ ] `1`–`9` palette entry N · `0` clear colour
 - [ ] `F` centre on the selection · `/` focus the filter · `?` overlay
+- [ ] `Shift+1` fit the board · `Shift+0` reset view to 100% at origin.
+      *Reason:* the first keyboard proposal bound `0` and `1` to reset
+      and fit, then `1`–`9` were reassigned to palette entries and the
+      zoom bindings were silently lost. Shifting them keeps the digit
+      row's "view" association without colliding with colour.
+      **Implementation note:** bind on `event.code` (`Digit1`,
+      `Digit0`), because `event.key` for a shifted digit is `!` and `)`
+      and varies by keyboard layout.
 - [ ] `Ctrl+Z` / `Ctrl+Shift+Z` undo / redo
 
 ## 9.3 Browser defaults
@@ -650,6 +672,10 @@ every field came back empty.
       reads "Too big for a URL — use Download."
 - [ ] **The compressed option keeps its warning permanently**, because
       its cost is true at every size and cannot be made conditional.
+- [ ] **The sidebar's own Copy JSON / Load JSON buttons are removed**
+      when this panel lands. *Reason:* two doors to one feature, one of
+      them offering fewer options, is worse than one door. No
+      capability is lost — the toolbar already does the same thing.
 
 ## 10.3 What travels
 
@@ -709,6 +735,13 @@ every field came back empty.
       visually indistinguishable from data loss — the worst possible
       first impression for a feature whose promise is "your work is
       still here".
+- [ ] **The Demo button gets the same confirm-with-export modal as
+      "Delete everything".** *Reason:* identical blast radius — it
+      replaces the entire document — and once autosave exists it
+      overwrites immediately rather than merely in memory. The
+      reasoning that produced that modal applies unchanged; it was
+      simply never applied to the second button that does the same
+      thing.
 
 ## 10.5 Quota handling — designed here, belongs in pass one
 
@@ -854,6 +887,17 @@ invalidity is created by the merge, not present in either input.
 - [ ] **Deleting a board cannot be undone** by the per-document undo
       stack, so it needs its own confirmation carrying the same
       export-first affordance as "delete everything".
+- [ ] **Undo is one capped stack per board, held in memory, discarded
+      when a board is closed — not when it is switched away from.**
+      *Reason:* switching away and back to find your history gone would
+      be surprising, and switching is cheap and frequent. Holding every
+      board's history forever would not be surprising, but it would be
+      unbounded, so "close" is the natural boundary.
+- [ ] **"Load state JSON" offers both replace-this-board and
+      create-a-new-board, defaulting to create.** *Reason:* both are
+      legitimate, so both are presented at the point of choice — and
+      between two legitimate options the destructive one is never the
+      default.
 
 ---
 
@@ -898,6 +942,31 @@ free.
 - [ ] **A ~20-line node concatenator produces the single-file build.**
       The built file goes to GitHub Releases only and is never
       committed.
+- [ ] **`.gitattributes` pins `* text=auto eol=lf`.** *Reason:*
+      `core.autocrlf` is a per-machine setting, so without this the
+      committed bytes depend on who commits. Two concrete
+      consequences: the single-file build artifact would differ by
+      platform, and a contributor with different settings could
+      introduce CRLF into an LF repo.
+- [ ] **`package.json` and `package-lock.json` stay untracked.**
+      *Reason:* they are local artifacts of `npm i jsdom`, which is
+      exactly what the README tells you to run, and the repo root
+      should keep saying it has no dependencies. **Accepted cost:**
+      jsdom's version can drift, so the headless suite is not
+      bit-reproducible across machines. Revisit if a jsdom upgrade
+      ever breaks the suite.
+- [ ] **The test harness fetches `app.js` and `app.css` over a real
+      `file://` URL** (`resources: 'usable'`) rather than inlining
+      them. *Reason:* inlining would test the concatenation, not the
+      thing that ships. It asserts `window.BT` appeared after load,
+      and that assertion was falsified on purpose by renaming
+      `app.js` — before that, "88 passed" was not evidence the
+      external script had loaded at all.
+- [ ] **`serve.js` must map `.css` to `text/css`.** *Reason:* Chrome
+      refuses a stylesheet with any other MIME in standards mode, so
+      the page rendered unstyled over http while looking perfect over
+      `file://` — a difference visible in only one of the two ways you
+      open it.
 
 ---
 
@@ -1016,57 +1085,14 @@ Do not re-propose without new evidence.
 
 # 17. Open
 
-## 17.1 From the audit, needing a decision
+Resolved items have left this section and now live where they belong —
+keybindings in 9.2, the save surface in 10.2, autosave and the Demo
+button in 10.4, multi-board undo and JSON loading in 12, id matching in
+7, and repo conventions in 14. The three live defects are scheduled in
+pass one, in section 2, so they are no longer open questions.
 
-- [ ] **Zoom keybinds were silently dropped.** The first proposal had
-      `0` reset zoom and `1` fit; the revised table reassigned `1`–`9`
-      to palette entries and `0` to clear colour. There is now **no
-      keyboard route to fit or reset the view.**
-      *Recommendation:* bind `Shift+0` reset and `Shift+1` fit, leaving
-      the unmodified digits to colour.
-- [ ] **The sidebar's own Copy JSON / Load JSON buttons** become
-      redundant once the save panel exists.
-      *Recommendation:* remove them. Two doors to one feature, one of
-      which offers fewer options, is worse than one door.
-- [ ] **The Demo button is as destructive as "Delete everything" and
-      has no confirmation.** With autosave it overwrites immediately.
-      *Recommendation:* give it the same confirm-with-export modal;
-      the reasoning that produced that modal applies unchanged.
-- [ ] **"Load state JSON" under multi-board** — replace the current
-      board, or create a new one?
-      *Recommendation:* offer both in the modal, defaulting to "create
-      a new board", because that is non-destructive and the
-      destructive option should never be the default.
-- [ ] **Does switching boards discard that board's undo stack?**
-      *Recommendation:* keep a per-board stack in memory, capped, and
-      discard on close rather than on switch. Switching away and back
-      losing your undo history would be surprising; holding every
-      board's history forever would not be.
+## 17.1 Still open
 
-## 17.2 Live defects in current code
-
-- [ ] **The show-more bug.** Two structural causes: a CSS descendant
-      combinator lets an unexpanded parent re-clamp an expanded child,
-      and `.more` is shown only while `.clamped`, which expanding
-      removes — so "show less" hides itself. **In pass one.**
-- [ ] **Escape does not close the modal.** The global handler bails on
-      `TEXTAREA` and the modal body is one.
-      *Recommendation:* joins pass one alongside the show-more fix. It
-      is three lines, it is in the same class of defect (a control you
-      cannot get out of), and the modal is about to gain the save
-      panel, the wipe confirmation and the Demo confirmation — three
-      more places to be trapped.
-- [ ] **Current collapse hides the body and footer**, contradicting the
-      decision that collapse hides children only. Corrected in pass
-      one.
-
-## 17.3 Never resolved
-
-- [ ] **Does the filter search ids?** Raised, never answered. The
-      current filter box matches short ids and full uuids, but the new
-      scope toggles are titles / body / both, which has no place for
-      it. *Recommendation:* always match ids regardless of scope, since
-      an id match is unambiguous and never a false positive.
 - [ ] **Touch and mobile.** Pointer events mean drag may work, but
       **the compact-card ribbon reveal depends on hover**, which has no
       touch equivalent. Nothing else in the design considers touch.

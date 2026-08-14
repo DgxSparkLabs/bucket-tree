@@ -68,7 +68,7 @@ exported buckets stay readable.
 
 ```sh
 npm i jsdom
-node smoke-test.js      # 88 headless assertions
+node smoke-test.js      # headless assertions
 ```
 
 The headless suite covers the data layer and that rendering produces the
