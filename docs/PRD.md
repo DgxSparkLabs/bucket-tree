@@ -1,0 +1,3843 @@
+# Bucket Tree — Product Requirements
+
+Version 1 · 2026-08-18
+
+---
+
+## 1 · Problem
+
+Structuring work means moving many small things into categories, and
+every tool makes you translate in order to do it. Outliners make you
+type when you want to point. Boards make you drag between columns
+somebody else chose. Documents make you scroll to see shape. When an AI
+agent joins the work it gets the worst of all of them — an interface
+built for eyes, scraped through a browser.
+
+The cost is mental load. Attention goes to the tool's representation
+instead of to the decision being made.
+
+**Bucket Tree gives each audience its native interface over one shared
+document.** People get a visual board and an outline they can point at.
+Agents get a scripted API and structured JSON. Neither is a translation
+of the other; they are two renderings of the same thing, and either can
+drive it.
+
+---
+
+## 2 · Who it is for
+
+**People, teams and AI agents who structure work together, with no
+server between them.**
+
+Bucket Tree runs entirely in the browser. There is no account, no sync
+service and no install. Collaboration is exchanging the work itself — a
+file, a link, a commit — and having it merge cleanly when it comes back.
+
+Three kinds of user, treated equally:
+
+- a **person** sorting their own material, pointing and dragging;
+- a **team** exchanging a board and getting their changes back without
+  loss;
+- an **AI agent** driving the page through `window.BT`, reading
+  `BT.outline()` as text rather than scraping pixels.
+
+The interface is visual; the substrate is plain JSON that all three can
+read. That is not a convenience. It is why the export stays
+human-readable rather than a binary format, and why the API is a
+designed surface rather than whatever the interface happened to expose.
+
+---
+
+## 3 · What success looks like
+
+Six criteria. Each can come out negative, and each is tied to something
+observable rather than to a feeling.
+
+| # | criterion | how it fails |
+| - | --------- | ------------ |
+| 1 | **Low mental load.** Each audience works in its own interface directly: a person never reads JSON to understand shape, an agent never parses a rendering to understand structure. | any task that forces either audience through the other's representation |
+| 2 | **Reader comprehension.** Someone opens a board you exported and understands its structure without you explaining it. | they ask what a colour means and the artifact carries no legend |
+| 3 | **Round-trip integrity.** Export, edit elsewhere, re-import: no loss, no duplicate ids, no orphaned references, no silently dropped fields. | an automated test. It fails today: `shape()` keeps four fields and discards the rest |
+| 4 | **Agent drivability, concurrently.** An agent with no documentation drives the page from `BT.help()` alone, and several people or agents drive it at once without losing each other's work. | give a blind agent a task and count its questions; run two writers and diff the result |
+| 5 | **Zero setup.** URL to first bucket: no account, no install, no build. | anything that adds a step |
+| 6 | **Durability.** No data-loss event in real use. | one loss is a failure |
+
+Criteria 3 and 4 are why the document carries merge metadata and why one
+declared field schema governs serialisation. Neither is infrastructure
+for its own sake; each is the mechanism for a criterion.
+
+---
+
+## 4 · Principles
+
+These govern decisions this document does not anticipate.
+
+**Speak each audience's native interface.** Visual for people,
+structured for machines, over one document. A feature that makes one
+audience work through the other's representation is wrong.
+
+**Settle the document format before anything writes to it.** A format
+change is cheap while nothing depends on it and expensive once
+everything does.
+
+**Guard rails, not warnings.** Where a risk is a user-facing failure,
+the product prevents it or shows it. A warning in a document protects
+nobody. The save panel disables an option before it can fail; the quota
+bar appears on a failed write and persists until one succeeds; a merge
+that discards an edit says so and offers to show what it replaced.
+
+**Verify by effect, not by presence.** A check that could not have
+failed is not a check. Watch a named value move.
+
+**Identity is a stable uuid, never a title.** Renaming must break
+nothing. This is why sorting is stable, why merge can reconcile, and why
+a reference survives its target being renamed.
+
+**No control may hide the only affordance that undoes it.** A state that
+hides interface keeps its own way back, on hover if necessary.
+
+**One glyph family per meaning.** Chevrons mean container open or
+closed, and nothing else. Words carry text state. Arrows mean direction.
+
+**Confirm proportional to irreversibility, not to scale.** Scale gets a
+description; irreversibility gets a warning. A product that shouts about
+reversible actions has taught you to ignore it by the time it needs to
+shout.
+
+**A general mechanism with a specific policy on top.** The API addresses
+collapse state per panel; the interface shares it across canvases. When
+the policy changes, the mechanism does not.
+
+**Never assume a thing is singular.** One canvas became two; one camera
+became one per canvas. Singletons do not announce their own
+obsolescence.
+
+---
+
+## 5 · Glossary
+
+| term | meaning |
+| ---- | ------- |
+| **bucket** | the unit of content: a node with a title, body, tags and children. The data. |
+| **card** | a bucket as rendered on the canvas. Bucket and card are the same thing from two sides — the document has buckets, the screen has cards. |
+| **row** | a bucket as rendered in the outline: one line, indented by depth. |
+| **board** | one document. Its own storage key, its own lock, its own share link. What you export. |
+| **root** | a named top-level tree inside a board: `main-board-content`, `trash`, `archive`. Not a bucket — it cannot be dragged, coloured, tagged or deleted. The primary root's title is the board's title and is editable; `trash` and `archive` are named by the product and are not. |
+| **rail** | a collapsed panel or root shown as a 24px named strip. Always the way back to what it hides. |
+| **canvas** | the spatial view. Buckets nest visually; layout is real DOM nesting, not coordinates. |
+| **outline** | the indented list view. A flat sequence of rows, not nested elements. |
+| **panel** | a dockable surface: Outline, Canvas, References, Trash, Archive, Checkpoints. |
+| **leaf** | one cell of the tiled layout, holding one or more panels as tabs. |
+| **workspace** | all your boards, plus what outlives any one of them: the tag and palette library, the layout, key bindings. |
+| **replica** | one browser that has written to a document, identified by `replicaId`, used for merge. |
+
+---
+
+## 6 · Non-goals
+
+- **A server, an account, or a sync service.** Not now, not later. It is
+  the constraint the design is built on.
+- **A GitHub token.** Rejected on setup cost, not on leak risk. A user
+  will do a few manual steps every time rather than one painful setup
+  once.
+- **A CRDT library.** Of the libraries surveyed, only Loro supports
+  moving a subtree, and it is 1.51 MB gzipped against a 65 KB
+  application, with a binary durable format that would cost the readable
+  JSON export. Naming it matters: the measurement is re-runnable and the
+  number will change.
+- **A general-purpose window manager.** Panels tile; they do not float,
+  and a panel cannot be popped into a window unconnected to a board.
+- **Real-time collaborative editing with cursors.** Merge on exchange,
+  not keystroke streaming.
+- **Mobile as a first-class target.** Below 640px the tiling collapses
+  to tabs. Touch gestures are not designed.
+- **A build step.** No bundler, no transpiler, no framework. ES modules
+  run natively.
+- **Rich text.** Bodies are plain text with newlines preserved.
+- **A migration framework.** Legacy input spellings are accepted;
+  storage versioning is a stamp and a guard, not a chain of transforms.
+
+---
+
+## 7 · Constraints
+
+### 7.0 · Reading this on another platform
+
+The reference implementation is a web page. The design is not. Someone
+building this in Rust and GTK, or in Swift, should be able to work from
+this document without inheriting assumptions they cannot honour — and
+without having to guess which requirements were the product and which
+were the browser.
+
+So every passage in this document is one of two things, and the
+difference is marked rather than left to be inferred.
+
+```
+ UNMARKED — the default, and nearly all of it.
+   Gestures are named by intent, never by API. Data is entity,
+   field and invariant. Algorithms are pseudocode with named
+   operations and stated tie-breaks. States are tables. Nothing
+   here needs a browser.
+
+ MARKED "Platform constraint:" — a named platform fact forces
+   this passage, and the passage is kept because the constraint
+   is real. Each one names the forcing fact and says what
+   replaces it elsewhere, or that it simply disappears.
+```
+
+The test for the second tier is that a reader can **name the forcing
+constraint**. A passage that cannot name one is not platform-bound; it
+is a platform habit, and belongs in the first tier.
+
+Two consequences worth stating plainly. Numbers like `24px`, `640px` and
+five pixels of drag threshold are UI dimensions, not platform leakage —
+they survive a port unchanged, in whatever unit that platform measures
+in. And **provenance is not requirement**: why a requirement exists,
+including the defects that motivated it, lives in the appendix, which an
+implementor may ignore entirely.
+
+**Section 7 is platform-bound in its entirety.**
+
+> Platform constraint: a browser page served over HTTP, persisting to
+> `localStorage`, rendering through the DOM.
+> Elsewhere: every ceiling in it is re-measured against the new
+> platform's own limits, and the measurement procedures in 7.3 are the
+> part worth keeping — the numbers are not.
+
+### 7.1 · Platforms
+
+| platform | status |
+| -------- | ------ |
+| Chrome, desktop — Windows, Linux, macOS | supported; reference platform for `navigator.locks` and `BroadcastChannel` |
+| Firefox, desktop — Windows, Linux, macOS | supported; Web Locks and pointer capture verified separately |
+| Safari, mobile browsers | not supported: not tested, not designed for |
+
+Serving is over HTTP or HTTPS; GitHub Pages is the reference deployment.
+Opening from `file://` is not supported: an opaque origin has no
+`localStorage`, so the entire persistence layer would be unreachable.
+
+The application ships zero runtime dependencies. The test harness may
+have them.
+
+### 7.2 · Payload expectations
+
+These are **expectations, not limits**. Each number is what the current
+design costs against a known platform ceiling. Adding a platform changes
+the table. Exceeding a number is a signal to revisit the design or the
+platform choice, not a failure of the product.
+
+| what | ceiling | current cost | measured |
+| ---- | ------- | ------------ | -------- |
+| GitHub prefill URL | ~6 KB encoded | 8 buckets 2.5 KB · 50 buckets 17 KB raw, 2.5 KB gzipped · 200 buckets 6.8 KB gzipped | yes: 302 at 6 KB, 502 at 8 KB, 414 at 12 KB |
+| Share link fragment | browser and chat-client dependent | same encoding | no |
+| `localStorage` per origin | ~5 MB, browser-documented | one board of a few hundred buckets, tens of KB | no, not with merge metadata |
+| Application payload | none imposed | ~65 KB across three files | incidentally |
+| Merge metadata overhead | — | unknown; metadata is never omitted | **no — measure before the format ships** |
+
+Every expectation has a surface. The save panel shows a live meter per
+option and disables a row with a stated reason when a board outgrows it.
+Nobody hits a ceiling and finds out afterwards.
+
+### 7.3 · How to measure, and when
+
+Re-run when a platform is added, or when a host changes.
+
+```
+ A · GITHUB PREFILL CEILING
+   1. build github.com/<o>/<r>/new/main?filename=x.json&value=<N KB>
+   2. binary-search N by HTTP status: 302 accepted, 502 or 414 rejected
+   3. record the largest N returning 302
+
+ B · SHARE-LINK FRAGMENT CEILING
+   1. generate boards at 10 / 50 / 100 / 200 / 500 buckets
+   2. serialise, gzip, base64, URL-encode; record each length
+   3. paste each into the chat clients actually used; record where
+      truncation begins
+   The browser limit is not the binding one. The chat client is.
+
+ C · localStorage HEADROOM
+   1. in a fresh profile, write 1 MB blocks until setItem throws
+   2. record the total and the exact error name. Chrome throws
+      QuotaExceededError; older engines throw
+      NS_ERROR_DOM_QUOTA_REACHED with legacy code 22. Both branches
+      must be handled.
+
+ D · MERGE METADATA OVERHEAD
+   1. serialise a 200-bucket board without metadata; record bytes
+   2. initialise metadata on every node; serialise again
+   3. the difference is the overhead. Compare against A and B.
+   If it pushes 200 buckets past the share-link ceiling, the encoding
+   is revisited, not the decision.
+```
+
+### 7.4 · Board size
+
+**500 buckets is the current expectation, not a limit.** It is the size
+at which the tool should stay comfortable given a renderer that rebuilds
+via `innerHTML` on every mutation.
+
+No cap is enforced and none is planned. If real use needs substantially
+more and the tool becomes slow, that is a signal to change the
+implementation — incremental rendering, virtualised rows, a diffing pass
+— or to revisit a design constraint. It is never a signal to tell a user
+their board is too big.
+
+### 7.5 · Testing
+
+The application's contract is with a browser, so it is tested in one.
+
+```
+ MODEL      plain Node, no DOM. create · move · remove · validate ·
+            resolve · sortChildren · settleIds · shape · roots · the
+            clipboard rule · merge. Milliseconds, no browser.
+ CONTRACT   a real headless browser. Every window.BT member —
+            arguments, defaults, return shapes, throw conditions —
+            driven exactly as an agent drives it.
+ BEHAVIOUR  a real headless browser. Layout, the text clamp, drag,
+            hover, quota, two pages in one context, screenshots.
+```
+
+**An emulated renderer is not an acceptable substitute for the top two
+tiers**, and this was measured rather than assumed. An emulator without
+a layout engine reports every measurement as zero, which silently
+inverts every rule expressed as a comparison of measured sizes — so the
+tests that appear to protect the clamp, the fit and the drag threshold
+all pass without ever exercising them. The evidence is in the appendix.
+
+Testing the model tier without a renderer requires the model to be free
+of the renderer. **That separation is a design constraint, not an
+accident of the harness**, and it is the one line of this section that
+survives on any platform: whatever draws, the rules about what a
+document may contain and how it changes must be answerable without it.
+
+---
+
+## 8 · The document
+
+### 8.1 · Shape
+
+A **board** is one document with its own storage key, its own lock and
+its own share link. Inside a board are named **roots**.
+
+```jsonc
+{
+  "version": 4,
+  "replicaId": "019f8c-a3e1",          // per browser, persisted
+  "roots": {
+    "main-board-content": { /* node */ },
+    "trash":              { /* node */ },
+    "archive":            { /* node */ }
+  },
+  "palettes": [ /* … */ ], "activePalette": "…",
+  "tags":     [ /* … */ ],
+  "ui":       { /* view state, never merged */ }
+}
+```
+
+A node carries `id`, `title`, `body`, `children`, `tags`, an optional
+`render`, and `meta`:
+
+```jsonc
+{
+  "id": "019f8c31-…-b2",
+  "title": "No direct pushes to main",
+  "body": "All changes land through a pull request…",
+  "tags": ["019f…-tag1"],
+  "children": [],
+
+  "render": {                    // every key omitted when default
+    "layout":      "column",     // row | column
+    "text":        "full",       // none | clamped | full
+    "color":       "reject",     // a PALETTE KEY, never a hex
+    "tintSubtree": true,
+    "trashedFrom": { "parentId": "…-a1", "index": 3,
+                     "at": 1755400000000,
+                     "promotedChildren": ["…-c3","…-d4"] }
+  },
+
+  "meta": {                      // NEVER omitted, initialised at birth
+    "title":  [1755400000000, "019f8c-a3e1"],
+    "body":   [1755400012000, "019f8c-a3e1"],
+    "render": { "color": [1755400031000, "019f8c-b7f2"] },
+    "edge":   { "parent": "…-a1", "counter": 7,
+                "ts": 1755400044000, "replicaId": "019f8c-a3e1",
+                "index": "a0V" }   // FRACTIONAL, a string
+  }
+}
+```
+
+`meta` is a sibling of `render`, not inside it, so a render merge and a
+field-timestamp merge cannot collide. The edge index is a fractional
+**string**, so ordering cannot be quietly implemented as an integer.
+`ui` sits outside `roots`, which makes "view state is never merged"
+structural rather than conventional.
+
+### 8.2 · Why roots
+
+Trash and Archive are roots rather than a flag on the node or a side
+store, and the reasoning generalises to anything else that needs to
+leave the board without leaving the document.
+
+```
+ A FLAG ON THE NODE — node.archived = true
+   the node stays in main-board-content, so ten readers each need
+   an exception: count · stats · outline · find · descendants · the
+   filter · select-all · sort-at-root · the outline renderer · the
+   canvas renderer. Forget one and a number is silently wrong.
+
+ A SIDE STORE — state.trash = [ serialised subtrees ]
+   the tree stays clean, but delete and restore each need new
+   serialise/deserialise machinery, the store needs its own
+   validation, and — decisively — it sits OUTSIDE the id space, so
+   anything holding an id into it breaks.
+
+ A RESERVED TAG — a bucket tagged "archived"
+   tags classify; they do not relocate. The bucket would still be on
+   the board, which is the one thing archiving is for. It is the
+   option a reader arrives at independently, because the product
+   ships a tag system.
+
+ ROOTS
+   two functions change (resolve, move) instead of ten readers.
+   Every id stays resolvable, so "deleted" becomes a LOCATION
+   rather than an ABSENCE. Absence is what breaks references; a
+   location does not.
+```
+
+That last line is why a card referencing a bucket you later trash still
+renders a live chip that offers to restore it.
+
+### 8.3 · What roots change
+
+- **`resolve(id)` returns `{node, parent, root}`.** `root` is the root
+  key. `'root'`, `0` and `null` all continue to mean the primary root.
+  Prefix and tail matching search every root; an ambiguous prefix
+  across roots throws the same ambiguity error it throws within one.
+- **`validate()` gains one error class:** the same id appearing in two
+  roots. Distinct from the within-tree duplicate, because the fix
+  differs — one is a corrupt import, the other a failed restore.
+- **A snapshot captures every root.** Without it, deleting and then
+  undoing restores a node into the primary root while `trash` still
+  holds it, producing exactly the duplicate the new error class
+  catches.
+- **Counts default to the primary root.** `count()`, `stats()` and the
+  status bar exclude Archive and Trash. `count('trash')` is explicit. A
+  number that silently includes deleted items is the silently-wrong
+  number this design keeps guarding against.
+- **The filter searches the primary root**, with separate opt-in
+  toggles for Archive and Trash — "find that old thing" and "find that
+  deleted thing" are different intents. Matches from a non-primary root
+  render with that root's glyph.
+- **Export chooses roots**, as checkboxes with live sizes in the save
+  panel, both off by default.
+- **Cross-root drag needs no change to the drag controller.** Drops
+  call `BT.move`; `move` accepts a parent in any root; `resolve` finds
+  it. The only additions are drop targets on the rails and one rule:
+  never into your own subtree, regardless of root.
+- **Reference repair walks every root**, so "delete this tag — used by
+  7 buckets" counts archived and trashed ones and does not orphan them
+  on restore.
+- **Rails render below a visual break** in the outline, collapsed by
+  default, with counts. They cannot be dragged, deleted, coloured or
+  tagged, and no bucket can be *created* directly inside one. Existing
+  buckets are *moved* into them, which is what makes the rails drop
+  targets. They are not buckets and must not look like them.
+
+#### Archive is not Trash
+
+They are both roots and they are not interchangeable.
+
+```
+ ┌──────────────────┬───────────────────┬──────────────────────┐
+ │                  │ 🗑 TRASH          │ 📦 ARCHIVE           │
+ ├──────────────────┼───────────────────┼──────────────────────┤
+ │ intent           │ I want this gone  │ this is DONE, keep it│
+ │ how you arrive   │ delete or cut     │ an explicit action   │
+ │ emptied          │ emptyTrash — the  │ NEVER automatically. │
+ │                  │ only hard delete  │ Nothing prunes it.   │
+ │ shape            │ flat, in the      │ a TREE you file into │
+ │                  │ order things      │ — it holds structure │
+ │                  │ arrived           │                      │
+ │ reference chip   │ [🗑 Old rationale]│ [📦 Q2 rules]        │
+ │ filter           │ own toggle, off   │ own toggle, off      │
+ │ restore          │ trashedFrom       │ same mechanism       │
+ └──────────────────┴───────────────────┴──────────────────────┘
+```
+
+Trash accumulates chronologically and is emptied. Archive is organised
+and is not: nothing removes an archived bucket except the person who
+put it there. A bucket dragged onto the Archive rail lands at that
+root's top level; filing it further is an ordinary move afterwards.
+
+### 8.4 · Removing things
+
+Every removal is a `move`. `emptyTrash` is one of the product's only two
+irreversible actions; deleting a board is the other, and it is
+irreversible for a different reason — it removes the container the undo
+stack and Trash both live in.
+
+```
+ BT.remove(id)       move → [trash]              reversible
+ BT.cut(id)          move → [trash], + clipboard reversible
+ BT.unwrap(id)       children lift one level,
+                     the node → [trash] empty    reversible
+ BT.archive(id)      move → [archive]            reversible
+ BT.clear(root)      that root's children →      reversible
+                     [trash]; defaults to the
+                     primary root
+ BT.emptyTrash()     HARD DELETE                 irreversible
+ BT.deleteBoard(id)  HARD DELETE                 irreversible
+```
+
+**Unwrap** removes one level of grouping. It was a mode of `remove`, and
+the rename is the point: it was never a delete.
+
+```
+ BEFORE                 TRASH (default)        UNWRAP
+ Accepted               Accepted               Accepted
+ ├─ Testing             └─ Review              ├─ Rule A  ← lifted
+ │  ├─ Rule A                                  ├─ Rule B  ← lifted
+ │  └─ Rule B           [trash]                └─ Review
+ └─ Review              └─ Testing
+                           ├─ Rule A           [trash]
+                           └─ Rule B           └─ Testing ← EMPTY
+```
+
+`render.trashedFrom` records `{parentId, index, at}` so restore returns
+a bucket to where it came from — clamped if the parent shrank, appended
+to the primary root with a toast if the parent is gone. Unwrap also
+records `promotedChildren`, so restoring can offer to re-gather them.
+It lives under `render` because `render` travels on export: a trashed
+subtree sent to somebody else still knows where it belonged.
+
+### 8.5 · Moving things: cut, copy, paste
+
+The clipboard holds two signals, and each does one job. `kind` says what
+you intended; the node's location says whether the move has already
+happened.
+
+```js
+copy(id) → clipboard = { kind:'copy', node: exportNode(id) }  // snapshot
+cut(id)  → clipboard = { kind:'cut',  id }; move(id, TRASH)
+
+paste(pid, i):
+  kind 'copy'                     → importJSON(node)      duplicate
+  kind 'cut', node gone           → [] + toast
+  kind 'cut', node in trash       → move                  first paste
+  kind 'cut', node in main        → importJSON(export)    later pastes
+```
+
+| you did | node sits in | paste does |
+| ------- | ------------ | ---------- |
+| cut from the board | trash | **move out** |
+| cut, paste, paste | main | duplicate |
+| cut from Trash | trash | move out |
+| copy from the board | main | duplicate |
+| copy from Trash | trash | duplicate, original stays in Trash |
+| cut, empty Trash, paste | gone | `[]` + toast |
+
+```
+ REJECTED — clipboard holds JSON only
+   paste sees the ids still present in the document (in Trash),
+   collides, regenerates → you asked to MOVE and got a COPY, with
+   the original stranded in Trash.
+
+ REJECTED — move if it exists
+   cut-paste moves; pasting again MOVES IT AGAIN. Never duplicates.
+
+ REJECTED — clipboard holds an operation and rewrites itself
+   correct results, but paste mutates the clipboard invisibly — a
+   read with a hidden write inside it — and copy re-reads the live
+   node, so edits between copy and paste leak in.
+
+ REJECTED — location only, no kind
+   cannot tell cut from copy once both point at something in Trash,
+   which copy-from-Trash requires.
+```
+
+The location check asks the document where the node is rather than
+consulting a flag the clipboard maintains. A flag can drift out of sync
+with reality; a query cannot, because it is reality. The snapshot on
+copy is what keeps a clipboard behaving like a clipboard: what you
+pasted is what you copied, not what the original has since become.
+
+Without this, cut is a data-loss path. The old implementation held the
+subtree as JSON in a variable and deleted it from the document; once
+autosave ships, the deletion becomes durable within half a second, and a
+refresh takes both the undo stack and the variable with it.
+
+### 8.6 · The field schema
+
+One declared allowlist governs serialisation. Adding a field is one
+edit, and a field absent from the list is a **validation error**, not a
+silent deletion.
+
+This exists because the current `shape()` builds a node from `id`,
+`title`, `body` and `children` only, and `shapeRender()` keeps `layout`
+and nothing else. Every field this document defines — `text`, `color`,
+`tintSubtree`, `trashedFrom`, `tags`, `meta` — would be deleted on the
+next export-and-reimport, with `validate()` reporting success
+afterwards.
+
+**`update()`'s render patch is a merge, not a replacement.**
+
+```
+ update(id, { render: { color: 'accept' } })
+   MERGE. Only `color` changes; everything else survives.
+ update(id, { render: { color: null } })
+   clears ONE field. Others survive.
+ update(id, { render: null })
+   clears the whole object.
+
+ a value      sets that field
+ null         clears that field
+ render:null  clears them all
+ absent       leaves it alone
+```
+
+The same shape governs the scalar fields, one level up: `title: null`
+and `body: null` mean **leave it alone**, and an empty string is how you
+clear one. So `null` means "no instruction" at the top level and "clear"
+at the field level, because at the field level the key's presence is
+already the instruction. `render: null` reads as a top-level clear
+rather than an exception, since a falsy value for a key that is present
+deletes it.
+
+Replacement was the old behaviour, and with five render fields it is a
+data-loss path: changing a colour would delete the layout, the text
+state, the subtree tint and the restore position, with `validate()`
+returning success. It also disagreed with `setLayout`, which merges —
+two functions, one field, opposite semantics.
+
+No user gesture clears the whole object. Choosing "none" in the colour
+picker clears one field; `render: null` exists for the API and for
+import repair.
+
+### 8.7 · Collapse across views
+
+Collapse state is **stored per panel instance**, because two canvas
+panels can show different subtrees and each needs its own folding. The
+API addresses it by panel **kind** rather than by instance, and `VIEWS`
+is an enumeration rather than a magic string:
+
+```js
+BT.VIEWS = Object.freeze({ CANVAS: 'canvas', TREE: 'tree' });
+BT.collapse(id, views = [BT.VIEWS.CANVAS])
+BT.expand  (id, views = [BT.VIEWS.CANVAS])
+BT.toggleCollapse(id, views = [BT.VIEWS.CANVAS])
+BT.isCollapsed(id, view = BT.VIEWS.CANVAS)   // single, not a list
+```
+
+A list re-opens the question a magic string hid: which view decides the
+direction of a toggle? **The first element of the list is the
+reference.**
+
+```
+ toggle(id, ['canvas','tree'])   canvas decides, both are written
+ toggle(id, ['tree','canvas'])   tree decides,   both are written
+
+ ┌──────────┬─────────┬───────────────┬─────────────────────┐
+ │ canvas   │ tree    │ toggle(c,t)   │ result              │
+ ├──────────┼─────────┼───────────────┼─────────────────────┤
+ │ collapsed│collapsed│ → EXPAND both │ both expanded       │
+ │ collapsed│expanded │ → EXPAND both │ both expanded  SYNC │
+ │ expanded │collapsed│ → COLLAPSE    │ both collapsed SYNC │
+ │ expanded │expanded │ → COLLAPSE    │ both collapsed      │
+ └──────────┴─────────┴───────────────┴─────────────────────┘
+```
+
+The two middle rows are the point: a multi-view toggle does not flip
+each view independently, it **forces agreement**, using the first listed
+view as the reference. An explicit third `reference` argument was
+rejected — it would be `views[0]` in essentially every call. Flipping
+each view independently was rejected because a disagreeing pair simply
+swaps, which is almost never wanted.
+
+The keyboard uses a conservative rule instead: any view expanded
+collapses all. Pressing the key twice therefore always gives
+all-collapsed then all-expanded.
+
+Naming a kind applies to every panel of that kind, which is how the
+product's policy — all canvas panels fold together — is expressed in the
+signature itself rather than layered on top of it. The storage is
+per instance, so a future panel that wants its own folding needs no
+change to the schema, only a call that names it.
+
+### 8.8 · Identity
+
+Ids are UUIDv7 with a monotonic counter in `rand_a`. Plain v7 is not
+sort-stable within a millisecond, and sorting by creation is a plain
+string sort over ids, so the counter is load-bearing rather than
+decorative. The generator tolerates a backwards clock by reusing the
+last millisecond, and rolls a counter overflow into the next one.
+
+Cards display the **last six** hex characters, because v7 heads are
+near-identical for nodes created seconds apart. Every id-taking call
+also accepts that tail, a unique prefix, and the literal `'root'`.
+`createdAt` is derived by decoding the id; there is no timestamp field.
+
+An ambiguous short id resolves to `null` rather than to the first match,
+and every id-taking call turns that into an error. Silently picking one
+of two candidates would corrupt the wrong bucket.
+
+**The root is a real node with a real uuid**, so "top level" means
+"child of the primary root" and move, delete and detach have one code
+path.
+
+**A root is a node structurally and not a bucket behaviourally.** It
+satisfies the node schema in full — including `tags`, which is required
+of every node — and it holds `[]` there permanently. The schema is not
+narrowed for it, because a second node shape would cost every reader and
+every walk a branch in order to express one refusal. Instead the refusal
+is a rule the verbs enforce: **`tag`, `colour`, `move`, `duplicate` and
+`remove` all throw on a root**, and the surfaces never offer them. A
+root carries the field and can never be given a value in it.
+
+### 8.9 · The schema
+
+```jsonc
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dgxsparklabs.github.io/bucket-tree/schema/v4.json",
+  "title": "Bucket Tree board",
+  "type": "object",
+  "required": ["version","replicaId","roots","palettes",
+               "activePalette","tags","ui"],
+  "additionalProperties": false,
+  "properties": {
+    "version":       { "const": 4 },
+    "replicaId":     { "$ref": "#/$defs/replicaId" },
+    "roots": {
+      "type": "object",
+      "required": ["main-board-content","trash","archive"],
+      "additionalProperties": { "$ref": "#/$defs/node" }
+    },
+    "palettes":      { "type":"array", "items":{"$ref":"#/$defs/palette"} },
+    "activePalette": { "$ref": "#/$defs/uuid" },
+    "tags":          { "type":"array", "items":{"$ref":"#/$defs/tag"} },
+    "ui":            { "$ref": "#/$defs/ui" }
+  },
+  "$defs": {
+    "uuid":      { "type":"string",
+                   "pattern":"^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" },
+    "replicaId": { "type":"string", "minLength":1 },
+    "stamp": {
+      "type":"array", "minItems":2, "maxItems":2,
+      "prefixItems":[{ "type":"integer","minimum":0 },
+                     { "$ref":"#/$defs/replicaId" }]
+    },
+    "node": {
+      "type":"object",
+      "required":["id","title","body","children","tags","meta"],
+      "additionalProperties": false,
+      "properties": {
+        "id":       { "$ref":"#/$defs/uuid" },
+        "title":    { "type":"string" },
+        "body":     { "type":"string" },
+        "children": { "type":"array", "items":{"$ref":"#/$defs/node"} },
+        "tags":     { "type":"array", "uniqueItems":true,
+                      "items":{"$ref":"#/$defs/uuid"} },
+        "render":   { "$ref":"#/$defs/render" },
+        "meta":     { "$ref":"#/$defs/meta" }
+      }
+    },
+    "render": {
+      "type":"object", "additionalProperties": false,
+      "properties": {
+        "layout":      { "enum":["row","column"] },
+        "text":        { "enum":["none","clamped","full"] },
+        "color":       { "type":"string" },
+        "tintSubtree": { "type":"boolean" },
+        "trashedFrom": {
+          "type":"object",
+          "required":["parentId","index","at"],
+          "additionalProperties": false,
+          "properties": {
+            "parentId": { "$ref":"#/$defs/uuid" },
+            "index":    { "type":"integer","minimum":0 },
+            "at":       { "type":"integer","minimum":0 },
+            "promotedChildren": { "type":"array",
+                                  "items":{"$ref":"#/$defs/uuid"} }
+          }
+        }
+      }
+    },
+    "meta": {
+      "type":"object", "required":["edge"], "additionalProperties": false,
+      "properties": {
+        "title":  { "$ref":"#/$defs/stamp" },
+        "body":   { "$ref":"#/$defs/stamp" },
+        "render": { "type":"object",
+                    "additionalProperties":{ "$ref":"#/$defs/stamp" } },
+        "edge": {
+          "type":"object",
+          "required":["parent","counter","ts","replicaId","index"],
+          "additionalProperties": false,
+          "properties": {
+            "parent":    { "oneOf":[{"$ref":"#/$defs/uuid"},
+                                    {"type":"null"}] },
+            "counter":   { "type":"integer","minimum":0 },
+            "ts":        { "type":"integer","minimum":0 },
+            "replicaId": { "$ref":"#/$defs/replicaId" },
+            "index":     { "type":"string","minLength":1 }
+          }
+        }
+      }
+    },
+    "palette": {
+      "type":"object",
+      "required":["id","name","entries"], "additionalProperties": false,
+      "properties": {
+        "id":   { "$ref":"#/$defs/uuid" },
+        "name": { "type":"string" },
+        "entries": { "type":"array", "items": {
+          "type":"object",
+          "required":["key","label","hex"], "additionalProperties": false,
+          "properties": {
+            "key":   { "type":"string","minLength":1 },
+            "label": { "type":"string" },
+            "hex":   { "type":"string","pattern":"^#[0-9a-fA-F]{6}$" },
+            "glyph": { "type":"string","maxLength":8 }
+          }}}
+      }
+    },
+    "tag": {
+      "type":"object",
+      "required":["id","label","parent"], "additionalProperties": false,
+      "properties": {
+        "id":     { "$ref":"#/$defs/uuid" },
+        "label":  { "type":"string" },
+        "parent": { "oneOf":[{"$ref":"#/$defs/uuid"},{"type":"null"}] }
+      }
+    },
+    "ui": {
+      "type":"object", "additionalProperties": false,
+      "properties": {
+        "panels": {
+          "type":"object",
+          "additionalProperties": {
+            "type":"object", "required":["kind"],
+            "properties": {
+              "kind":      { "enum":["canvas","outline","references",
+                                     "trash","archive","checkpoints"] },
+              "collapsed": { "type":"array",
+                             "items":{"$ref":"#/$defs/uuid"} },
+              "camera":    { "type":"object", "properties": {
+                               "zoom":{"type":"number","minimum":0.15,
+                                       "maximum":3},
+                               "panX":{"type":"number"},
+                               "panY":{"type":"number"}}},
+              "density":   { "enum":["comfortable","compact","titles"] },
+              "focus":     { "$ref":"#/$defs/uuid" },
+              "direction": { "enum":["outgoing","incoming","both"] },
+              "depth":     { "type":"integer","minimum":1 }
+            }
+          }
+        },
+        "filter":    { "$ref":"#/$defs/filter" },
+        "selection": { "type":"array", "items":{"$ref":"#/$defs/uuid"} },
+        "layout":    { "$ref":"#/$defs/layoutNode" }
+      }
+    },
+    "filter": {
+      "type":"object", "additionalProperties": false,
+      "properties": {
+        "text":   { "type":"string" },
+        "colour": { "type":"array", "uniqueItems":true,
+                    "items":{"type":"string"} },
+        "tag":    { "type":"array", "uniqueItems":true,
+                    "items":{"$ref":"#/$defs/uuid"} },
+        "includeChildTags": { "type":"boolean" },
+        "roots":  { "type":"array", "uniqueItems":true, "minItems":1,
+                    "items":{"type":"string"} },
+        "regex":         { "type":"boolean" },
+        "caseSensitive": { "type":"boolean" },
+        "scope":         { "enum":["both","title","body"] },
+        "hideNonMatching": { "type":"boolean" }
+      }
+    },
+    "layoutNode": { "oneOf":[{"$ref":"#/$defs/split"},
+                             {"$ref":"#/$defs/leaf"}] },
+    "split": {
+      "type":"object",
+      "required":["dir","ratio","children"], "additionalProperties": false,
+      "properties": {
+        "dir":   { "enum":["v","h"] },
+        "ratio": { "type":"number","exclusiveMinimum":0,
+                   "exclusiveMaximum":1 },
+        "children": { "type":"array","minItems":2,"maxItems":2,
+                      "items":{"$ref":"#/$defs/layoutNode"} }
+      }
+    },
+    "leaf": {
+      "type":"object",
+      "required":["panels","active"], "additionalProperties": false,
+      "properties": {
+        "panels":   { "type":"array","minItems":1,
+                      "items":{"type":"string"} },
+        "active":   { "type":"integer","minimum":0 },
+        "detached": { "type":"boolean" }
+      }
+    }
+  }
+}
+```
+
+**View state is keyed by panel instance, never by view kind.** A board
+can hold two canvas panels focused on different subtrees, and each needs
+its own camera, its own collapse set and its own density. One shared
+camera would make the two-canvas layout pointless.
+
+`filter` and `activePalette` are deliberately single. One query object
+rendered by several views is the design; classification is a property of
+the document rather than of a view. `selection` is an ordered set shared
+across panels, because it is the keyboard cursor.
+
+**In the filter, an absent key and an empty one mean the same thing:
+that criterion is not constraining.** They are treated identically
+rather than distinguished, so a query cannot arrive in a state where an
+empty array quietly matches nothing and empties the board. `roots`
+carries at least one entry when present, defaulting to the primary root
+alone; the same rule cannot apply to it, because searching no roots is
+not a neutral query but an empty one.
+
+A **detached** leaf renders in its own window and leaves the tiling
+flow. Docking back sets it false. One layout tree, no separate registry
+of windows.
+
+---
+
+## 9 · Surfaces
+
+Each surface below is specified with every state it has, including the
+ones that are easy to forget: empty, first run, error, zero results,
+overflow, and disabled-with-a-reason.
+
+### 9.0 · What a screen is made of
+
+Read this before any other part of section 9. Everything below is either
+a **panel** or something drawn **inside** one, and knowing which resolves
+most questions about where a control lives.
+
+```
+ WORKSPACE          your boards, and what outlives any one of them:
+                    the tag and palette library, key bindings, the
+                    layout, the panel roster
+   └─ BOARD         one document · one storage key · one lock
+        └─ LAYOUT   a tree of splits, ending in leaves
+             └─ LEAF        one rectangle, one or more panels as tabs
+                  └─ PANEL  ONE INSTANCE of one panel kind
+                       └─ the surfaces in 9.1 … 9.11
+```
+
+**A panel is a renderer bound to a root or to a focus inside one.** That
+single sentence is what makes the roster coherent: a second canvas is
+not a special case, it is a second renderer over the same root with its
+own focus, and a Trash panel is the same renderer bound to a different
+root.
+
+```
+ kind          renders                          how many
+ ─────────────────────────────────────────────────────────────
+ Canvas        a root, spatially, from a focus   ≥ 1, always
+ Outline       the whole document as rows        0 or more
+ References    one bucket's link neighbourhood   0 or more
+ Trash         the trash root alone              0 or more
+ Archive       the archive root alone            0 or more
+ Checkpoints   the board's saved checkpoints     0 or more
+```
+
+Only Canvas is required, and only because a layout with nothing in it
+showing the document is not a layout. Everything else may be closed, and
+closing the last one of a kind is allowed.
+
+**Checkpoints is the one kind that is not a renderer over a root.** It
+lists saved states of the whole board, which is history rather than
+content, and it is a panel because it wants the same tiling, tabbing and
+popout every other list gets — not because it fits the sentence above.
+It is the roster's one deliberate exception and is marked as such so
+that nobody later "fixes" it into a root it is not.
+
+#### The Outline panel owns the legend and the filter bar
+
+What earlier drafts called "the sidebar" is the Outline panel, and there
+is no second concept. It stacks three things in a fixed order, and that
+order is the design:
+
+```
+ ┌────────────────────────────────┐
+ │ ⠿ OUTLINE                  ⋮   │  panel header, like any other
+ ├────────────────────────────────┤
+ │ LEGEND — Working palette   ✎   │  ① what the colours mean
+ ├────────────────────────────────┤
+ │ 🔍 [                    ]  ⚙   │  ② the query, and its readout
+ ├────────────────────────────────┤
+ │ ▾ 📥 Inbox                12   │  ③ the tree, and below a
+ │ …                              │     visual break, the rails
+ │ ▸ 🗑 Trash                  2   │     for the non-primary roots
+ └────────────────────────────────┘
+```
+
+They are bundled rather than made independently dockable because they
+are read together: the legend is the key to the colours in the tree
+beneath it, and the filter is the thing that changes what that tree
+shows. Splitting them would let a user put the key on one side of the
+screen and the thing it explains on the other. Should they ever need to
+separate, the legend becomes a fourth panel kind and this section is
+where that is recorded — but it is one panel today, deliberately.
+
+**Two Outline panels are legal and each keeps its own scroll, its own
+collapse set and its own rail states.** They share the legend's counts
+and the filter query, because those belong to the board and not to a
+view. This is the same rule that governs two canvases, stated once here
+rather than twice.
+
+#### Roots appear twice, and that is the design
+
+The Outline shows Archive and Trash as **rails** at its foot. The panel
+roster also offers Archive and Trash as **panels**. Both are true, and
+the difference is scope:
+
+```
+ AS A RAIL IN THE OUTLINE     one line, a count, expand in place.
+                              Answers "is there anything in there".
+                              Always present, even at zero.
+ AS ITS OWN PANEL             the root rendered alone, with room to
+                              sort, select and restore in bulk.
+                              Opened when you are working IN it.
+```
+
+A rail is a doorway; a panel is the room. Removing the rail would hide
+the roots until a user knew to go looking, and removing the panel would
+force real recovery work through a one-line strip at the bottom of a
+list. Opening the panel does not remove the rail.
+
+#### What a panel never does
+
+- **It never owns the document.** Two panels showing one bucket show one
+  bucket; there is no per-panel copy and no reconciliation between them.
+- **It never owns the selection.** Selection belongs to the board and is
+  shared by every panel showing it, because it is the keyboard's cursor.
+- **It never owns the filter query.** One query object, several
+  renderers, and any surface that changes it changes it for all of them.
+- **It does own its camera, its collapse set, its density and its
+  focus**, all keyed by panel instance. That is what makes two canvases
+  on one board worth having.
+
+### 9.1 · The card
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ ⋮⋮ [🚫] a68abe  Rejected                     4    ▾    ✕     │
+├──────────────────────────────────────────────────────────────┤
+│ ＋child │ ⧉ dup │ Sort ▾ │ Flow: row │ Text: 3 lines         │
+├──────────────────────────────────────────────────────────────┤
+│ Rules that were considered and turned down. Kept for…        │
+│ more                                                         │
+├──────────────────────────────────────────────────────────────┤
+│  ┌────────────────────────┐  ┌────────────────────────┐      │
+│  │ ⋮⋮[⚠️] 3f9c11 Needs ex.│  │ ⋮⋮[ ] 77aa02 No ration.│      │
+│  ├────────────────────────┤  ├────────────────────────┤      │
+│  │ Rejected until someone │  │ No reason was given …  │      │
+│  └────────────────────────┘  └────────────────────────┘      │
+└──────────────────────────────────────────────────────────────┘
+```
+
+The header carries the grip, the colour chip, the short id, the title,
+the child count, the collapse chevron and delete. The ribbon underneath
+carries the per-card actions.
+
+**The colour chip lives in the header, not the ribbon, and it is both
+the indicator and the control.** Clicking it opens the palette picker.
+The ribbon hides when a card's effective text state is `none` — which
+happens at Titles density, or on any single card set to `none` — so a
+colour control living there would vanish, leaving no way to recolour a
+card you can see, which the rule about controls hiding their own
+affordances forbids. At Compact the ceiling is `clamped`, so the ribbon
+remains. In the header it is visible at every density on
+every card. The child-count badge renders only when the bucket has
+children, so a card with children shows seven header elements and a leaf
+shows six.
+
+An uncoloured card renders an **empty slot of the same width**, so
+titles stay aligned down a column. Emoji are variable width and render
+differently per platform, so the glyph sits in a fixed-width slot,
+centred. This is a requirement rather than a styling detail: without it
+alignment breaks and the cause looks like a styling accident.
+
+#### The palette picker
+
+The chip opens a popover over the card. It offers the **active palette
+only** — a palette is a working set of five to ten meanings, not a
+library — so the picker never grows a scrollbar and never needs a
+search. Other palettes are switched in the editor, not browsed here.
+
+```
+ ┌─────────────────────────────────┐
+ │  📥 Inbox      ✅ Accepted      │  the active palette as a
+ │  🚫 Rejected   ⚠️ Needs ex.     │  LABELLED swatch grid — the
+ │  🧪 Testing    ⬜ Draft         │  label is not a tooltip
+ ├─────────────────────────────────┤
+ │  ✕ None                         │  clears the reference
+ │  🎨 Custom…                     │  a one-off colour, this card
+ │  ✎ Edit palettes…               │  opens the editor
+ └─────────────────────────────────┘
+   1–9 apply entry N · 0 clears · the current entry is ticked
+```
+
+Labels are shown rather than hovered because the whole point of a
+palette reference is that the colour *means* something, and a grid of
+unlabelled squares asks the user to remember which. The three trailing
+rows are ordered by how often they are wanted, and `Edit palettes…` is
+last because it leaves the task.
+
+`Custom…` writes a one-off colour on that bucket alone. It is offered
+because refusing it sends users to invent a palette entry per exception,
+which is how a six-entry palette becomes forty. A custom colour is
+visibly outside the palette: it carries no label, the legend groups all
+of them under one *"custom"* row with a count, and that row offers to
+promote them into real entries.
+
+**Over a multi-selection** the picker is the same popover, opened from
+the card menu's `Colour 6…`. Its title names the count, an entry used by
+every member is ticked, one used by some is marked as partial, and
+choosing applies to all. This is the tag picker's behaviour and the same
+reading applies — except that a bucket carries exactly one colour, so
+there is no toggling off by re-choosing. `None` is how a colour is
+removed.
+
+#### Text state
+
+`render.text` is one of `none`, `clamped` or `full`, defaulting to
+`clamped` and omitted from the document when default. The ribbon control
+is a cycling button whose label names the **current** state — `Text:
+none`, `Text: 3 lines`, `Text: full` — matching `Flow: row` and every
+other stateful label in the product. Clicking advances; shift-clicking
+reverses.
+
+```
+  Text: none            Text: 3 lines          Text: full
+  ┌──────────────┐      ┌──────────────┐       ┌──────────────┐
+  │ ⋮⋮[🚫] Ttl ▾ │      │ ⋮⋮[🚫] Ttl ▾ │       │ ⋮⋮[🚫] Ttl ▾ │
+  └──────────────┘      ├──────────────┤       ├──────────────┤
+                        │ ribbon…      │       │ ribbon…      │
+   ribbon hidden;       ├──────────────┤       ├──────────────┤
+   HOVER reveals it     │ three lines  │       │ all of it,   │
+                        │ of body, cl… │       │ however long │
+                        │ more         │       │ less         │
+                        └──────────────┘       └──────────────┘
+```
+
+An inline shortcut sits under the body and toggles only between
+`clamped` and `full`, reading **`more`** and **`less`** as words. It
+cannot reach `none`; only the ribbon control and the density lens can.
+It is present in both states, so it is never the control that hides
+itself.
+
+A label naming the **next** state rather than the current one was
+rejected: a card would read "Show 3 lines" while showing full text,
+which is the ambiguity the glyph-family rule exists to prevent. A
+three-position segmented control was rejected for costing three ribbon
+slots on every card at every density, in a ribbon that already holds
+five.
+
+The control appears only when the body actually overflows.
+`clampPass()` measures `scrollHeight > clientHeight + 1` after every
+render and after every edit blur; it does not guess from text length.
+The one-pixel tolerance absorbs sub-pixel line-height rounding. The
+clamp is lifted while the body has focus and restored on blur, because
+you cannot edit text you cannot see.
+
+All card-scoped CSS uses **child** combinators — `> .body-wrap > .body`,
+`> .body-wrap > .more`. Buckets nest, so a card's body is a descendant
+of every ancestor card: a descendant combinator lets an unexpanded
+parent re-clamp its expanded child, and lets a clamped parent reveal a
+stray `more` on every card beneath it.
+
+```
+ ┌─ Accepted (not expanded) ────────────┐
+ │ ┌─ Rule A (EXPANDED by the user) ──┐ │  a descendant rule
+ │ │ still clamped, because Accepted's │ │  makes the parent win
+ │ │ rule reaches down into it         │ │  by proximity
+ │ └──────────────────────────────────┘ │
+ └──────────────────────────────────────┘
+```
+
+**Acceptance.** Expanding a card shows `less`, and it returns the card
+to clamped. Expanding a nested card while its parent is clamped leaves
+it expanded. Clamping a parent puts no control on any descendant. A body
+short enough not to overflow shows no control at all.
+
+> Platform constraint: cascading style rules select through arbitrary
+> nesting depth, so a rule written for a card also matches every card
+> inside it.
+> Elsewhere: the four acceptance statements are the requirement and they
+> carry over unchanged. The combinator rule disappears on any platform
+> where a widget's styling does not leak into the widgets it contains —
+> but the failure it prevents is worth knowing about, because it is
+> invisible until a bucket is nested.
+
+#### Escape, and the layers it resolves against
+
+A modal cannot currently be closed with Escape at all. The global key
+handler returns early for any editable target, and opening a modal
+focuses its textarea, so the key never reaches a handler that could
+close it — the only routes out are the close button, the cancel button
+and a click on the backdrop.
+
+**Escape closes the modal from anywhere inside it, including the
+textarea, discarding unsaved content without confirmation.** A modal is
+a transient surface whose content is either pasted or generated, so
+there is nothing to protect. This applies to every mode the modal
+serves: export, wipe, load state, and add from JSON.
+
+That makes Escape ambiguous, because the product has several things it
+could reasonably mean. **Escape resolves against the topmost layer
+first:**
+
+```
+ 1  a modal              close it
+ 2  a popover or picker  close it — the palette picker, the tag
+                         picker, the panel picker, a recording chord
+ 3  a drag in flight     cancel it
+ 4  a text field         commit and leave
+ 5  the board            clear the selection
+```
+
+The rule is written down now rather than when it breaks, because the
+product is growing layers: three pickers and a chord recorder are all
+specified here, and each of them would otherwise have to invent its own
+answer.
+
+#### Collapse
+
+The header chevron hides `> .children-area` and nothing else. The body
+and ribbon obey `render.text` and the density lens independently.
+
+A collapsed card therefore keeps its header, ribbon and three lines of
+body, about 135px against a title bar's 34px. Collapsing twenty cards
+buys roughly 2,700px rather than 680px. This is accepted deliberately:
+collapse means "this bucket's contents are folded" and nothing else, and
+**density** is what makes a crowded board scannable. Two orthogonal
+ideas, neither overloaded.
+
+#### Density
+
+A segmented control in the view cluster sets a ceiling over every card.
+
+```
+ │ … │ ⊖ 100% ⊕ │ Fit │ View: [Comfortable|Compact|Titles] │
+
+ Comfortable → ceiling `full`      each card draws
+ Compact     → ceiling `clamped`   min(its own setting, the ceiling)
+ Titles      → ceiling `none`
+```
+
+Because it is a minimum over an ordered scale, three card values against
+three ceilings produce three outcomes rather than nine; multiplied by
+collapse, the entire rendered space is six forms. Comfortable is the
+identity value, so it means "you are seeing what the cards are actually
+set to."
+
+When the lens is not Comfortable the control stays visibly lit with a
+dot beside it. A lens that silently changes what you see produces the
+same impression as data loss.
+
+#### Setting many cards at once
+
+`Set all cards to → No text / 3 lines / Full text` is a **menu verb**,
+not a toolbar control.
+
+```
+ THE VERB — in the toolbar's ⋯ menu, stating its scope
+ ┌────────────────────────────┐
+ │ Set all cards to      ▸    │──┬─ Full text
+ │ ────────────────────       │  ├─ 3 lines
+ │ Keyboard…             ?    │  └─ No text
+ └────────────────────────────┘
+   the submenu names STATES, never "toggle" or "cycle" —
+   a verb that overwrites 84 cards says which value it writes
+```
+
+A control that sits in a toolbar and shows a current value reads as a
+mode — reversible, costless, try it and see. A single click that
+overwrites 84 cards is a verb, and putting a verb where the eye expects
+a mode is the hazard. It sits one level down in the overflow menu for
+the same reason: reaching it is deliberate.
+
+It goes on the undo stack as one entry and reports its scope in a toast:
+*"Set 84 cards to No text  [Undo]."* No confirmation dialog; the toast
+plus undo is sufficient and it does not block an agent driving the page.
+
+Scope is stated by the surface rather than inferred. The **toolbar**
+verb always means every card in the board. The **card menu** verb always
+means the current selection and puts the count in its own label — *"Set
+text of 6…"*. Neither silently respects the filter: a board filtered to
+6 of 84 must not have a menu item meaning 6 in one place and 84 in
+another.
+
+The toast counts cards **in scope**, not cards changed. Setting
+everything to `clamped` deletes the key rather than writing it, so a
+changed-count would under-report the work the undo entry reverses.
+
+#### The card menu
+
+```
+ SINGLE SELECTION           MULTI-SELECTION
+ ┌──────────────────────┐   ┌──────────────────────┐
+ │ + child              │   │ + child          ✕   │
+ │ Duplicate            │   │ Duplicate 6          │
+ │ ──────────────────   │   │ ──────────────────   │
+ │ Unwrap        ⇧⌦     │   │ Unwrap           ✕   │
+ │ Colour…              │   │ Colour 6…            │
+ │ Tag…                 │   │ Tag 6…               │
+ │ Archive       ⌃⇧A    │   │ Archive 6            │
+ │ ──────────────────   │   │ ──────────────────   │
+ │ Move to Trash  ⌦     │   │ Move 6 to Trash      │
+ └──────────────────────┘   └──────────────────────┘
+```
+
+Every verb carries its count, so an action cannot be taken without its
+scale under the cursor. `+ child` and `Unwrap` are single-target verbs
+and grey with "one bucket at a time" rather than disappearing.
+
+### 9.2 · The canvas
+
+Buckets nest as real DOM nesting; there are no coordinates and no layout
+engine of the product's own. Zoom and pan are one CSS transform on a
+wrapper.
+
+**Navigation.** Plain wheel pans vertically. Shift with the wheel maps
+vertical movement to horizontal pan. Ctrl or Cmd with the wheel zooms
+about the cursor, re-solving pan so the point under the pointer stays
+pinned. The listener is non-passive and always prevents default, so the
+page itself never scrolls. Zoom is clamped to 0.15–3 in every path, and
+the toolbar buttons **disable** at both limits rather than silently
+doing nothing.
+
+Panning starts on the middle button anywhere, or the left button on
+empty background, never on a card. "Reset view" means zoom 1 at pan
+24,24 — the boot defaults — not the origin. "Fit" insets by 48px and
+returns early when the canvas measures zero.
+
+**Panning never changes the selection.**
+
+```
+ GESTURE                          SELECTION
+ click empty background           → cleared
+ drag empty background < 5px      → cleared (it was a click)
+ drag empty background ≥ 5px      → PRESERVED — pan is a camera
+ middle-drag anywhere             → preserved
+ click a card                     → that card
+ drag a card < 5px                → that card
+ drag a card ≥ 5px                → a move
+```
+
+One threshold, five pixels, governs both surfaces. A camera gesture must
+not change what is selected; otherwise scrolling to look at something
+costs you your work.
+
+#### Scoping a canvas to a subtree
+
+A canvas panel draws a root **from a focus**. With no focus it draws the
+whole root; with one, it draws that bucket's subtree and nothing else.
+This is what two canvases are for — one holding the source, one holding
+the destination, and a drag between them that would otherwise be a
+scroll, a fold and a hope.
+
+Focus is per panel instance, so scoping one canvas never moves another.
+
+```
+ IN     ⋮ menu → Focus here · or double-click a card's background ·
+        or drag a bucket onto another canvas panel's header
+ BACK   click any crumb · or the board's own name, the first crumb ·
+        or ⋮ menu → Focus → Whole board
+```
+
+The third gesture drags a **bucket**, not a panel, so it does not
+collide with the header drag that moves a panel: what is being carried
+decides what the header means, and a header can never receive both at
+once.
+
+Double-click is the discoverable one and the card background is the only
+part of a card with no other double-click meaning — the title and body
+open for editing, and the chevron and chips have their own single-click
+verbs.
+
+The header states the scope, because a canvas showing a subtree and a
+canvas showing a small board are otherwise identical:
+
+```
+ ┌──────────────────────────────────────────────────────┐
+ │ ⠿ CANVAS · Q3 Rules › Accepted › Testing         ⋮   │
+ │            └─ crumbs: click any level to go there     │
+ ├──────────────────────────────────────────────────────┤
+ │   3 of 84 buckets shown                              │
+```
+
+The crumb trail is the way back rather than a separate Back control: a
+back button would need a history, and a history of camera positions is
+a thing users cannot predict. Crumbs state where you are and where you
+can go in the same six characters. The count is stated because "3 of 84"
+and "3 buckets" are different facts and only one of them is reassuring.
+
+**A focused canvas is a view, not a mode.** Creating a bucket in it
+creates a child of the focus. Filtering it filters the whole board and
+dims what does not match, exactly as an unfocused canvas does — the
+readout then reads *"2 of 3 shown here · 6 of 84 on the board"*, because
+a filter that appears to match nothing while matching six things
+elsewhere is the "my data is gone" failure again. Undo is not scoped:
+one stack per board, and an undo that reaches outside the focus scrolls
+nothing and is still applied.
+
+**If the focused bucket is trashed**, the panel follows it rather than
+clearing, exactly as the References panel does:
+
+```
+ ┌──────────────────────────────────────────────────────┐
+ │ ⠿ CANVAS · 🗑 Trash › Testing                     ⋮  │
+ │ ⚠ This bucket is in Trash. Its 3 buckets are here    │
+ │   with it.  [ Restore it ]  [ Whole board ]          │
+ └──────────────────────────────────────────────────────┘
+```
+
+Clearing the focus instead would silently swap a three-bucket view for
+an eighty-four-bucket one at the moment the user is least expecting it,
+and would lose the place they were working. **If the focused bucket is
+destroyed outright** — the one path that does that is emptying Trash —
+the panel falls back to the whole board and says so once, in a toast,
+because there is nothing left to follow.
+
+A focus that names a bucket in a **different root** from the panel's own
+is legal and is how the Trash case above renders: the panel binds to the
+root its focus lives in.
+
+This rule cannot be reviewed by reading code. Pointer capture on the
+viewport makes the target of the synthesised click ambiguous between the
+canvas and the viewport, so whether the selection currently survives a
+pan is not answerable from the source and is not answerable in a DOM
+emulator either. It is one assertion in a real browser.
+
+> Platform constraint: pointer capture retargets the click synthesised
+> at the end of a drag, so the event's target does not identify what was
+> pressed.
+> Elsewhere: the rule above still holds and is still worth one test; the
+> paragraph explaining why it cannot be read off the source disappears
+> on any platform that reports press and release against the same node.
+
+**Dragging.** A drag begins only from the card header, on the left
+button, and is suppressed when the press lands on a button, the id chip
+or editable text — otherwise the ribbon's buttons become drag handles
+and a title cannot be selected. A press becomes a drag only after five
+pixels of movement; below that it selects. The drop index is decided by
+the midpoint of each sibling along the container's own axis, with the
+dragged card excluded from the measurement. A drop into the dragged node
+or its own subtree yields no target at all, so no indicator is drawn and
+releasing does nothing. A rejected move surfaces as a toast carrying the
+thrown message.
+
+**The drop indicator shows the landing place before release** — an
+accent bar drawn at the insertion point inside the real container, plus
+an accent outline on the container that would receive the drop. Both
+together, because the bar alone says where among these and the outline
+alone says which container; the question is always both at once.
+
+Within 60px of a viewport edge a drag pans the board 14px per pointer
+move, and hovering a collapsed card for 600ms expands it. Both exist for
+the same reason: without them, a target that is off-screen or folded
+cannot be reached at all without abandoning the drag. Both views do
+this.
+
+#### Building a selection, and moving it
+
+Multi-select then bulk-move is the throughput feature: it is the
+difference between sorting a hundred rules one at a time and sorting
+them in six gestures. Three pointer gestures build a selection, and they
+are named by intent because every platform spells them differently.
+
+```
+ PLAIN CLICK        replaces the selection with this bucket, and
+                    sets the anchor here
+ TOGGLE-CLICK       adds this bucket, or removes it if already in;
+                    the rest of the selection is untouched, and
+                    the anchor moves here
+ RANGE-CLICK        extends from the anchor to this bucket, along
+                    the visible reading order; the anchor stays
+ DRAG ANY MEMBER    moves the whole selection in one gesture
+```
+
+The anchor is the last bucket a plain or toggle click landed on, so a
+range can be re-extended repeatedly from one end without rebuilding it.
+Reading order is the flattened visible order — the same order the arrow
+keys walk, skipping what is collapsed — so the canvas and the outline
+agree about what "everything between these two" means. Range-clicking
+across a collapsed container takes the container and not its hidden
+children: what you could not see, you did not select.
+
+`Select all N` and the keyboard's extend do the same thing to the same
+set. There is one selection.
+
+**Where a multi-selection lands.** The drop resolver answers for one
+parent and one index, and a selection of six needs that answer to be
+unambiguous.
+
+```
+ 1  DISCARD any member whose ancestor is also in the selection.
+    Moving a parent already moves its children; moving both would
+    ask a bucket to be in two places. The survivors are the
+    selection's ROOTS.
+ 2  REFUSE the whole drop if the target parent is inside any
+    surviving member's subtree, and say so. Partial application
+    would leave the user with half a move and no way to name what
+    happened.
+ 3  INSERT the survivors at the resolved index, contiguously, in
+    the order they appear in the CURRENT document, not the order
+    they were clicked.
+ 4  ONE undo entry, whatever the count.
+```
+
+Document order rather than click order is the one that needs stating.
+Click order is invisible by the time of the drop — nothing on screen
+records it — so a result ordered by it cannot be predicted or checked.
+Document order is on the screen the whole time.
+
+The toast names the scale and the destination: *"Moved 6 buckets into
+Accepted [ Undo ]."* Where step 1 discarded members, it says so —
+*"Moved 4 buckets into Accepted · 2 moved with their parents"* — because
+a count that silently shrinks from six to four reads as a bug.
+
+Escape during a drag cancels it: the ghost is removed, the indicator
+cleared, nothing moves and the selection is untouched.
+
+**States.**
+
+```
+ EMPTY BOARD
+ ┌──────────────────────────────────────────────────────┐
+ │            No buckets yet.                           │
+ │            [ + Bucket ]   or press N                 │
+ │      ⓘ 12 buckets are in 🗑 Trash                     │ ← only when
+ └──────────────────────────────────────────────────────┘   non-empty
+```
+
+The Trash line is the difference between "empty" and "you emptied it",
+and it is one click from recovery.
+
+**Everything filtered out.** The canvas does not go blank. Non-matches
+dim and keep their place; the filter bar reports no matches. A board
+that empties on a typo reads as data loss.
+
+**Content off-screen.** Pan is unclamped, so it is possible to pan into
+emptiness with the whole board off to one side and nothing on screen
+saying so. A Fit affordance fades in when the viewport intersects no
+card, and fades out otherwise. Edge counters showing "◀ 84" were
+considered and rejected as permanent chrome for an occasional problem; a
+minimap was rejected outright. This costs one hit test and does nothing
+when you are not lost.
+
+An empty children area reads "empty — drop buckets here", which is also
+what gives an empty bucket a droppable target. The 64px padding around
+the canvas is functional rather than decorative: the canvas is
+shrink-to-fit, and without the gutter a full board leaves no background
+to drop onto, so a card can never be returned to the top level.
+
+### 9.3 · The Outline panel
+
+```
+┌────────────────────────────────────┐
+│ LEGEND — Working palette      ✎    │
+├────────────────────────────────────┤
+│  [📥 Inbox 12] [✅ Accepted 8]     │
+│  [🚫 Rejected 4] [⚠️ Needs ex. 3]  │
+│  [🧪 Testing 3]  [⬜ none 57]      │
+├────────────────────────────────────┤
+│ 🔍 [ push              ]  ⚙        │
+│ text "push" AND colour (🚫)        │
+│ 84 → 6 match      [Select 6][Clear]│
+├────────────────────────────────────┤
+│ ▾ 📥  Inbox                   12   │
+│    •  ⬜ Rule A                    │
+│ ▾ ✅  Accepted                 8   │
+│    ▾ 🧪  Testing               3   │
+│       • ✅ Rule: fail first        │
+│ ▾ 🚫  Rejected                 4   │
+├────────────────────────────────────┤
+│ ▸ 📦  Archive                 41   │
+│ ▸ 🗑  Trash                    2   │
+└────────────────────────────────────┘
+```
+
+The outline is a flat list of absolutely-indented rows, indented
+`4 + depth × 14` pixels, not nested elements. A collapsed row omits its
+descendants from the DOM entirely, unlike a collapsed card, which stays
+and hides through CSS. Clicking a row selects the bucket **and** moves
+the canvas to it; clicking the chevron only folds the row.
+
+An uncoloured row renders a blank glyph slot of the same width as a
+coloured one, so titles stay aligned down the outline exactly as they do
+down a column of cards.
+
+Below a visual break sit the non-primary roots, collapsed by default,
+present even at zero and greyed. Their position is therefore learned
+before it is needed.
+
+#### The Trash, Archive and Checkpoints panels
+
+These three were named in the panel roster before they were designed, so
+they are specified here rather than left as entries in a picker.
+
+**Trash and Archive are the Outline renderer bound to one root.** They
+are the same rows, the same chevrons, the same drag behaviour — which is
+the reason they are cheap enough to exist. What differs is the header
+and one column.
+
+```
+ ┌─ ⠿ TRASH ──────────────────────────────── ⋮ ─┐
+ │ 2 buckets · 210 KB      [ Empty Trash ]      │
+ ├──────────────────────────────────────────────┤
+ │ ▾ 🗑 Testing              3    12 Aug 14:20  │
+ │      • Rule A                                │
+ │      • Rule B                                │
+ │ ▾ 🗑 Old rationale        0    11 Aug 09:04  │
+ └──────────────────────────────────────────────┘
+   the extra column is WHEN IT WAS REMOVED — the only
+   question anyone opens this panel to answer
+```
+
+Archive is the same panel with `[ Empty Trash ]` absent, because
+**Archive has no bulk destruction**: it is where things go to be kept.
+Its extra column is when it was archived.
+
+Both accept drops from a canvas or an outline, which is the bulk route
+in. Dragging out restores to the original parent where it still exists,
+and to the primary root with a toast where it does not — the same rule a
+restore verb follows, because they are the same operation reached two
+ways. Selection is shared with every other panel, so *"select six in
+Trash, drag them back"* needs no new mechanism.
+
+**Checkpoints is a panel, not a dialog.** It lists saved states of the
+whole board, so it is history rather than content, and it is the roster's
+one entry that is not a renderer over a root. It is a panel because
+restoring a checkpoint is a thing you do while looking at the board you
+are about to replace, and a modal covers exactly that.
+
+Its full specification is in *Persistence*, where the rest of the
+save-and-restore behaviour lives; only its container is decided here.
+
+**All three are closable and none is required.** Closing the Trash panel
+does not empty it, and the rail in this outline remains the way back —
+which is the reason the rails are never removed when a panel exists.
+
+#### The legend
+
+The legend is three things at once — a key, a dashboard and a control —
+which is why it sits at the top, where it is read before the tree.
+
+```
+ ① IDLE            chips neutral, counts live
+ ② CLICK 🚫        chip lights; the query gains colour is 🚫
+                   84 → 4 match
+ ③ CLICK ⚠️ TOO    OR within one criterion kind
+                   colour (🚫 OR ⚠️) · 84 → 7 match
+ ④ TYPE "push"     AND across kinds
+                   text "push" AND colour (🚫 OR ⚠️) · 84 → 2
+ ⑤ CLICK 🚫 AGAIN  toggles off; the query updates live
+ ⑥ REACTIVE        filtering by colour from any other surface
+                   lights the chip too — one query object,
+                   one truth
+```
+
+The `✎` opens the palette editor. Counts are per bucket, and because a
+bucket carries one colour they sum to the board's total.
+
+#### Filtering
+
+One query object, rendered by every view. The criteria combine with
+faceted-search semantics that people already know: **different kinds of
+criteria combine with AND, multiple values within one kind combine with
+OR.** The active query renders as a plain sentence generated from the
+query object, so it cannot drift from what is applied.
+
+```
+ ┌────────────────────────────────┐
+ │ Search in…                     │
+ │  ☑ the board                   │
+ │  ☐ 📦 Archive                  │
+ │  ☐ 🗑 Trash                    │
+ ├────────────────────────────────┤
+ │ Match                          │
+ │  ☐ regular expression          │
+ │  ☐ case sensitive              │
+ │ Scope                          │
+ │  ◉ titles and body             │
+ │  ○ titles only                 │
+ │  ○ body only                   │
+ └────────────────────────────────┘
+```
+
+Archive and Trash have separate toggles because "find that old thing"
+and "find that deleted thing" are different intents. Matches from a
+non-primary root render with that root's glyph, so a result is never
+ambiguous about where it lives. The query also matches ids: a leading
+`#` is stripped and the remainder resolved, so a partial uuid matches by
+prefix or tail.
+
+**There are exactly three criterion kinds**, and tags are the third.
+Naming them closes the grammar, so a fourth cannot be added by accident
+without deciding how it combines.
+
+```
+ kind    values                 within a kind   set by
+ ────────────────────────────────────────────────────────────────
+ text    one string             —               the search box
+ colour  palette entry keys     OR              legend chips
+ tag     tag ids                OR              the tag picker
+ ────────────────────────────────────────────────────────────────
+ across kinds: AND
+```
+
+So *"push"* AND colour in (🚫, ⚠️) AND tag in (Review, security) reads
+as the sentence the filter bar renders, and each kind can be cleared
+independently.
+
+Tags carry one thing the other two do not: **reach**. A tag has
+children, and *include child tags* decides whether selecting `Review`
+matches only buckets tagged `Review` or also those tagged `Design` and
+`Code` beneath it. It is one setting for the whole tag criterion rather
+than one per tag — a per-tag reach would produce queries nobody can read
+back, and the picker already shows the difference between a ticked
+parent and a covering one.
+
+Reach expands the criterion's value set before matching, so it changes
+what the OR runs over and nothing else. That keeps the grammar at three
+kinds and one combination rule, rather than making tags a special case:
+
+```
+ include child tags OFF   tag in (Review)
+ include child tags ON    tag in (Review, Design, Code)
+```
+
+A tag deleted while it is in the query drops out of the query, and the
+filter bar says so once — *"tag 'security' was deleted; the filter
+now reads …"* — rather than silently returning more results than the
+sentence on screen claims.
+
+On the canvas, non-matches **dim and keep their place** rather than
+hiding, with an explicit "hide non-matching" toggle for when density
+matters more. In a tree, context is information: a rule matching
+"secret" means something different under Accepted than under Rejected.
+An ancestor of a match renders in a muted pass-through style distinct
+from both match and non-match — hiding it would filter a result out of
+existence by filtering for it.
+
+Two consequences follow. **Dimmed cards remain valid drop targets**,
+because "filter to six rules, drag them into a category" is the primary
+workflow and filtering must not break sorting. And **a match inside a
+collapsed container auto-expands the path to it**, with the pre-filter
+collapse state restored when the filter clears; otherwise filtering
+silently destroys the folding you set up.
+
+An unparseable regular expression keeps the last valid result set on
+screen, tints the input border and prints the parse error underneath.
+Rendering "0 matches" for a pattern still being typed is
+indistinguishable from a pattern that genuinely matches nothing, and it
+makes a user think their data is gone.
+
+**Selecting matches.** A button sits beside Clear, always present so its
+position can be learned, disabled with a stated reason when no filter is
+active.
+
+```
+ ① NOTHING TYPED
+ │ 🔍 [                    ]  ⚙  84 buckets              │
+ │                            ( Select — filter first )  │
+
+ ② TYPING
+ │ 84 buckets → 6 match, in 3 categories                 │
+ │                             [ Select 6 ]  [ Clear ]   │
+
+ ③ CLICKED
+ │ 6 selected           [ Deselect ]  [ Clear filter ]   │
+
+ ④ ACT — drag any one, all 6 move. Bulk verbs read
+    "Tag 6…", "Colour 6…", "Move 6 to…"
+
+ ⑤ CLEAR THE FILTER — THE SELECTION SURVIVES
+ │ 🔍 [                    ]  ⚙  84 buckets              │
+ │ 6 selected                        [ Deselect ]        │
+
+ ZERO RESULTS
+ │ 84 buckets → no matches            [ Clear ]          │
+ │                          ( Select — no matches )      │
+    the canvas does not dim; dimming 84 cards for a typo
+    is punishment
+```
+
+Step ⑤ is the point of the feature: query, select, drop the query, then
+work with the set in full context. The count lives in the button's own
+label, so the number is under the cursor before the click — the rule
+about stating a count before acting, made structural instead of
+advisory. `Enter` in the filter box does the same thing, and
+`Shift+Enter` adds matches to an existing selection.
+
+A menu item was rejected as two clicks for the primary workflow. A bare
+keybinding was rejected because it cannot show a count before it acts,
+only confirm one afterwards.
+
+#### Tags
+
+Tags are a flat array with parent pointers; nodes carry `tags: [id]`.
+The tag tree is an index into the document rather than the document, so
+it is looked up by id constantly while rendering chips, and reparenting
+a tag is a single field write. Nesting it would make every chip render a
+tree walk.
+
+```
+ THE PICKER — T on a selection, or + on the card's tag row
+ ┌────────────────────────────────────┐
+ │ 🔍 [ rev                        ]  │
+ ├────────────────────────────────────┤
+ │ ☑ Review                           │
+ │    ☑ Design                        │
+ │    ☐ Code                          │
+ │ ☐ security                         │
+ ├────────────────────────────────────┤
+ │ + Create "rev"                     │ ← only when nothing
+ └────────────────────────────────────┘   matches exactly
+
+ OVER A MULTI-SELECTION — tri-state across the set
+ │ ☑ Review          on all 6         │
+ │ ▣ security        on 4 of 6        │ ← click applies to all 6,
+ │ ☐ needs-example   on none          │   again removes from all 6
+```
+
+Over a multi-selection this is exactly Gmail's label menu, which is why
+it needs no explaining: the behaviour is already learned.
+
+Ticking a parent is a **selection shortcut**: it ticks the children and
+you can untick one. Matching reach is a **separate axis**, an "include
+child tags" checkbox in the filter, and the two modes look different so
+you can always tell which one is active.
+
+```
+ include child tags: ☐ OFF     include child tags: ☑ ON
+ │ ☑ Review          │         │ ☑ Review          │
+ │    ☑ Design       │         │    ◦ Design       │
+ │    ☑ Code         │         │    ◦ Code         │
+  ticking Review TICKED         ticking Review COVERS them.
+  its children; untick one:     ◦ is not a tick and cannot be
+ │ ▣ Review          │          unticked — the match reaches
+ │    ☐ Design       │          down by meaning, not by
+ │    ☑ Code         │          selection
+```
+
+`▣` is indeterminate and is a **readout, not a control**. It means
+"something below me is ticked and I am not", and it is reached by
+ticking a descendant. Making it part of a click cycle is a common
+mistake and genuinely confusing, because a user cannot predict what a
+third click will produce.
+
+A tag chip may carry a small colour so a long list stays scannable. The
+card's colour still comes from the palette and remains single-valued,
+and the picker says so, or people will reasonably expect tagging to
+recolour cards.
+
+Deleting a tag in use states the count and offers remove-from-those or
+remap; the count walks every root, so it includes archived and trashed
+buckets. Deleting a tag with children offers to promote them to the
+deleted tag's parent or delete the subtree, defaulting to promote. A
+bucket referencing an unknown tag renders a pale chip showing the raw id
+with create, remap and drop.
+
+With no tags yet the picker reads *"No tags. Type a name and press
+Create."* Searching a deep tree flattens it, scrolls, and shows each hit
+with its parent path — *"Design ← Review"*.
+
+**First run.** The legend renders empty rather than vanishing, so its
+position is learned before it holds anything, and the rails are present
+at zero.
+
+```
+┌────────────────────────────────────┐
+│ LEGEND — Working palette      ✎    │
+│  no colours used yet               │
+├────────────────────────────────────┤
+│ 🔍 [                     ]  ⚙      │
+│ 8 buckets                          │
+├────────────────────────────────────┤
+│ ▾ 📥  Inbox — unsorted        3    │
+│ ▾ ✅  Accepted                 3    │
+│ ▾ 🚫  Rejected                 2    │
+├────────────────────────────────────┤
+│ ▸ 📦  Archive                  0    │
+│ ▸ 🗑  Trash                    0    │
+└────────────────────────────────────┘
+```
+
+#### Dragging between views
+
+The outline and the canvas are two renderers of one document and they
+feel connected: every surface is both a drag source and a drop target.
+
+```
+ ┌──────────────┬───────────────────────┐
+ │  OUTLINE  ◄──┼──►    CANVAS          │
+ │      ▲       │        ▲              │
+ │      └───────┼────────┘              │
+ ├──────────────┤                       │
+ │ ▸ 📦 Archive │  drag INTO and OUT OF │
+ │ ▸ 🗑 Trash   │◄─ the rails            │
+ └──────────────┴───────────────────────┘
+
+ One drag controller, four resolvers:
+   canvas   → spatial, the midpoint of siblings
+   outline  → indent-only, depth from pointer x
+   rails    → append to that root
+   detached → the same three, in another window
+ All four funnel into one apply-drop calling BT.move.
+ Neither view gets its own move logic.
+```
+
+The outline's drop model is **indent-only**: every drop lands between
+two rows, and depth comes from horizontal position, clamped to the legal
+range for that gap. There is no drop-onto-a-row.
+
+```
+ ┌───────────────────────────────────────────────┐
+ │ ▾ Inbox                                       │
+ │───────────────────────────────────────────────│  gap
+ │   • Rule A                                    │
+ │───────────────────────────────────────────────│  gap
+ │ ▾ Accepted                                    │
+ └───────────────────────────────────────────────┘
+
+   To put X inside Inbox, drop in the gap below it and
+   push right until the line indents.
+
+ legal depths in the gap after a row at depth 3: 1 to 4
+   pointer x    depth   resulting parent
+      8px         1       root
+     22px         2       Accepted
+     36px         3       Testing
+     50px         4       Rule C  (becomes its first child)
+```
+
+A three-band model — before, into, after — was considered and rejected:
+it matches the canvas gesture, but it spends 40% of every row on "into",
+so within that band you cannot express "put it between these two", and
+re-sequencing is more common in an outline than re-parenting.
+
+The compensation for asking the user to aim is a **live hint beside the
+insertion line** naming the outcome — *"→ into Testing, position 2"* —
+read from the value the resolver already returns. Filing into a folded
+bucket stays reachable, because the maximum legal depth in the gap below
+a row is that row's depth plus one, and hovering it expands it anyway.
+
+The resolver takes rows as a parameter rather than reading the DOM,
+which makes it a pure function testable without a browser. Its riskiest
+part is the depth-to-parent translation, particularly the off-by-one
+between "last child of X" and "next sibling of X" at the end of a
+subtree.
+
+### 9.4 · Panels and layout
+
+A layout is a **tree of splits**. Every node is a split or a leaf, and a
+leaf holds one or more panels as tabs.
+
+```
+ SPLIT = { dir:'v'|'h', ratio:0..1, children:[node,node] }
+ LEAF  = { panels:['pnl-04'], active:0, detached:false }
+         panels holds panel INSTANCE ids, not kinds, so two
+         canvas panels are distinguishable
+
+ split(v, 0.22)
+ ├── leaf [ Outline ]
+ └── split(v, 0.72)
+     ├── leaf [ Canvas ]
+     └── split(h, 0.55)
+         ├── leaf [ References ]
+         └── leaf [ Trash | Archive ]     ← two panels, tabbed
+```
+
+```
+ ┌────────┬───────────────────────┬─────────────┐
+ │Outline │        Canvas         │ References  │
+ │        │                       ├─────────────┤
+ │        │                       │Trash│Archive│
+ └────────┴───────────────────────┴─────────────┘
+
+ ┌────────┬───────────────────────────────────────┐
+ │Outline │            Canvas  (A)                │
+ │        ├───────────────────────────────────────┤
+ │        │            Canvas  (B)                │
+ └────────┴───────────────────────────────────────┘
+   two canvases of one board, focused on different
+   subtrees — what a fixed layout can never give you,
+   and what "drag this from over there to over here"
+   needs
+```
+
+**Four invariants.** Every leaf holds at least one panel; hiding the
+last one collapses the leaf and its parent split, which is what prevents
+empty rectangles. At least one canvas must remain. Layout is view state,
+kept per workspace, and never travels in a share link — the recipient's
+screen is not yours. Named layouts are user data, editable and
+exportable like palettes.
+
+**Operating it.** Everything is reachable by mouse.
+
+```
+ RESIZE       drag the divider · double-click resets to 50/50
+ HIDE/SHOW    the ⋮ panel menu · or click the collapsed rail
+ SPLIT        drag a panel header onto a leaf's EDGE
+ TAB          drag a panel header onto a leaf's MIDDLE
+ ZOOM A PANE  double-click its header · or ⋮ → Zoom
+ LAYOUTS      the Layouts menu
+ POPOUT       ⋮ → Open in a new window · or drag past the edge
+```
+
+```
+ ① FOCUS IS VISIBLE
+ ┌────────┬───────────────────────┬═════════════┐
+ │Outline │        Canvas         ║ References  ║ ← 2px accent
+ └────────┴───────────────────────┴═════════════┘
+
+ ② DIVIDERS ANNOUNCE THEMSELVES
+ ┌────────┬┃──────────────────────┬─────────────┐
+            ▲ 4px hit area, col-resize cursor, the line
+              thickens; double-click resets this split
+
+ ③ DRAGGING A PANEL HEADER LIGHTS THE TARGETS
+ │        │  ┌───────────────┐    │ ▒▒▒▒▒▒▒▒▒▒▒ │ ← whole leaf
+ │        │  │ ⠿ References  │    │ ▒▒ drop ▒▒▒ │   = TAB with it
+   an EDGE instead SPLITS:
+   ┌─────────────┐        ┌─────────────┐
+   │▒▒▒▒│        │        │▒▒▒▒▒▒▒▒▒▒▒▒▒│
+   │left│  Canvas│        ├─────────────┤
+   └─────────────┘        └─────────────┘
+
+ ④ ZOOM SAYS IT IS TEMPORARY
+ ┌───────────────────────────────────────────────┐
+ │ ⤢ References — zoomed · double-click to       │ a maximised
+ │   restore                                     │ pane can never
+ ├───────────────────────────────────────────────┤ be mistaken for
+ │              References                       │ a lost layout
+ └───────────────────────────────────────────────┘
+
+ ⑤ THE PANEL PICKER
+ ┌────────────────────────────┐  ┌────────────────────────────┐
+ │ Open a panel here          │  │  ▸ Outline     (open →)    │
+ │  ▸ Outline        (open →) │  │  ▸ References  (open →)    │
+ │  ▸ References              │  │  ▸ Canvas      + a second  │
+ │  ▸ Trash                   │  │  ⓘ All panels are open.    │
+ │  ▸ Archive                 │  │    Choosing one moves it   │
+ │  ▸ Checkpoints             │  │    here.                   │
+ │  ▸ Canvas         (2 open) │  └────────────────────────────┘
+ └────────────────────────────┘   nothing is ever hidden
+
+ ⑥ NAMED LAYOUTS
+ ┌────────────────────────────────────────┐
+ │ Layouts                          ✎     │
+ │  1  Sorting              ●             │
+ │  2  Reviewing                          │
+ │  3  Wide (2 canvases)                  │
+ │  ────────────────────────────          │
+ │  Save current as…                      │
+ │  ☐ Remember this layout for "Q3 Rules" │
+ └────────────────────────────────────────┘
+```
+
+**Layout undo is a separate stack** of twenty, against the document
+stack's hundred and twenty, holding splits, closes,
+resizes, panel moves, tabbing, zoom and named-layout application. It
+never touches the document and document undo never touches it. One
+shared stack would mean that reorganising twenty cards and then closing
+a pane by accident costs you the cards to get the pane back.
+
+```
+ ┌──────────────────────────────────────────────┐
+ │ Closed "References"              [ Undo ]    │
+ └──────────────────────────────────────────────┘
+   six seconds, the same toast system as delete
+```
+
+Layout undo is among the layout actions that ship unassigned, so this
+toast is **the** route to it rather than a convenience beside a chord —
+which is why it is load-bearing and why the button is not decoration. No
+control may hide the only affordance that undoes it. The Layouts menu
+carries `Reset layout`.
+
+**Sizing.** Each panel has a minimum — Outline 180px, Canvas 320px,
+References 240px. The divider resists at the minimum, showing a 2px
+accent line so the resistance reads as deliberate; about 40px further
+and the panel snaps to a 24px named rail. Clicking the rail restores
+the panel to **its last size**, not to a default or a minimum, so
+railing something is always exactly undoable.
+A hard stop was rejected because a panel could then never be got fully
+out of the way; no minimum at all was rejected because a 2px pane is
+unrecoverable except by resetting.
+
+**Responsive behaviour is a strategy, not a set of constants.**
+
+```js
+const FIT_STRATEGIES = {
+  'proportional-then-rail': {          // the default
+    minimums: { outline:180, canvas:320, references:240,
+                trash:200, archive:200 },
+    divider: 4, rail: 24,
+    tabbedBelow: 640,
+    railOrder: 'least-recently-focused',
+    protect: ['canvas'],
+  },
+  'canvas-priority': { /* side panels rail sooner */ },
+  'tabbed-always':   { tabbedBelow: Infinity },
+  'fixed':           { /* no responsive behaviour */ },
+};
+
+fit(availableWidth, panels, strategy) → { visible[], railed[], mode }
+```
+
+The ladder is derived rather than written down, which makes it a pure
+function testable in the model layer with no browser:
+
+```
+ all three   180 + 4 + 320 + 4 + 240  =  748px
+ canvas+refs       320 + 4 + 240      =  564px
+ canvas+2 rails    320 + 24 + 24      =  368px
+
+ ≥ 748    all three, proportional
+ 748–564  rail the least-recently-focused side panel
+ 564–368  rail both; the canvas holds its minimum
+ < 640    tabbed mode overrides everything above
+```
+
+Ratios are preserved while everything fits, panels rail in
+least-recently-focused order once they cannot, and widening restores
+them automatically — the layout is deferred, never destroyed. Letting
+the canvas absorb the loss while side panels keep their pixel width was
+rejected as backwards: it squeezes the product to protect the furniture.
+
+Below 640px the tiling is replaced by a single tabbed panel.
+
+```
+ TABBED MODE — one panel visible, the rest as tabs
+ ┌──────────────────────────────────────┐
+ │ Canvas │ Outline │ Refs │ Trash      │ ← tab bar, one tab
+ ├──────────────────────────────────────┤   per panel INSTANCE
+ │                                      │   in the split tree
+ │              Canvas                  │
+ │                                      │
+ └──────────────────────────────────────┘
+   the tab bar is the ONLY chrome tabbed mode adds
+```
+
+This is a **presentation mode, not a different layout**: the split tree
+is untouched, so widening restores exactly what you had. Every panel
+instance in the tree gets a tab, including a second canvas, which is why
+the tab bar is labelled by instance rather than by kind. Stacking panels
+vertically was rejected because a board needs vertical space more than
+anything else, and refusing to render below a minimum width was rejected
+as hostile.
+
+Between 640px and 368px the geometry still permits canvas-plus-two-rails
+and tabbed mode wins anyway. Rails are for "I want this out of the way";
+tabbed is for "this window is too small for tiling". 640 is a judgement
+rather than arithmetic, and it is labelled as one.
+
+**Transitions.** Crossing 640px is instant rather than animated: an
+animated re-layout during a window resize is a stutter, and the user is
+already watching the window move. The focused panel becomes the active
+tab, or the canvas does if the focused panel was railed. Widening
+restores focus to whichever panel was the active tab.
+
+**Layout and boards.** One layout serves the workspace by default, so
+switching boards changes only what the panels contain and the screen
+never rearranges under you. A per-board override exists behind the
+explicit checkbox in the Layouts menu, so a rearrangement is never a
+surprise.
+
+**Saving a layout while a pane is zoomed** saves the arrangement
+beneath, and says so in the dialog rather than doing it silently. A
+layout with one visible pane is not a layout, and refusing to save until
+the pane is unzoomed is needless friction for a state the product can
+simply read through.
+
+**A leaf naming a panel this build does not have** renders *"Panel
+'timeline' is not available in this version [ Choose another ]"* rather
+than collapsing. Silently dropping a leaf reshapes a layout the user
+built. The same reasoning rules out the two alternatives for a panel
+whose *content* becomes invalid — clearing its focus loses where you
+were, and freezing the last good render shows something that is no
+longer true.
+
+### 9.5 · Dialogs
+
+#### The palette editor
+
+```
+┌── Palettes ─────────────────────────────────── ✕ ──┐
+│ ┌──────────────┬──────────────────────────────────┐│
+│ │ ● Working    │  Working                          ││
+│ │   6 entries  │  ┌────────────────────────────┐   ││
+│ │              │  │ ⬛ 📥  Inbox         12  ✕ │   ││
+│ │   Colourblind│  │ ⬛ ✅  Accepted       8  ✕ │   ││
+│ │   5 entries  │  │ ⬛ 🚫  Rejected       4  ✕ │   ││
+│ │              │  │ ⬛ ⚠️  Needs example  3  ✕ │   ││
+│ │   Muted      │  │ ⬛ 🧪  Testing        3  ✕ │   ││
+│ │   8 entries  │  │ ⬛     Draft          0  ✕ │   ││
+│ │              │  └────────────────────────────┘   ││
+│ │ + New        │  [ + Add entry ]                  ││
+│ │ ⧉ Duplicate  │                                   ││
+│ │ ⇱ Import     │  ⓘ Colour is never the only signal││
+│ │ ⇲ Export     │    — the label and glyph carry it ││
+│ └──────────────┴──────────────────────────────────┘│
+└────────────────────────────────────────────────────┘
+
+ ONE ENTRY                        DELETING ONE IN USE
+ ┌──────────────────────────┐     ┌──────────────────────────────┐
+ │ ⬛ [#c0392b]  swatch      │     │ "Rejected" is used by 4      │
+ │ 🚫 [ pick… ]  1–2 chars,  │     │  buckets.                    │
+ │               empty ok    │     │  ○ Remove the colour from    │
+ │ [ Rejected           ]    │     │    those 4                   │
+ │ key: reject   STABLE, not │     │  ◉ Remap them to…            │
+ │               editable    │     │       [ Needs example ▾ ]    │
+ │ used by 4 buckets         │     │  ○ Cancel                    │
+ └──────────────────────────┘     │  ⓘ 1 of the 4 is in 🗑 Trash │
+                                   └──────────────────────────────┘
+```
+
+Colours are **palette references**, never raw hex on a bucket.
+Recolouring a palette recolours every bucket that uses it at once,
+colours carry meaning, the legend can count them, and "select all red"
+becomes possible. Raw per-bucket hex gives none of that and becomes
+forty unrelated colours within a week. Keys are stable ids and labels
+are free text, so renaming *Rejected* to *Declined* touches one row.
+
+The usage count walks every root, which is why the delete dialog can say
+that one of the four is in Trash — a count that ignored Trash would
+under-report and orphan references on restore.
+
+**States.** One palette always exists and the last cannot be deleted. An
+empty palette reads *"No entries yet."* An unused entry deletes without
+confirmation. A bucket referencing a key the active palette lacks
+renders neutral with a small marker, and the legend surfaces it —
+*"2 buckets reference a colour 'reject' that this palette doesn't
+have"* — offering create, remap or clear. Two entries sharing a glyph is
+allowed but flagged. Text colour is derived from the hex by luminance,
+and a pairing that would be unreadable shows a warning.
+
+Three palettes ship, one of them colourblind-safe. Colour is never the
+only signal: the label and the glyph carry it too.
+
+#### Opening a file, and merging
+
+```
+┌── Open "rules-export.json" ──────────────────── ✕ ──┐
+│  41 buckets in this file.                           │
+│  38 of them are already on this board.              │
+│                                                     │
+│   ◉ Merge — update those 38, add the 3 new ones     │
+│   ○ Add as copies — 41 new buckets with new ids     │
+│   ○ Skip existing — add the 3, leave the 38 alone   │
+│                                                     │
+│  ▾ What merge would change (38)                     │
+│     Rule: fail first        title differs           │
+│     No direct pushes        body differs            │
+│     Review                  moved to Accepted       │
+│     … 35 more                                       │
+│                                                     │
+│  ☑ Snapshot the board first                         │
+│                       [ Cancel ]   [ Merge ]        │
+└─────────────────────────────────────────────────────┘
+```
+
+The collision count is shown **before** you choose. Regenerating ids on
+collision is right for pasting a foreign subtree and exactly wrong for a
+document coming home: with UUIDv7 a collision essentially cannot happen
+by accident, so in practice it means *this is the same node, seen
+again*, and re-identifying it converts a merge into a duplication that
+compounds on every round trip.
+
+That is why paste and merge are **two entry points with opposite
+collision rules** rather than one function with a mode flag deciding
+between them. `mergeJSON`'s own `onConflict` option is a different axis
+— it decides, within a merge, whether the incoming document or the local
+one wins a field, `'theirs'` by default. It cannot turn a merge back
+into a paste. A parameter
+makes the dangerous behaviour reachable by a default argument, a
+forwarded options object, or a caller who did not read the contract.
+
+**States.** With no collisions the radio group collapses to *"41 new
+buckets. [ Add ]"*. With every bucket colliding it reads *"Every bucket
+in this file is already here. Merge will update 41."* A parse failure
+renders inline and keeps what you pasted. An unrecognised shape says
+what was expected: a node, an array of nodes, or a board.
+
+#### Destructive actions
+
+```
+ TIER 1 · REVERSIBLE, SMALL — no dialog at all
+   delete a bucket · unwrap · archive · cut
+   → a toast with [ Undo ], and it is also in Trash, so it
+     survives a refresh. A dialog here guards nothing.
+
+ TIER 2 · REVERSIBLE, LARGE — a dialog because of SCALE
+ ┌──────────────────────────────────────────────────────┐
+ │ Move all 84 buckets to Trash?                        │
+ │ You can restore them from 🗑 Trash. They are not      │
+ │ deleted until you empty it.                          │
+ │        [ Download first ]  [ Cancel ]  [ Move ]      │
+ └──────────────────────────────────────────────────────┘
+   The confirm button is an ORDINARY button, because the
+   action is ordinary now. The Demo button gets the same
+   dialog, for the same reason.
+
+ TIER 3 · IRREVERSIBLE — the only two in the product
+ ┌──────────────────────────────────────────────────────┐
+ │ ⚠ Permanently delete 84 buckets from Trash?          │
+ │ This cannot be undone. Undo does not reach here and  │
+ │ there is no second copy.                             │
+ │        [ Download first ]  [ Cancel ]  [ Delete ]    │
+ └──────────────────────────────────────────────────────┘
+   emptyTrash and deleteBoard. Danger styling belongs here
+   and nowhere else: if everything is red, red means nothing.
+```
+
+#### Sorting
+
+```
+ ┌── Sort ▾ ───────────────────┐
+ │  A → Z            title asc │
+ │  Z → A            title desc│
+ │  Oldest first   created asc │
+ │  Newest first  created desc │
+ │  Most children children desc│
+ │  ─────────────────────────  │
+ │  ☐ Include sub-buckets      │
+ └─────────────────────────────┘
+```
+
+Sorting by creation is a plain string sort over ids, which is why the id
+generator's monotonic counter matters. `sortChildren` sorts ascending
+unless told otherwise, which is why "Most children" is the one menu
+entry that must carry an explicit direction. Ties are **stable**: equal keys
+keep their existing order, so sorting twice by the same key is a no-op
+and never shuffles. The checkbox applies the same key and direction to
+every descendant in one undo entry.
+
+The filter is ignored deliberately, and the menu says so. Sorting
+reorders a container's children; sorting only the matching ones would
+interleave them among the rest in an order nobody asked for.
+
+With fewer than two children the menu is **disabled with a reason**
+rather than absent, so its position stays learnable.
+
+#### Restoring from Trash
+
+```
+ ┌──────────────────────────────────┐
+ │ Restore "Testing"                │
+ │  ( ) empty                       │
+ │  (•) with its 2 former children  │
+ │      [ Rule A ]  [ Rule B ]      │
+ │  ⓘ Rule B has since moved to     │
+ │    Accepted → Review             │
+ └──────────────────────────────────┘
+```
+
+Dragging a bucket out of the Trash rail is a plain move, and the offer
+arrives afterwards as a toast — *"Restored Testing. 2 buckets were
+unwrapped out of it. [ Bring them back ]"* — with a hint on the drag
+ghost so the toast is never a surprise. A modal at the end of a gesture
+is jarring and confirms nothing, since the drop already happened.
+`trashedFrom` is therefore cleared when the offer is resolved or
+expires, not on the move itself.
+
+### 9.6 · Persistence
+
+#### Autosave
+
+Every mutation triggers a save, debounced 500ms trailing. Below about
+300ms a fast typist causes a serialisation per word; above about a
+second, a refresh after a quick edit loses it. The interval is a named
+constant in one place.
+
+Collapse toggles, camera changes and text-state changes must trigger a
+save as well as model mutations, because all three are part of the saved
+document. `BT.saveNow()` forces a write and resolves, so a test never
+sleeps for the debounce.
+
+```
+ buckettree.board.<uuid>       the document
+ buckettree.index              one entry per board — below
+ buckettree.ckpt.<board>.<n>   checkpoints
+ buckettree.workspace          everything that outlives a board
+```
+
+**The index carries exactly what the switcher draws**, and nothing that
+must be recomputed to draw it. A switcher that opened three documents to
+list three rows would make switching cost more than editing.
+
+```
+ id        the board's root uuid — the key into board.<uuid>
+ title     the root node's title, COPIED, and rewritten on rename
+ updated   epoch ms, last successful write
+ count     buckets in the primary root, excluding Archive and Trash
+ lastWrite "ok" | "failed" — set when a write throws, cleared when
+           one succeeds, so a board that failed can be marked
+           without opening it
+```
+
+`title` and `count` are copies and can therefore go stale. That is
+accepted deliberately: they are rewritten on every successful save of
+that board, so the only way to see a stale one is a board whose last
+write failed — which is exactly the board already carrying a warning.
+*Held by another window* is **not** in the index, because it is live
+state that a stored value would strand as a permanent lie after a crash.
+It is answered by asking for the lock at the moment the switcher opens.
+
+**The workspace key holds what is not a board**: the tag library, the
+palette library and which palette is active, the layout tree and any
+named layouts, and the key bindings. It had no key of its own, which
+would have forced each of those into one board and made the others
+inherit or lose them.
+
+```
+ buckettree.workspace  { tags, palettes, activePalette,
+                         layout, namedLayouts, bindings,
+                         currentBoard }
+```
+
+It is written on the same debounce as a board and read once at boot,
+before any board. A board arriving from a file may carry embedded copies
+of tags and palettes; those merge into the workspace library rather than
+replacing it, since one document must not redefine everything else you
+own.
+
+**There is no success indicator.** A "Saved" mark appearing every half
+second is noise, and an always-green indicator carries no information.
+The only persistence surface is the failure one; success is the absence
+of a warning.
+
+#### Undo — what enters it, and what happens at a board switch
+
+The document stack holds a hundred and twenty entries and lives in
+memory. It is **per board**, and it does not survive a refresh.
+
+**What enters the stack** is decided by one test: *did this change what
+a save would write to `board.<uuid>`?* If yes it is undoable; if no it
+is not. That test is stated rather than a list, because a list goes
+stale the moment a verb is added.
+
+```
+ ENTERS THE STACK                    DOES NOT
+ create · update on blur             selection, and its order
+ remove · unwrap · archive           focus, camera, zoom, pan
+ trash · restore                     which panel has the keyboard
+ move · reorder · sort               opening a menu or a popover
+ duplicate · cut · paste             a filter query, and its results
+ colour · tag                        panel splits, tabs, rails, zoom
+ set-all-cards-to                    switching boards
+ import · merge                      a failed save, and its retry
+ clear                               a checkpoint being taken
+                                     emptying Trash — see below
+```
+
+Two of those need their reason on the record. **Collapse, camera and
+text state are saved to the document but are not undoable**, which
+breaks the test above and does so deliberately: they are how you look at
+the board, and an undo that scrolls the view instead of reverting the
+edit you meant is the most annoying possible outcome of pressing it.
+They are written so a refresh restores your view, not so a stack can
+walk them.
+
+**Emptying Trash does not enter the stack — it empties it.** The
+buckets are gone, so every entry that named one is a promise the product
+cannot keep, and an entry that reverts to a bucket that no longer exists
+is worse than no entry. Both irreversible actions behave this way, and
+it is what makes their dialogs honest when they say undo does not reach
+them: it is a statement about the stack, not just about the verb.
+
+Typing does not push an entry per keystroke. One entry is pushed on
+blur, holding the field's value as it was when editing began, so a
+paragraph rewritten in one sitting reverts in one press.
+
+**A board switch clears the stack.** The alternative — keeping a stack
+per board and restoring it on return — was rejected on a specific
+failure: the board can change underneath a retained stack, through a
+merge, another window, or a checkpoint restore, and an entry recorded
+against a state that no longer exists reverts to something the user
+never saw. A stack that is sometimes valid is worse than no stack,
+because there is nothing on screen distinguishing the two.
+
+So the switch is a boundary and says so. Where the outgoing board has
+undoable history, the switcher offers a checkpoint before leaving —
+*"Switching clears undo for 'Q3 Rules'. [ Snapshot it first ]"* — shown
+once per session rather than every switch, because a warning on every
+switch is one nobody reads. Checkpoints exist precisely to be the thing
+that crosses this boundary; undo is not asked to be durable, and the two
+are not competing for the same job.
+
+Layout undo is separate in every direction: its own stack of twenty, it
+survives a board switch because the layout does, and it never touches
+the document.
+
+#### Checkpoints
+
+Autosave makes going back harder, not easier. Undo is in memory and dies
+on refresh, while storage marches forward continuously — so after a
+reload there is a current state, no undo, and no earlier state. A
+checkpoint is a named, manual, durable copy of one board at a moment you
+chose.
+
+```
+┌─ ⠿ CHECKPOINTS — Q3 Rules ───────────────────── ⋮ ──┐
+│  [ + Snapshot now ]              3 of 10 · 640 KB    │
+├──────────────────────────────────────────────────────┤
+│  before the big reorg                                │
+│  84 buckets · 312 KB · 2 hours ago                   │
+│                            [ Restore ]  [ ✕ ]        │
+│  after Ana's import                                  │
+│  91 buckets · 198 KB · Tuesday 14:20                 │
+│                            [ Restore ]  [ ✕ ]        │
+└──────────────────────────────────────────────────────┘
+
+ RESTORE — destructive, so it snapshots first
+ ┌────────────────────────────────────────────────┐
+ │ Restore "before the big reorg"?                │
+ │ The board becomes 84 buckets as of 2 hours ago.│
+ │ ☑ Snapshot the current board first             │
+ │              [ Cancel ]  [ Restore ]           │
+ └────────────────────────────────────────────────┘
+```
+
+That checkbox is the whole safety story: restoring is the one action
+that discards everything since, and it offers its own undo in the same
+dialog.
+
+Exporting a file is a multi-step act producing an artifact to name, file
+and find again; a checkpoint is one click and lives where you work.
+Deeper undo would not do it either, because undo is linear and cannot
+express "the state I was happy with on Tuesday".
+
+**States.** With none yet: *"No snapshots. A snapshot is a named copy
+that survives a refresh — undo does not."* At the cap of ten,
+snapshotting names the one it will remove rather than silently evicting
+it. With storage full the button disables and points at freeing space.
+Restoring a board whose palette entries or tags no longer exist raises
+the standard dangling-reference banner.
+
+#### When a write fails
+
+```
+ ┌──────────────────────────────────────────────────────────┐
+ │ ⚠ Autosave failed — browser storage is full.             │
+ │   Your work exists only in this tab.                     │
+ │              [ Download a backup ]  [ Free up space ]    │
+ └──────────────────────────────────────────────────────────┘
+```
+
+Persistent, not a toast, and **not dismissible** — dismissing a warning
+about unsaved work is a way to lose work quietly. In-memory state is
+never discarded: the write failed, the document did not.
+
+Both error spellings are handled. Modern engines throw
+`QuotaExceededError`; older ones throw `NS_ERROR_DOM_QUOTA_REACHED` with
+legacy code 22. Neither is assumed.
+
+**The trigger is a thrown write, not a threshold.** Usage can sit at 40%
+and still fail on one large write, so `navigator.storage.estimate()`
+supplies only the headline figure inside the dialog and never decides
+when the bar appears.
+
+Retrying happens on the next explicit user action and at most once every
+thirty seconds, rather than on every debounce tick. The bar disappears
+the moment a write succeeds.
+
+```
+ armed       no bar; writes are succeeding
+ failed      the bar is up, backoff running
+ recovering  a retry is in flight — the bar DIMS. No spinner:
+             a spinner on a persistent warning reads as progress
+             toward something the user cannot influence
+ resolved    the bar is removed, and there is no success toast
+```
+
+```
+ ┌──────────────────────────────────────────────────────────┐
+ │ Free up space                        3.9 MB of ~5 MB     │
+ │  ▸ Checkpoints            6 · 1.8 MB    [ Review ]       │
+ │  ▸ Other boards           3 · 1.1 MB    [ Review ]       │
+ │  ▸ This board                 890 KB                     │
+ │  ⓘ Emptying Trash frees 210 KB          [ Empty Trash ]  │
+ └──────────────────────────────────────────────────────────┘
+```
+
+The dialog lists whatever is reclaimable at the time. Where checkpoints
+or other boards do not yet exist it offers Trash and a download; it
+gains rows as things to reclaim appear, and it is never a dead button.
+
+> Platform constraint: a shared per-origin store of roughly 5 MB, with
+> no reservation and no warning before a write throws — and two spellings
+> of the error, only one of which any given engine uses.
+> Elsewhere: on a platform writing to its own file, the ceiling is the
+> disk and this whole surface disappears — but the shape survives any
+> store that can refuse a write. What generalises is the rule underneath
+> it: **the trigger is a failed write, never a threshold**, in-memory
+> state is never discarded on a failed save, and the warning persists
+> until a write succeeds rather than appearing once. A quota that is
+> shared with other documents is what makes "free up space" list *other
+> boards*; a private store would list only this one.
+
+#### A board saved by a different version
+
+```
+ ┌──────────────────────────────────────────────────────────┐
+ │ This board was saved by a different version of the app   │
+ │ (v3, this is v4).                                        │
+ │  [ Download it ]   [ Open it anyway ]   [ Start fresh ]  │
+ └──────────────────────────────────────────────────────────┘
+```
+
+The comparison reads the **raw stored JSON's version before the loader
+touches it** — the loader normalises the version on the way in, so by
+the time it returns the incoming value is gone. The version exists as
+one exported constant rather than being written in three places.
+
+*Download it* yields the stored bytes untouched. *Open it anyway* is the
+default, because the change is additive and the legacy input aliases
+already exist. *Start fresh* seeds a new board and **does not delete the
+stored value**, which stays until the next write — the difference
+between a guard and a trap.
+
+The index carries its own version. Its blast radius is every board
+rather than one, so a mismatch there rebuilds the index by scanning
+board keys rather than offering to discard anything.
+
+#### A board that cannot be read
+
+```
+ JSON.parse throws            → corrupt
+ parses, not an object        → corrupt
+ an object with no version    → treat as v1, run the legacy aliases
+ valid shape, fails validate  → structurally broken
+
+ ┌──────────────────────────────────────────────────────────┐
+ │ This board's saved data could not be read.               │
+ │ The raw text has been kept. Nothing has been overwritten.│
+ │  [ Copy the raw text ]  [ Start fresh ]  [ Try again ]   │
+ └──────────────────────────────────────────────────────────┘
+```
+
+**Autosave is disarmed until the user chooses.** Without that rule the
+application boots a demo, autosave fires half a second later, and a
+recoverable board is overwritten by the demo. Failing to read must never
+cause a write.
+
+### 9.7 · Saving and sharing
+
+```
+┌── Save & share ──────────────────────────────────────────┐
+│  Download file                            [ Download ]   │
+│  Readable JSON, any size.                                │
+│                                                          │
+│  Commit to repo                           [ Open ▸  ]    │
+│  Opens GitHub with the file filled in; you press Commit. │
+│  ▓▓▓▓▓░░░░░░░░░░░  2.5 KB of 6 KB                        │
+│                                                          │
+│  Commit compressed                        [ Open ▸  ]    │
+│  Same, but squeezed so bigger boards fit. The file in    │
+│  the repo becomes an unreadable blob — no diffs, and     │
+│  only this app can open it.                              │
+│  ▓░░░░░░░░░░░░░░░  1.2 KB of 6 KB                        │
+│                                                          │
+│  Share link                               [ Copy    ]    │
+│  A URL carrying the whole board. No account needed.      │
+│  ▓▓░░░░░░░░░░░░░░  2.5 KB                                │
+│  ┌────────────────────────────────────────────────────┐  │
+│  │ What travels                                       │  │
+│  │  ☑ Collapse state      ☑ Density                   │  │
+│  │  ☑ Filter              ☐ Focus on selected bucket  │  │
+│  │  ☐ Camera — the area you're looking at, refitted   │  │
+│  │      to their screen                               │  │
+│  │  ☐ 📦 Archive (41 buckets, 12 KB)                  │  │
+│  │  ☐ 🗑 Trash (2 buckets, 4 KB)                      │  │
+│  │  ⓘ Remembered for this board                       │  │
+│  └────────────────────────────────────────────────────┘  │
+│                                                          │
+│  Open a file                              [ Choose… ]    │
+│  …or drop a .json anywhere on the page.                  │
+└──────────────────────────────────────────────────────────┘
+```
+
+All the save paths ship together, presented with their trade-offs at the
+point of choice. Where several options are legitimate, the product shows
+them and the user picks; it does not choose on their behalf and hide the
+rest.
+
+**No GitHub token, ever** — not opt-in, not behind an advanced setting.
+The rejection is on setup cost rather than leak risk: a user will do a
+few manual steps every time rather than one painful setup once. Reading
+a public gist or a raw file needs no token at all, so the asymmetry is
+entirely on the write side.
+
+**The meter is the argument.** "Limited by URL length" is abstract and
+needs a sentence every time; "2.5 KB of 6 KB" is concrete and moves as
+the board grows, so the constraint teaches itself. Over the ceiling the
+bar turns red, the button disables, and the row reads *"Too big for a
+URL — use Download."* One row keeps its warning permanently — the
+compressed commit — because its cost is not size-dependent and so cannot
+be made conditional.
+
+> Platform constraint: a whole board travels inside a URL fragment, and
+> the binding ceiling is not the browser's — it is whichever chat client
+> the link is pasted into, each truncating at its own undocumented
+> length. The GitHub prefill endpoint's ~6 KB is measured; the fragment
+> ceiling is not, and is not knowable in general.
+> Elsewhere: a platform with a real transport sends the document and the
+> meter disappears with the ceiling. What survives is the rule that
+> earned it — **a path that cannot carry this board disables itself and
+> says why, before the user commits to it**, rather than failing at the
+> far end where the failure is someone else's error page.
+
+**What travels is a set of toggles, not a decision made for you**, and
+the choices are remembered per board in local storage rather than in the
+document. They describe the act of sharing, not the board; if they
+travelled, a recipient would inherit your sharing preferences.
+
+**Camera means a stored world-space rectangle refitted to the
+recipient's viewport**, never raw zoom and pan. Their screen is not your
+screen, so "this region, at this framing" survives and "pixel 24,24"
+does not.
+
+A link that arrives with anything non-default shows a dismissible bar
+naming every difference — *"Shared view: filtered to 6 of 84 · 12
+collapsed · view set to Compact  [ Show everything ]"* — which is what
+stops a filtered link reading as data loss.
+
+#### Where a sender's view lands on a recipient's panels
+
+The sender has a layout; the recipient has a different one, and
+**layout never travels**. So the arriving view state has to be applied
+to panels that are not the ones it was recorded on, and the rule is one
+sentence: **each travelling item is applied to the recipient's panel of
+the kind that owns it, and to that panel only.**
+
+```
+ item          owned by      applied to
+ ────────────────────────────────────────────────────────────
+ collapse      the document  every panel — it is document state
+ filter        the board     the one query object, so every view
+ density       a panel       the recipient's focused canvas
+ focus         a panel       the recipient's focused canvas
+ camera        a panel       the recipient's focused canvas
+ palette       the workspace merged into the library, never
+                             replacing it
+```
+
+The focused canvas is the target rather than all of them, because a
+sender framing one region meant *look here*, and applying that to two
+canvases would destroy the reason the recipient had two. Where the
+recipient has no panel of the owning kind — a link carrying a focus
+arriving at a layout with the canvas closed, which the invariants make
+impossible for canvas but not for anything else — the item is dropped,
+and the arrival bar names it as dropped rather than staying silent.
+
+**A key the sender switched off does not arrive as a default; it does
+not arrive at all**, and the recipient's own value for it is left
+exactly as it was. This is the distinction that matters: switching off
+*camera* means "I am not telling you where to look", not "look at the
+origin". A recipient reading a shared link keeps their own zoom.
+
+Collapse is the one item applied everywhere, and it is the one item that
+is genuinely document state rather than view state — which is why it can
+be. The arrival bar counts it, because twelve collapsed containers on a
+board you have never seen is indistinguishable from a board with twelve
+fewer buckets.
+
+`[ Show everything ]` clears every arrived item at once — filter,
+collapse, density — and restores the recipient's own values rather than
+product defaults. It is one button because a recipient who wants out of
+a shared view wants out of all of it, and offering six checkboxes at
+that moment asks them to understand a system they have not yet seen.
+
+**States.** Meters update live. Rows that cannot apply to a destination
+are shown greyed with a one-line reason rather than removed, because a
+panel whose rows move between destinations is two panels wearing one
+name: camera and focus grey out for files and commits — *"not saved in
+files — it changes on every save and makes noisy diffs."* Copying reads
+*"Copied ✓"* in place for two seconds. In an insecure context the copy
+falls back to selecting the text and telling you to press Ctrl+C.
+
+**Opening a file** has three routes into one loader: a picker, a drop
+anywhere on the page, and pasting JSON into the modal.
+
+```
+ DRAGGING A FILE OVER THE PAGE
+ ╭──────────────────────────────────────────────╮
+ │            📄  rules-export.json             │
+ │        Add its buckets to this board         │
+ │     ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄       │
+ │      hold  ⇧ Shift  to open as a new board   │
+ ╰──────────────────────────────────────────────╯
+```
+
+Shift swaps the overlay live, and a setting flips which is the default;
+the overlay always names both, so the setting never leaves you guessing.
+**Replacing the current board is never reachable by drag** — a
+destructive act should not be one slip of a modifier away — and stays an
+explicit action with its own confirmation.
+
+```
+ NOT JSON — the overlay refuses in place
+ ╭──────────────────────────────────────────────╮
+ │            📄  notes.pdf                     │
+ │      Only .json files can be opened          │
+ ╰──────────────────────────────────────────────╯
+   overlay turns neutral, the drop is refused, and there
+   is NO error modal — a rejected drag is a miss, not a
+   mistake, and a modal is punishment for a miss
+```
+
+A file that is not JSON turns the overlay neutral and refuses the drop,
+naming the file so it is clear which one was refused.
+Multiple files read *"One file at a time."* A drop while a modal is open
+is refused and the modal keeps focus.
+
+### 9.8 · Boards
+
+```
+ ┌────────────────────────────────────────────────────────────┐
+ │ 📋 Q3 Rules ▾ │ + Bucket │ + Child │ ↶ ↷ │ … │ 84 buckets │
+ └────────────────────────────────────────────────────────────┘
+
+ ┌──────────────────────────────────────┐
+ │ 🔍 [                              ]  │
+ ├──────────────────────────────────────┤
+ │ ● Q3 Rules              84   2m ago  │
+ │   Onboarding notes      31   Tuesday │
+ │   Scratch               3    12 Aug  │
+ ├──────────────────────────────────────┤
+ │ + New board                          │
+ │ ⇱ Open a file…                       │
+ └──────────────────────────────────────┘
+```
+
+Sorted by last touched. The search filters **boards**, not buckets — a
+different scope, so a different box.
+
+A board's title **is** its root node's title: renaming it in the
+switcher and editing the root are one field on two surfaces.
+
+**Deleting a board is the one delete that Trash cannot hold**, because
+Trash lives inside a board. Every other destructive action became
+reversible; this one cannot be, since the container of the undo stack is
+the thing being removed.
+
+```
+ ┌────────────────────────────────────────────┐
+ │ Delete "Scratch"?                          │
+ │ 3 buckets, and 2 more in its Trash.        │
+ │ This cannot be undone — undo is per-board   │
+ │ and dies with the board.                    │
+ │       [ Download it first ]  [ Delete ]    │
+ └────────────────────────────────────────────┘
+```
+
+The dialog states the reason rather than only the consequence, and
+counts what is in the board's own Trash separately, because a user who
+deleted three buckets this morning is entitled to know they go too.
+`Download it first` is offered rather than required. Duplicating mints a
+new root uuid and therefore a new identity, copying everything including
+Trash and Archive.
+
+**A board's id is its root node's uuid, minted once and held.** Minting
+it lazily produces a different board on every cold boot, and with
+per-board storage keys that means an orphaned blob per reload —
+accumulating toward exactly the quota exhaustion the failure path exists
+to catch. Loading a document whose root id differs is a **board switch**
+rather than an edit, and says so.
+
+```
+ ┌──────────────────────────────────────────────────────┐
+ │ You already have this board.                         │
+ │ "Q3 Rules" — 84 buckets, last opened 2 hours ago.    │
+ │ The file has 91 buckets, saved Tuesday.              │
+ │   ◉ Merge into the board you have                    │
+ │   ○ Open as a separate board (a new identity)        │
+ │   ○ Replace the board you have                       │
+ └──────────────────────────────────────────────────────┘
+```
+
+Opening as a separate board mints a new root uuid, so the two are
+genuinely different documents from then on. The option says so, because
+a user choosing it is forking.
+
+#### Booting with a share link
+
+A share link carries a whole board in the URL, so it arrives **before
+any board has been opened** — earlier than every other import path, and
+the only one that can decide what you are looking at rather than adding
+to it. It is resolved in a fixed order, and the order is the design.
+
+```
+ 1  DECODE. Unreadable, truncated or a version we cannot read →
+    the fragment is IGNORED, the workspace opens as usual, and a
+    bar says the link could not be read and offers the raw text.
+    A failed link must never cost you the board you already had.
+ 2  READ THE ROOT UUID from the decoded document.
+ 3  IS THAT BOARD ALREADY IN THE INDEX?
+      no  → open it as a NEW BOARD, without asking
+      yes → ASK, with the same three options the file path uses
+ 4  APPLY the link's travelling view state to the panels, by the
+    rule above.
+ 5  DO NOT WRITE the fragment's board over the stored one until
+    step 3 has been answered.
+```
+
+**A link for a board you do not have opens without a prompt.** There is
+nothing to lose and nothing to choose, and a dialog in front of a link
+someone sent you is a toll booth. It is written to storage immediately,
+like any new board, so a refresh does not depend on the URL surviving.
+
+**A link for a board you already have always asks**, because the three
+outcomes are genuinely different and none of them is safe to guess.
+Merge is the default for the same reason it is on the file path: a
+document coming home is the common case.
+
+```
+ ┌──────────────────────────────────────────────────────┐
+ │ This link is a copy of "Q3 Rules".                   │
+ │ Yours: 84 buckets, edited 2 hours ago.               │
+ │ The link: 91 buckets.                                │
+ │   ◉ Merge into the board you have                    │
+ │   ○ Open as a separate board (a new identity)        │
+ │   ○ Replace the board you have                       │
+ │  ⓘ Nothing is written until you choose.              │
+ └──────────────────────────────────────────────────────┘
+```
+
+That last line is load-bearing: it is the difference between a dialog
+the user reads and one they dismiss. Replace is offered here but not on
+a file **drop**, because a drop is a gesture that can slip and a pasted
+link is an act of intent — though it is still never the default.
+
+**The fragment is cleared from the URL once resolved**, whichever option
+was taken. Leaving it would mean a refresh re-asks a question already
+answered, and a bookmark of the current URL would silently carry a whole
+board inside it long after the board had moved on. What was applied is
+recoverable from the arrival bar until dismissed, not from the address.
+
+The first-run path and the share-link path can coincide — a link is a
+perfectly ordinary way to meet this product for the first time. When
+they do, the link wins: the demo board is not created, because seeding a
+demo alongside a board someone sent you answers a question nobody asked.
+
+**States.** With one board the switcher still renders, so the control
+never appears or disappears. There is no "no boards" state: a board is
+created and written at first run. A board that failed its last write
+shows a warning beside its name. A board held open by another window
+is marked as held, and switching to it focuses that window rather
+than opening
+it twice.
+
+#### First run, end to end
+
+```
+ ① OPEN THE URL — nothing in storage
+    a board is created and WRITTEN immediately, seeded from the
+    demo. The demo is not a special state; it is the content of
+    your first board. Its root uuid is minted once and written to
+    the index. The console prints a banner naming BT.help(),
+    BT.outline() and BT.getState().
+
+ ② WHAT YOU SEE
+    the legend renders empty rather than vanishing; the rails are
+    present at zero; the layout is one split of outline and canvas;
+    density is Comfortable, the identity value, with no dot.
+
+ ③ FIRST EDIT
+    typing does not re-render and does not push undo until blur.
+    Blur pushes one undo entry; autosave fires 500ms later.
+    Nothing is announced.
+
+ ④ REFRESH
+    the board loads. Zoom, pan, per-panel collapse and text state
+    all restore. THE ACTIVE FILTER DOES NOT — a board that loads
+    filtered, hiding most of its content, is indistinguishable
+    from data loss, and that is the worst possible first
+    impression for a feature whose promise is "your work is still
+    here". The query text and toggles restore, so re-running it is
+    one keystroke.
+
+ ⑤ WHAT AN AGENT SEES INSTEAD
+    BT.help() for the API, BT.outline() for the tree as indented
+    text, and data-board, data-id, data-short, data-depth and
+    data-layout for structure readable without eval. The same
+    document. Neither rendering is a translation of the other.
+```
+
+Treating the demo as content rather than as a mode avoids defining what
+counts as a "first mutation" — a definition that has to answer whether
+collapsing, panning or expanding body text qualifies, and every wrong
+answer produces "I did something and it wasn't saved."
+
+### 9.9 · References
+
+A bucket's body can reference another bucket by its short id, written
+`[[a68abe]]` or `[[a68abe|the example]]`.
+
+```
+ you type "[["      ┌──────────────────────────────┐
+                    │ 🚫 Rejected           a68abe │
+                    │ ✅ Accepted           55ee19 │
+                    │ ⚠️ Needs example      3f9c11 │
+                    └──────────────────────────────┘
+ you type "[[rev"   filters by title or by id, using the same
+                    matcher as the filter, so one behaviour is
+                    learned once
+ Enter              inserts [[a68abe]]
+ Tab                inserts [[a68abe|Rejected]] with the label
+                    selected, ready to retype
+```
+
+**References are stored as text**, and links are parsed at render time.
+The body is the source of truth. Because ids are stable and titles are
+not, renaming a bucket leaves every reference to it working — the
+reference never held the title. The resolver accepts a unique prefix, so
+`[[a68]]` works when unambiguous and the syntax is forgiving to type.
+
+While editing, the body shows the raw text; while reading, it shows
+chips. The source is always reachable without a mode.
+
+```
+ live       [🚫 Rejected]     glyph plus the LIVE title
+ no colour  [Rejected]        no glyph, no reserved slot — inline
+                              text, not a column
+ trashed    [🗑 Rejected]     muted; clicking offers RESTORE
+ archived   [📦 Q2 rules]     muted; clicking jumps to it
+ unknown    [? 019f…]         pale and dotted; create, remap, drop
+ self       [↻ this bucket]   legal, rendered plainly
+ ambiguous  matches two → renders as unknown with "matches 2
+            buckets", and the repair offers both. It never picks
+            one.
+```
+
+A reference into Trash or Archive still resolves, because those are
+locations rather than absences. Deleting a bucket therefore does not
+break every bucket that mentions it.
+
+Outline rows show titles only, never chips: a row is one line and
+embedded chips would break the indent column.
+
+```
+┌── REFERENCES ────────────────────────────────────────────┐
+│ focus  [ 🚫 Rejected  a68abe        ]   ⌖ centre on card │
+│ show   (•) outgoing  ( ) incoming  ( ) both              │
+│ depth  [ 3 ▾ ]        filter [ inherit from Outline ▾ ]  │
+├──────────────────────────────────────────────────────────┤
+│ 🚫 Rejected                                              │
+│ ├─→ ⚠️  Needs example              3f9c11                │
+│ │   ├─→ 🧪 Testing                 77aa02                │
+│ │   │   └─→ ✅ Rule: fail first    0b41de                │
+│ │   └─→ 🚫 Rejected                a68abe   ↩ cycle      │
+│ ├─→ 📥 Inbox                       19ff03                │
+│ │   └─ … 4 more (depth limit)              [ expand ]    │
+│ └─→ 🗑 Old rationale               8c2b77   in Trash     │
+│                                                          │
+│ ── incoming, 2 ─────────────────────────────────────     │
+│ ←─ ✅ Accepted                     55ee19                │
+│ ←─ 🧪 Testing                      77aa02                │
+├──────────────────────────────────────────────────────────┤
+│ 9 nodes · 11 edges · 1 cycle    [ Select all 9 ]         │
+└──────────────────────────────────────────────────────────┘
+```
+
+**A tree from a focus, not a graph.** A tree has a reading order and a
+root; a force-directed graph has neither, which is why it looks
+impressive and answers nothing. Cycles are marked and stopped rather
+than drawn as loops. Depth is a control, so the view cannot explode.
+Direction is a toggle, so "what does this depend on" and "what depends
+on this" are two readings of one panel rather than two features. It
+shares the one filter concept as a third renderer. And `Select all N`
+feeds multi-selection, so a reference set becomes a batch you can move —
+which a graph view can never do.
+
+**States.**
+
+```
+ NO FOCUS CHOSEN
+ ┌──────────────────────────────────────────────┐
+ │ focus  [ none                             ]  │
+ ├──────────────────────────────────────────────┤
+ │   Select a bucket to see what it links to    │
+ │   and what links to it.                      │
+ │   Write [[a68abe]] in a body to make a link. │ ← teaches the
+ └──────────────────────────────────────────────┘   syntax at the
+                                                    moment it is
+ FOCUSED, NOTHING TO SHOW                           relevant
+ ┌──────────────────────────────────────────────┐
+ │ 🚫 Rejected                                  │
+ │   No outgoing references.                    │
+ │   ── incoming, none ──────────────────────   │ ← the section
+ └──────────────────────────────────────────────┘   stays, empty
+
+ FOCUSED ON A BUCKET SINCE TRASHED — it follows
+ ┌──────────────────────────────────────────────┐
+ │ focus  [ 🗑 Old rationale   8c2b77         ]  │
+ │ ⚠ This bucket is in Trash.                   │
+ │   [ Restore it ]   [ Focus something else ]  │
+ ├──────────────────────────────────────────────┤
+ │ 🗑 Old rationale                             │
+ │ ├─→ ⚠️  Needs example        (still live)    │
+ │ └─→ 📥 Inbox                 (still live)    │
+ └──────────────────────────────────────────────┘
+```
+
+The empty incoming section stays rather than collapsing, because a
+missing section and a section with nothing in it are different claims.
+The panel **follows** a focus into Trash rather than clearing it —
+clearing loses where you were, and the references beneath still resolve,
+which is the whole point of Trash being a root rather than an absence.
+
+### 9.10 · System feedback
+
+Seven surfaces, and a rule for which to use. Without one, every author
+picks whichever is nearest to hand and the product drifts.
+
+```
+ ┌──────────────┬─────────────┬──────────────┬───────────────┐
+ │ surface      │ lifetime    │ dismissible  │ use when      │
+ ├──────────────┼─────────────┼──────────────┼───────────────┤
+ │ TOAST        │ 6s          │ auto         │ something     │
+ │              │             │              │ HAPPENED and  │
+ │              │             │              │ may need      │
+ │              │             │              │ undoing       │
+ │ PERSISTENT   │ until the   │ NO           │ something is  │
+ │ BAR          │ condition   │              │ WRONG and     │
+ │              │ clears      │              │ still wrong   │
+ │ DISMISSIBLE  │ until       │ yes          │ this view is  │
+ │ BANNER       │ dismissed   │              │ NOT DEFAULT   │
+ │              │             │              │ and you did   │
+ │              │             │              │ not set it    │
+ │ INLINE ERROR │ until fixed │ n/a          │ THIS INPUT is │
+ │              │             │              │ wrong         │
+ │ DISABLED +   │ while the   │ n/a          │ you CANNOT do │
+ │ REASON       │ condition   │              │ this, and why │
+ │ DRAG HINT    │ the gesture │ n/a          │ what WILL     │
+ │              │             │              │ happen if you │
+ │              │             │              │ let go        │
+ │ STATUS BAR   │ always      │ n/a          │ ambient facts │
+ └──────────────┴─────────────┴──────────────┴───────────────┘
+```
+
+The distinction between a toast and a bar is not severity but **tense**.
+A toast is past tense — *"Deleted a68abe +3"* — the thing is done, here
+is your undo. A bar is present tense — *"Autosave failed; your work
+exists only in this tab"* — the condition is still true. That is why the
+quota bar cannot be dismissed and the delete toast must expire:
+dismissing a present-tense warning does not change the present.
+
+**One toast slot.** A new toast replaces the old and restarts the timer.
+Queueing them means reading the third while the first one's undo has
+already expired.
+
+**Success is silent.** There is no "Saved" and no "Copied to clipboard"
+toast; the Copy button reads *"Copied ✓"* in place for two seconds
+instead. Feedback belongs on the control you touched.
+
+**Every disabled control carries its reason** — *"Select — filter
+first"*, *"Too big for a URL — use Download"*, *"one bucket at a time"*.
+A disabled control with no reason is a bug report waiting to be filed.
+
+```
+ TOASTS
+   Deleted <short> +N                       [ Undo ]
+   Unwrapped <short> — N buckets moved up   [ Undo ]
+   Restored <short> — N were unwrapped out  [ Bring them back ]
+   Archived <short>                         [ Undo ]
+   Set N cards to <state>                   [ Undo ]
+   Colour → <entry label>                   [ Undo ]
+   Sorted <short> by <key>                  [ Undo ]
+   Inserted N buckets — M ids regenerated (collision)
+   State replaced — N buckets
+   Closed "<panel>"                         [ Undo ]
+   Copied <full uuid>   ·   Cut / Copied <short>
+   The bucket you cut was permanently deleted.
+   Select a bucket first  ·  Nothing to undo / redo
+   This window now owns the board
+ PERSISTENT BARS
+   ⚠ Autosave failed — browser storage is full…
+   ⚠ This board's saved data could not be read…
+   ● disconnected — the main window closed
+ DISMISSIBLE BANNERS
+   Shared view: filtered to 6 of 84 · 12 collapsed · view set
+     to Compact                          [ Show everything ]
+   2 buckets reference a colour 'reject' that this palette
+     doesn't have      [ Create it ] [ Remap ] [ Clear ]
+   This board uses 4 tags you don't have
+                       [ Add to my tags ] [ Keep board-only ]
+```
+
+The status bar reports bucket count, maximum depth and the selected
+short id.
+
+### 9.11 · Keyboard
+
+Three contexts, resolved in order: **text field**, then the **focused
+panel**, then **global**.
+
+A text field always wins and owns everything except three keys —
+`Escape` to commit and leave, `Tab` to move from title to body, and
+`Ctrl+Enter`. Everything else inside a text field belongs to the text
+field, absolutely.
+
+**That rule is about a bucket's own title and body.** A field inside a
+modal is not one: it belongs to the modal, which is a higher layer, so
+`Escape` there closes the modal rather than committing a bucket. The two
+readings never collide, because a modal's field never edits a bucket —
+it holds pasted or generated text with nothing to commit to. Layer order
+decides first, and the text-field rule applies within whatever layer
+won.
+
+`Ctrl+Enter` means one thing in both contexts: *"I'm done with this one,
+give me the next one."* In a text field it commits, creates a sibling
+and starts editing it; on the board it creates a sibling and starts
+editing. Held down it is a fast capture loop.
+
+The focused panel owns navigation and its own verbs. Global bindings are
+a small fixed set that work from anywhere.
+
+```
+ GLOBAL
+   Tab / Shift+Tab   next / previous panel
+   /                 focus the filter
+   A / Shift+A       select filter matches / add to selection
+   Ctrl+Z / Ctrl+Shift+Z   undo / redo
+   ?                 the keyboard overlay
+
+ BOARD
+   ↑ ↓               previous / next sibling
+   ← →               collapse or jump to parent / expand or first child
+   Home / End        first / last sibling
+   Shift+↑ ↓         extend the selection
+   Enter             edit the title      Shift+Enter  edit the body
+   Ctrl+Enter        new sibling, editing it
+   Ctrl+D            duplicate
+   Delete            move to Trash       Shift+Delete unwrap
+   Ctrl+Shift+A      archive
+   Space             collapse or expand the selection's children
+   1–9 / 0           apply palette entry N / clear the colour
+   F                 centre the view on the selection
+   Escape            clear the selection
+```
+
+**Focus is not selection.** Moving focus between panels changes where
+keystrokes go and nothing else: what is selected, what is scrolled to
+and what is being edited are all untouched. This is the same guarantee
+panning carries, for the same reason — a navigation gesture that
+silently changes your selection costs you work.
+
+**Panels are moved between with `Tab`**, which is the web's own standard
+for moving between regions, with arrows navigating within one — the
+composite-widget pattern that assistive technology already expects. It
+needs no reserved chord, works on every platform, and cannot collide
+with anything.
+
+Two other context models were considered. **One global model, where
+panels own no keys**, fails because the arrow keys can then only mean
+one thing, so navigating the outline and navigating the board cannot
+both use them. **A modal prefix key that switches which panel owns the
+keyboard**, tmux-style, fails on the product's own rule about modes and
+verbs: a mode that looks like a shortcut is the hazard that put the
+set-all verb in a menu rather than a toolbar.
+
+Layout actions — split, zoom a pane, hide a panel, layout undo, named
+layouts — are **defined but unassigned**. A two-modifier namespace for
+them was designed and abandoned: `Ctrl+Alt+Arrow` rotates the display on
+Windows with Intel graphics, switches Spaces on macOS and switches
+workspaces on GNOME and KDE, and `Ctrl+Alt+<letter>` **is** AltGr on
+every European keyboard layout, so the page never receives the event.
+None of that is detectable at runtime; the key simply does nothing.
+`Alt+Shift+Arrow` is the least contested alternative on all three
+platforms and is what the rebind interface should suggest first.
+
+An action is therefore defined in the binding map so it can be listed,
+searched, documented and bound, and a default is a separate thing that
+most layout actions ship without. An unassigned binding cannot conflict
+with anything, and every layout action is reachable by mouse.
+
+`Ctrl+A` stays unbound so text selection keeps working. `Ctrl+E` is
+avoided because Chrome takes it. `Ctrl+C` and `Ctrl+V` are intercepted
+only when the board has focus and no text range is selected, so copying
+text out of a card still works.
+
+> Platform constraint: a hosted page never sees chords the host claimed
+> first, and cannot enumerate them — `Ctrl+T` and `Ctrl+E` simply never
+> arrive, and `Ctrl+Alt+<letter>` is AltGr on European layouts, so the
+> key press produces a character instead of an event. None of this is
+> detectable at runtime; the binding just does nothing.
+> Elsewhere: the specific chords change and most of the collisions
+> vanish, since an application that owns its window sees its own keys.
+> Two things survive the port. **An action is defined in the binding map
+> whether or not it has a default**, so it can be listed, searched and
+> bound — and every layout action stays reachable by mouse, which is
+> what makes shipping them unassigned tolerable rather than a gap.
+
+Focusing the board with nothing selected selects the first top-level
+bucket, which is how a keyboard-only user gets a first selection at all.
+
+```
+┌── Keyboard ───────────────────────────────────── ✕ ──┐
+│ [ 🔍 filter…                    ]     [ Assign keys… ]│
+├───────────────────────────────────────────────────────┤
+│ THIS PANEL — Outline                                  │
+│   ↑ ↓        previous / next row                      │
+│   ← →        collapse · expand                        │
+│   Enter      edit the title                           │
+│                                                       │
+│ ANYWHERE                                              │
+│   Tab ⇧Tab   next / previous panel                    │
+│   /          focus the filter                         │
+│   A          select all filter matches                │
+│   Ctrl+Z     undo        Ctrl+Shift+Z  redo           │
+│   ?          this overlay                             │
+│                                                       │
+│ IN A TEXT FIELD — only three are ours                 │
+│   Escape     commit and leave                         │
+│   Tab        title → body                             │
+│   Ctrl+Enter done here, give me the next one          │
+│                                                       │
+│ AVAILABLE, NOT ASSIGNED                               │
+│   split · zoom pane · hide panel · layout undo ·       │
+│   named layouts 1–9                                    │
+│   ⓘ All of these work by mouse. [ Assign keys… ]      │
+└───────────────────────────────────────────────────────┘
+```
+
+The overlay is generated from the same binding map that registers the
+handlers, so it cannot go stale, and it opens **scoped to the focused
+panel** — "what do my keys do right now" is one keypress away. The
+*Available, not assigned* section is what makes the empty defaults
+honest: without it a user sees a short list and concludes there is no
+keyboard support.
+
+```
+┌── KEYBOARD ─────────────────────────────────────── ✕ ──┐
+│ [ 🔍 filter actions…            ]   [ Reset all ]      │
+├────────────────────────────────────────────────────────┤
+│ ▾ BOARD                                                │
+│   select all filter matches        A             ⟲ ✎  │
+│   duplicate                        Ctrl+D        ⟲ ✎  │
+│   move to Trash                    Delete        ⟲ ✎  │
+│   unwrap                           Shift+Delete  ⟲ ✎  │
+│   archive                          Ctrl+Shift+A  ⟲ ✎  │
+│ ▾ PANELS & LAYOUT                                      │
+│   next / previous panel            Tab / ⇧Tab    ⟲ ✎  │
+│   split vertical                   — unassigned  ⟲ ✎  │
+│   zoom pane                        — unassigned  ⟲ ✎  │
+├────────────────────────────────────────────────────────┤
+│ ✎ = record · ⟲ = restore default (dim when default)    │
+└────────────────────────────────────────────────────────┘
+
+ RECORDING          press ✎ then a chord; Esc cancels
+ CONFLICT           "Ctrl+D is already 'duplicate' in BOARD.
+                     [ Use it here and unbind duplicate ] [ Cancel ]"
+ RESERVED           "Ctrl+T opens a browser tab and never reaches
+                     the page. Pick another combination."
+```
+
+Conflicts are shown and resolved explicitly, never silently.
+Browser-reserved chords are refused **with the reason**. A rebound
+action shows a lit restore arrow, so what you changed is always visible.
+Bindings are user data, travelling with an export if you tick them, and
+`Reset all` is one click.
+
+---
+
+## 10 · Merging
+
+Two channels need different mechanisms, and they are not alternatives.
+
+```
+ SAME ORIGIN, LIVE      two tabs · a popped-out panel · a second
+                        window
+   coordination is AVAILABLE — the windows can talk
+
+ DIFFERENT ORIGIN,      a file you emailed · a share link edited
+ ASYNCHRONOUS           and sent back · a repo commit · a
+                        colleague's copy six hours later
+   coordination does NOT EXIST — no lock, no channel, no common
+   ancestor
+```
+
+The literature does not divide into CRDT and not-CRDT. It divides by
+**what the merge function is allowed to read**, and that decides
+everything here. Approaches that read an operation log, or a channel
+that says which operations were concurrent, are correct and proven and
+unusable for a file that arrives six hours later, because their input
+does not exist at that moment. Truncating the log does not rescue them:
+the published truncation rule needs a known set of replicas, monotonic
+per-replica clocks and ordered links between every pair, and a static
+page has none of the three.
+
+Approaches that read **per-node metadata carried inside the document**
+need no log, no server, no causal delivery and no base snapshot. That is
+the family available here, and it is why every node carries `meta`.
+
+**The document format comes first, and the live-window mechanism is
+designed against it.** The format is what persists, what travels and
+what every channel shares; a coordination layer built first would make
+correctness depend on there being one writer, and then the metadata that
+permits several would arrive and make that layer redundant.
+
+**What merging gives, stated precisely.**
+
+| | |
+| --- | --- |
+| structural convergence | guaranteed. No lost subtrees, no cycles, no unreachable nodes |
+| two people edit different fields | both survive |
+| two people edit the same title | one edit is discarded. The result is a real title a human typed, and the merge says what it replaced |
+| move against move | resolved **deterministically**, not **correctly**. One person's move is discarded, because no tree has B inside A and A inside B at once |
+
+That last row is the honest limit and the product states it rather than
+letting "we merge" imply more than it delivers. Cycle resolution is
+**render-time and deterministic** — a node that would be unreachable is
+reattached rather than orphaned. The alternative was measured: the
+common flat-map workaround for Yjs, given two
+concurrent cycle-forming moves, reported successful convergence with
+three of four nodes unreachable from the root and nothing thrown. The
+board simply rendered empty.
+
+### The merge function, precisely
+
+Two replicas that disagree about any rule below will diverge, so this is
+the part of the document that is a specification rather than a
+description. It reads only the two documents. No log, no base, no clock
+sync.
+
+**A stamp is `[ts, replicaId]`.** `ts` is milliseconds since the epoch
+as the writing replica saw them; `replicaId` is that replica's id.
+
+```
+ LATER(a, b)                       -- total order over stamps
+   if a.ts   ≠ b.ts   → the greater ts
+   if a.ts   = b.ts   → the greater replicaId, compared as a
+                        byte string, not as a number
+```
+
+The tie-break is arbitrary and that is the point: it must be **total,
+deterministic, and identical on both sides**, so that two replicas
+resolving the same tie reach the same answer without talking. Comparing
+as bytes rather than numerically matters because a replicaId is a
+string; numeric comparison would order `"10"` before `"9"` on one side
+and not the other if either ever coerced.
+
+Clocks are not trusted to be synchronised, only to be roughly right. A
+replica whose clock is far ahead wins more ties than it should, which
+costs edits and never costs structure. Structure is protected by the
+counter below, which does not read the clock at all.
+
+**Fields merge independently.** Each of `title`, `body` and each key of
+`render` carries its own stamp, so two people editing different fields
+of one bucket both keep their edit.
+
+```
+ MERGE-FIELD(mine, theirs, field)
+   if only one side has the field  → that one
+   if neither has a stamp          → theirs, and stamp it now
+                                     (a document written before
+                                      metadata existed)
+   otherwise                       → the side whose stamp LATER
+```
+
+**Edges merge as a unit, and they do not use the stamp rule.** A bucket's
+parent and its position among siblings are one fact — moving a bucket to
+a new parent at a new position is one act, and splitting it would let a
+merge invent a placement neither person made.
+
+```
+ edge = { parent, counter, ts, replicaId, index }
+
+ LATER-EDGE(a, b)
+   if a.counter ≠ b.counter → the greater counter
+   if a.ts      ≠ b.ts      → the greater ts
+   otherwise                → the greater replicaId, as bytes
+```
+
+`counter` leads because it is causal where the clock is not. A replica
+sets a moved bucket's counter to **one more than the highest counter it
+has ever seen on that bucket**, so a move made after seeing someone
+else's move always outranks it, whatever the two clocks say. `ts` and
+`replicaId` only ever break a tie between two genuinely concurrent
+moves.
+
+**`index` is a fractional index**: a string that sorts between its
+neighbours, so an insertion never renumbers a sibling and therefore
+never turns one insertion into an edit of every bucket after it.
+
+```
+ ALPHABET  0-9 A-Z a-z, in that order, compared byte by byte.
+           62 digits. A key is one or more of them.
+ ORDER     plain byte-string comparison, with a SHORTER key
+           sorting BEFORE a longer key that shares its prefix.
+ GENERATE(before, after) -> a key strictly between them
+   before absent → treat as the lowest bound
+   after  absent → treat as the highest bound
+   walk both keys digit by digit while they agree;
+   at the first position where a digit can sit strictly between,
+   emit it and stop;
+   if none can, copy the shared prefix, then extend and recurse
+   into the gap that opening a new position creates.
+ NEVER emit a trailing "0" — the lowest digit. A key ending in
+   the lowest digit leaves no room below itself at the next
+   position, so the generator would eventually be unable to
+   insert before it.
+```
+
+Two replicas inserting concurrently at the same place can generate the
+**same** key. That is legal and expected, and it is why the sort is
+`(index, then id)` rather than `index` alone. Ties break on the bucket's
+uuid, which is unique by construction, so sibling order is total on both
+sides without any coordination.
+
+**Cycles are resolved at render time and the stored document is not
+modified.** A merge can produce A inside B and B inside A, because each
+move was legal where it was made.
+
+```
+ 1  Merge every edge by LATER-EDGE. Do not check for cycles yet:
+    a cycle is a property of the SET of edges, not of any one.
+ 2  Walk from each root. Any bucket not reached is in a cycle or
+    hangs off one.
+ 3  For each cycle, take the edge whose LATER-EDGE rank is
+    HIGHEST — the most recent move — and do not follow it.
+ 4  The bucket that edge points FROM reattaches to the nearest
+    ancestor named by the SUPPRESSED edge that is itself
+    reachable; if the walk finds none, it reattaches to the root
+    of the document it was found in.
+ 5  Its position among its new siblings is its own index, sorted
+    by the same (index, id) rule as everyone else.
+```
+
+Step 3 suppresses the newest edge rather than the oldest so that the
+**older, established structure survives** and one person's recent move
+is the one discarded — which matches the honest limit already stated and
+is the outcome a user can reason about. Step 4's fallback to a root is
+what guarantees the property that matters most: **no bucket is ever
+unreachable.** A node hidden inside a cycle is a node the board does not
+render and the user cannot find, which is precisely the failure measured
+in the flat-map experiment.
+
+Because suppression is render-time, restoring the missing edge later
+requires no repair pass: the next move writes a new edge with a higher
+counter and the cycle simply stops existing.
+
+### After a merge, the user is told what it cost
+
+A merge that discards an edit and says nothing is indistinguishable from
+one that lost it. Every merge that discarded anything raises a notice.
+
+```
+ ┌──────────────────────────────────────────────────────────┐
+ │ 2 edits from another copy replaced yours   [ see them ]  │
+ └──────────────────────────────────────────────────────────┘
+```
+
+`[ see them ]` opens a list of exactly what was replaced — one row per
+field or edge, naming the bucket, what your side held, and what replaced
+it. Each row offers to put your version back, which is an ordinary edit
+with a new stamp rather than a rollback, so it needs no special
+machinery and merges normally in turn.
+
+```
+ ┌── What the merge replaced ───────────────────── ✕ ──┐
+ │ Rule: fail first        title                       │
+ │   yours   "Fail fast, then fix"                     │
+ │   kept    "Fail first, then fix"        [ Restore ] │
+ │ ─────────────────────────────────────────────────   │
+ │ Review                  moved                       │
+ │   yours   under Accepted                            │
+ │   kept    under Rejected                [ Restore ] │
+ └─────────────────────────────────────────────────────┘
+```
+
+The notice counts **only what was replaced**, never what was added or
+what merged cleanly — a count that included clean merges would be large,
+uninformative and quickly ignored. It persists until dismissed rather
+than timing out, because a toast that expires while you are reading a
+diff is a toast that failed. The list is kept until the next merge, and
+it is not written to the document: it describes an event between two
+documents rather than a property of either.
+
+Nothing here is a conflict *dialog*. The merge does not block waiting
+for a decision, because the common case is a document coming home with
+nothing contested, and a modal on every merge would make the feature
+something people avoid.
+
+Two cheaper designs were rejected. **Letting every window write, with
+last-write-wins**, produces silent loss whenever two windows overlap,
+which is the failure this product designs against everywhere else — and
+it is the design a future implementer under schedule pressure will
+propose. **Making popped-out panels read-only** removes the problem by
+removing the feature: a References panel that cannot restore a bucket
+from Trash is a worse panel than one docked.
+
+**Within one origin, one window writes at a time.** A popped-out panel
+is a view, not a replica.
+
+```
+ ┌─ WINDOW A  ★ writer ─────────┐   ┌─ WINDOW B  follower ────┐
+ │  Outline │ Canvas            │   │  References             │
+ │  owns the document           │   │  renders from the       │
+ └──────────────┬───────────────┘   └───────────┬─────────────┘
+                └──── BroadcastChannel ─────────┘
+                      navigator.locks · localStorage is durable
+```
+
+A follower's action is broadcast as an intent, applied by the writer,
+and broadcast back as state. When the writer's window closes the lock
+releases and another window acquires it, announcing that it now owns the
+board. **Ownership is never taken silently**, because a window that
+silently becomes the writer silently becomes responsible for your data.
+
+The lock is for **atomicity, not exclusivity**. Two windows on one
+origin share one storage key, so read-merge-write must be atomic or one
+clobbers the other in between. It is a transaction boundary rather than
+a coordination protocol, which is a much smaller thing than leader
+election.
+
+> Platform constraint: several windows of one page share one store and
+> one namespace, with a message bus between them and an advisory lock
+> over them, and any of those windows can be closed by the host at any
+> moment.
+> Elsewhere: an application that owns its process usually has one
+> window and none of this exists. What survives wherever two views can
+> outlive each other is the shape: **one writer at a time, a follower
+> sends intents rather than writing, and ownership is never transferred
+> silently** — because a view that silently becomes responsible for the
+> data is a view whose crash silently loses it.
+
+Selecting a bucket in a popped-out panel may or may not move the main
+window's canvas to it, controlled by a per-window *follow selection*
+toggle — sometimes two windows should look at different things.
+
+```
+ ┌─ Bucket Tree — References ──────────────── ─ □ ✕ ─┐
+ │ ● connected to "Q3 Rules"      [ ⇲ dock back ]    │
+ └───────────────────────────────────────────────────┘
+   ● green  connected to a writer
+   ● amber  this window IS the writer
+   ● grey   disconnected — the main window closed
+            [ Take ownership ]  [ Dock back ]
+            content stays visible and dimmed rather than blanking
+```
+
+---
+
+## 11 · The API
+
+`window.BT` is a designed public surface. The product's claim is that
+agents are a first-class audience, so the contract is documented here
+rather than living only inside the implementation.
+
+**Universal rules.** Any `id` or `parentId` argument is resolved,
+accepting a full uuid, a unique tail, a unique prefix, or `'root'`,
+`null`, `0` for the primary root. An unresolvable or ambiguous id throws
+`No such node: <arg> (<context>)`. `exists`, `get` and `resolveId` are
+the only id-taking members that never throw. Everything returned is a
+deep copy.
+
+```
+ IDENTITY   version · ROOT_ID · uuid7() · shortId(id) ·
+            resolveId(id) → id or null · createdAt(id) → Date
+ READ       getState() · get · exists · parent · depth · count ·
+            children · descendants(id, from, to) ·
+            ancestors(id, from, to) · path · find(query, {fields}) ·
+            outline(id, maxBody) · stats() · validate() · help()
+ WRITE      create({title, body, render, parentId, index}) ·
+            update(id, {title, body, render}) · setTitle · setBody ·
+            remove · unwrap · archive · restore · duplicate ·
+            clear(root) · emptyTrash()
+ MOVE       move(id, parentId, index?) → {id, parent, index} ·
+            detach · reorder · sortChildren(id, key, dir)
+ ROOTS      roots() · rootOf(id) · trash(id)
+ IO         exportNode · importJSON(json, parentId?, index?) ·
+            mergeJSON(json, {onConflict:'theirs'|'mine'}) ·
+            lastImport ·
+            setState · toJSON(pretty?)
+ HISTORY    undo() · redo() · cut · copy · paste
+ VIEW       select · selected · collapse(id, views) ·
+            expand(id, views) · toggleCollapse(id, views) ·
+            collapseAll · expandAll · isCollapsed(id, view) ·
+            setLayout · getLayout · toggleLayout ·
+            setZoom · zoomBy · pan · resetView · fitView ·
+            focusNode · dropTargetAt(x, y, excludeId?)
+ BOARDS     boards() · currentBoard() · openBoard · createBoard ·
+            deleteBoard
+ EVENTS     onChange(fn) → unsubscribe. fn receives a kind string:
+            create · update · remove · move · sort · duplicate ·
+            import · merge · setState · clear · layout · select ·
+            history · change. A throwing listener is caught and
+            logged so it cannot break a mutation.
+ TEST SEAM  saveNow() · settleRaster()
+```
+
+**Argument validation throws rather than degrading.** `setLayout` and
+`sortChildren` already reject unknown values, so a zoom call that
+silently produces a broken transform from a non-numeric argument is the
+outlier, not the norm.
+
+`create` with `parentId` **absent** targets the current selection, or
+the primary root when nothing is selected; with `parentId` **present**
+it is resolved, so an explicit `null` means the root. Creating, moving
+or importing into a collapsed bucket expands it, or the thing you just
+made lands inside a folded card and appears to have vanished.
+
+`remove` purges deleted ids from the collapse and text-state sets and
+clears the selection only if the selected node was among them.
+`insertAt` clamps rather than validating: out-of-range appends,
+fractions floor.
+
+**`outline(id, maxBody)` is the agent's rendering of the tree**, and its
+format is part of the contract rather than a debug convenience. It
+defaults to the primary root and to 40 characters of body.
+
+```
+ [19ff03] Q3 Rules
+   - [a68abe] Rejected  — Rules that were considered and…
+     - [3f9c11] Needs example  — Rejected until someone…
+     - [77aa02] No rationale
+   - [55ee19] Accepted
+
+ two spaces per level · "- " on every line below the root ·
+ [short] then the title · "  — " then the body, whitespace
+ collapsed to single spaces and truncated to maxBody with an
+ ellipsis · the body and its dash are omitted entirely when
+ the body is empty
+```
+
+Indentation is the only structural signal, so the two-space step and the
+omission rule are load-bearing: a body that wrapped, or a dash present
+with nothing after it, would make depth unparseable. This is the text
+half of the product's claim that neither rendering is a translation of
+the other.
+
+**The rendered tree is part of the contract.** Cards carry `data-id`,
+`data-short`, `data-depth` and `data-layout`; every children area
+carries `data-parent`; the root element carries `data-board`. Together
+they make structure readable without evaluating anything. A short id
+beginning with a digit must be quoted in a CSS attribute selector.
+
+> Platform constraint: the view is an inspectable tree that an outside
+> process can query without the application's cooperation, which is what
+> makes annotating it worth doing at all.
+> Elsewhere: the attributes disappear, and the requirement behind them
+> does not — **an agent must be able to read the structure without
+> evaluating anything and without scraping pixels.** On a platform with
+> an accessibility tree, that tree carries the same four facts; on one
+> with neither, `outline()` is the whole answer and carries more weight.
+
+`dropTargetAt` answers "what would a drop here do" through the same code
+path a live drag uses, so an agent can aim before it acts.
+
+---
+
+## 12 · Open questions
+
+- **Accessibility beyond colour.** Focus rings, ARIA roles on the
+  outline — it is a tree widget and `role="tree"` is a real expectation
+  — and reduced motion. Colour is already never the only signal.
+- **Touch and mobile.** The tabbed fallback below 640px answers part of
+  it. Gestures are not designed, and the ribbon reveal on a compacted
+  card depends on hover, which has no touch equivalent.
+- **Internationalisation.**
+- **The merge conflict surface** beyond showing what was discarded.
+- **Render cost at scale.** The renderer rebuilds through `innerHTML` on
+  every mutation and is unmeasured at 500 buckets with autosave running.
+- **Merge metadata overhead**, which must be measured before the format
+  ships, because it lands directly on the share-link budget.
+
+---
+
+## Appendix A · Provenance
+
+**An implementor may ignore this appendix entirely.** Nothing in it is a
+requirement. It records why certain requirements exist, in the form of
+the defects that produced them, against the reference implementation
+only. It is kept because a requirement whose reason is lost is a
+requirement someone eventually optimises away.
+
+Every reference here is to the reference web implementation. On any
+other platform the file and line numbers mean nothing and the failures
+they describe may not be reachable at all.
+
+### A.1 · The defect that started the project
+
+A control hid the affordance that undid it.
+
+```
+ ① a long body      ┌────────────────────┐
+                    │ three lines of te… │
+                    │ more               │ ← shown only while
+                    └────────────────────┘   the clamp is active
+ ② click "more"     ┌────────────────────┐
+                    │ all of it, however │
+                    │ long it runs …     │
+                    └────────────────────┘ ← "less" IS GONE:
+ ③ no way back.                              expanding removed
+                                             the very state the
+                                             control tested for
+```
+
+`app.js:663` removed the `clamped` class from any node carrying the
+expanded marker, and the control rendered only while `clamped` was
+present. So expanding deleted the condition that drew the control, and
+the expanded state became unreachable in reverse.
+
+This produced the general rule in *Principles* — **any state that hides
+UI must keep its own way back** — which now also governs the density
+lens, the collapsed-panel rail and the close toast. Those three are
+requirements. This paragraph is not.
+
+### A.2 · Why an emulated renderer was rejected
+
+Measured against jsdom 30.0.1, and the reason the testing tiers are
+shaped as they are.
+
+```
+ classic <script>          loaded
+ <script type="module">    NOT loaded — a module build cannot boot
+ scrollHeight              0        no layout engine
+ clientHeight              0        no layout engine
+```
+
+With both measurements zero, `clampPass()` evaluates `scrollHeight >
+clientHeight + 1` as `0 > 1` — always false. The clamp class is
+therefore never applied under emulation, so the defect in A.1 is
+**structurally invisible** to the suite written to protect against it.
+The assertion runs, passes, and proves nothing.
+
+`fitView()` fails the same way from the other direction: it returns
+early when the canvas measures zero, so the early return is the only
+branch a test can reach. And two pages in one context cannot be
+expressed at all, so nothing about concurrent editing is testable.
+
+The general lesson, which is a requirement and lives in *Testing*: a
+test that cannot come out differently is not a test. This appendix is
+the evidence for it.
+
+### A.3 · Behaviours whose reason is a stylesheet
+
+- **Child combinators for card-scoped rules** — `app.css:97` and
+  neighbours. Buckets nest, so a descendant selector reaches into every
+  card inside a card. The requirement is the four acceptance statements
+  in *The card*; this is why they are stated at all.
+- **The drop indicator's form** — a 3px accent bar inserted into the
+  real container, plus a dashed accent border on that container.
+  `app.js:875-882`, `app.css:57,109-111`. The requirement is that a
+  drop's landing place is shown before release; the thickness is not.
+- **The canvas gutter** — the 64px padding at `app.css` is functional.
+  The canvas is shrink-to-fit, so without it a full board offers no
+  background to drop onto and a card can never return to the top level.
+  The requirement is the reachability, not the number.
