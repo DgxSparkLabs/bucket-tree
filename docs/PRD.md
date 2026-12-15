@@ -1064,6 +1064,8 @@ Read this before any other part of section 9. Everything below is either
 a **panel** or something drawn **inside** one, and knowing which resolves
 most questions about where a control lives.
 
+Picture: [screen hierarchy](ui-mocks/screen-hierarchy/)
+
 ```
  WORKSPACE          your boards, and what outlives any one of them:
                     the tag library, key bindings, the
@@ -1092,6 +1094,8 @@ root.
  Archive       the archive root alone            0 or more
  Checkpoints   the board's saved checkpoints     0 or more
 ```
+
+Picture: [panel kinds](ui-mocks/panel-kinds/)
 
 Only Canvas is required, and only because a layout with nothing in it
 showing the document is not a layout. Everything else may be closed, and
@@ -1124,6 +1128,8 @@ order is the design:
  └────────────────────────────────┘
 ```
 
+Picture: [panel ownership](ui-mocks/panel-ownership/), [Outline panel structure](ui-mocks/outline-panel-structure/)
+
 They are bundled rather than made independently dockable because they
 are read together: the legend is the key to the colours in the tree
 beneath it, and the filter is the thing that changes what that tree
@@ -1152,6 +1158,8 @@ the difference is scope:
                               sort, select and restore in bulk.
                               Opened when you are working IN it.
 ```
+
+Picture: [root rails and panels](ui-mocks/root-rails-and-panels/)
 
 A rail is a doorway; a panel is the room. Removing the rail would hide
 the roots until a user knew to go looking, and removing the panel would
@@ -1189,6 +1197,8 @@ list. Opening the panel does not remove the rail.
 │  └────────────────────────┘  └────────────────────────┘      │
 └──────────────────────────────────────────────────────────────┘
 ```
+
+Picture: [card](ui-mocks/card/)
 
 The header carries the grip, the colour chip, the short id, the title,
 the child count, the collapse chevron and delete. The ribbon underneath
@@ -1373,6 +1383,8 @@ reading applies — except that a bucket carries exactly one colour, so
 there is no toggling off by re-choosing. `None` is how a colour is
 removed.
 
+Picture: [colour menu for several cards](ui-mocks/colour-menu-multi-selection/)
+
 #### Text state
 
 `render.text` is one of `none`, `clamped` or `full`, defaulting to
@@ -1381,6 +1393,8 @@ is a cycling button whose label names the **current** state — `Text:
 none`, `Text: 3 lines`, `Text: full` — matching `Flow: row` and every
 other stateful label in the product. Clicking advances; shift-clicking
 reverses.
+
+Picture: [card text states](ui-mocks/card/)
 
 ```
   Text: none            Text: 3 lines          Text: full
@@ -1486,6 +1500,8 @@ answer.
 The header chevron hides `> .children-area` and nothing else. The body
 and ribbon obey `render.text` and the density lens independently.
 
+Picture: [collapsed card](ui-mocks/card/)
+
 A collapsed card therefore keeps its header, ribbon and three lines of
 body, about 135px against a title bar's 34px. Collapsing twenty cards
 buys roughly 2,700px rather than 680px. This is accepted deliberately:
@@ -1496,6 +1512,8 @@ ideas, neither overloaded.
 #### Density
 
 A segmented control in the view cluster sets a ceiling over every card.
+
+Picture: [density control](ui-mocks/density-control/)
 
 ```
  │ … │ ⊖ 100% ⊕ │ Fit │ View: [Comfortable|Compact|Titles] │
@@ -1519,6 +1537,8 @@ same impression as data loss.
 
 `Set all cards to → No text / 3 lines / Full text` is a **menu verb**,
 not a toolbar control.
+
+Picture: [set all cards menu](ui-mocks/set-all-cards-menu/)
 
 ```
  THE VERB — in the toolbar's ⋯ menu, stating its scope
@@ -1571,6 +1591,8 @@ changed-count would under-report the work the undo entry reverses.
  └──────────────────────┘   └──────────────────────┘
 ```
 
+Picture: [card menu](ui-mocks/card-menu/)
+
 Every verb carries its count, so an action cannot be taken without its
 scale under the cursor. `+ child` and `Unwrap` are single-target verbs
 and grey with "one bucket at a time" rather than disappearing.
@@ -1581,6 +1603,8 @@ Buckets nest as real DOM nesting; there are no coordinates and no layout
 engine of the product's own. Zoom and pan are one CSS transform on a
 wrapper.
 
+Picture: [canvas header](ui-mocks/canvas-header/)
+
 **Navigation.** Plain wheel pans vertically. Shift with the wheel maps
 vertical movement to horizontal pan. Ctrl or Cmd with the wheel zooms
 about the cursor, re-solving pan so the point under the pointer stays
@@ -1588,6 +1612,8 @@ pinned. The listener is non-passive and always prevents default, so the
 page itself never scrolls. Zoom is clamped to 0.15–3 in every path, and
 the toolbar buttons **disable** at both limits rather than silently
 doing nothing.
+
+Picture: [canvas navigation](ui-mocks/canvas-navigation/)
 
 Panning starts on the middle button anywhere, or the left button on
 empty background, never on a card. "Reset view" means zoom 1 at pan
@@ -1717,6 +1743,8 @@ an accent outline on the container that would receive the drop. Both
 together, because the bar alone says where among these and the outline
 alone says which container; the question is always both at once.
 
+Picture: [canvas drop indicator](ui-mocks/canvas-drop-indicator/)
+
 Within 60px of a viewport edge a drag pans the board 14px per pointer
 move, and hovering a collapsed card for 600ms expands it. Both exist for
 the same reason: without them, a target that is off-screen or folded
@@ -1729,6 +1757,8 @@ Multi-select then bulk-move is the throughput feature: it is the
 difference between sorting a hundred rules one at a time and sorting
 them in six gestures. Three pointer gestures build a selection, and they
 are named by intent because every platform spells them differently.
+
+Picture: [canvas selection](ui-mocks/canvas-selection/)
 
 ```
  PLAIN CLICK        replaces the selection with this bucket, and
@@ -1802,6 +1832,8 @@ and it is one click from recovery.
 dim and keep their place; the filter bar reports no matches. A board
 that empties on a typo reads as data loss.
 
+Picture: [canvas empty states](ui-mocks/canvas-empty-states/)
+
 **Content off-screen.** Pan is unclamped, so it is possible to pan into
 emptiness with the whole board off to one side and nothing on screen
 saying so. A Fit affordance fades in when the viewport intersects no
@@ -1842,6 +1874,8 @@ to drop onto, so a card can never be returned to the top level.
 └────────────────────────────────────┘
 ```
 
+Picture: [Outline panel](ui-mocks/outline-panel/)
+
 The outline is a flat list of absolutely-indented rows, indented
 `4 + depth × 14` pixels, not nested elements. A collapsed row omits its
 descendants from the DOM entirely, unlike a collapsed card, which stays
@@ -1860,6 +1894,8 @@ before it is needed.
 
 These three were named in the panel roster before they were designed, so
 they are specified here rather than left as entries in a picker.
+
+Picture: [Trash and Archive panels](ui-mocks/trash-and-archive-panels/)
 
 **Trash and Archive are the Outline renderer bound to one root.** They
 are the same rows, the same chevrons, the same drag behaviour — which is
@@ -1908,6 +1944,8 @@ which is the reason the rails are never removed when a panel exists.
 The legend is three things at once — a key, a dashboard and a control —
 which is why it sits at the top, where it is read before the tree.
 
+Picture: [legend](ui-mocks/legend/)
+
 ```
  ① IDLE            chips neutral, counts live
  ② CLICK 🚫        chip lights; the query gains colour is 🚫
@@ -1932,6 +1970,8 @@ faceted-search semantics that people already know: **different kinds of
 criteria combine with AND, multiple values within one kind combine with
 OR.** The active query renders as a plain sentence generated from the
 query object, so it cannot drift from what is applied.
+
+Picture: [filter bar](ui-mocks/filter-bar/), [search options](ui-mocks/search-options/), [select matches](ui-mocks/select-matches/)
 
 ```
  ┌────────────────────────────────┐
@@ -2067,6 +2107,8 @@ it is looked up by id constantly while rendering chips, and reparenting
 a tag is a single field write. Nesting it would make every chip render a
 tree walk.
 
+Picture: [tag picker](ui-mocks/tag-picker/), [tag delete dialogs](ui-mocks/tag-delete-dialogs/)
+
 ```
  THE PICKER — T on a selection, or + on the card's tag row
  ┌────────────────────────────────────┐
@@ -2154,6 +2196,8 @@ at zero.
 The outline and the canvas are two renderers of one document and they
 feel connected: every surface is both a drag source and a drop target.
 
+Picture: [Outline drop indicator](ui-mocks/outline-drop-indicator/)
+
 ```
  ┌──────────────┬───────────────────────┐
  │  OUTLINE  ◄──┼──►    CANVAS          │
@@ -2219,6 +2263,8 @@ subtree.
 A layout is a **tree of splits**. Every node is a split or a leaf, and a
 leaf holds one or more panels as tabs.
 
+Picture: [panel layout](ui-mocks/panel-layout/)
+
 ```
  SPLIT = { dir:'v'|'h', ratio:0..1, children:[node,node] }
  LEAF  = { panels:['pnl-04'], active:0, detached:false }
@@ -2260,6 +2306,8 @@ link — the recipient's screen is not yours. Named layouts are user data, edita
 exportable like palettes.
 
 **Operating it.** Everything is reachable by mouse.
+
+Picture: [panel picker](ui-mocks/panel-picker/)
 
 ```
  RESIZE       drag the divider · double-click resets to 50/50
@@ -2329,6 +2377,8 @@ never touches the document and document undo never touches it. One
 shared stack would mean that reorganising twenty cards and then closing
 a pane by accident costs you the cards to get the pane back.
 
+Picture: [layout undo toast](ui-mocks/layout-undo-toast/)
+
 ```
  ┌──────────────────────────────────────────────┐
  │ Closed "References"              [ Undo ]    │
@@ -2351,6 +2401,8 @@ railing something is always exactly undoable.
 A hard stop was rejected because a panel could then never be got fully
 out of the way; no minimum at all was rejected because a 2px pane is
 unrecoverable except by resetting.
+
+Picture: [panel interactions](ui-mocks/panel-interactions/)
 
 **Responsive behaviour is a strategy, not a set of constants.**
 
@@ -2431,6 +2483,8 @@ never rearranges under you. A per-board override exists behind the
 explicit checkbox in the Layouts menu, so a rearrangement is never a
 surprise. The override is saved in that board's view document
 (`layout`, §8.1), so it stays in this browser like the workspace layout.
+
+Picture: [layouts menu](ui-mocks/layouts-menu/)
 
 **Saving a layout while a pane is zoomed** saves the arrangement
 beneath, and says so in the dialog rather than doing it silently. A
@@ -2563,6 +2617,8 @@ is never the only signal: the name and the icon carry it too.
 └─────────────────────────────────────────────────────┘
 ```
 
+Picture: [open file dialog](ui-mocks/open-file-dialog/)
+
 The collision count is shown **before** you choose. Regenerating ids on
 collision is right for pasting a foreign subtree and exactly wrong for a
 document coming home: with UUIDv7 a collision essentially cannot happen
@@ -2618,6 +2674,8 @@ what was expected: a node, an array of nodes, or a board.
    and nowhere else: if everything is red, red means nothing.
 ```
 
+Picture: [destructive action dialogs](ui-mocks/destructive-dialogs/)
+
 #### Sorting
 
 ```
@@ -2631,6 +2689,8 @@ what was expected: a node, an array of nodes, or a board.
  │  ☐ Include sub-buckets      │
  └─────────────────────────────┘
 ```
+
+Picture: [sort menu](ui-mocks/sort-menu/)
 
 Sorting by creation is a plain string sort over ids, which is why the id
 generator's monotonic counter matters. `sortChildren` sorts ascending
@@ -2659,6 +2719,8 @@ rather than absent, so its position stays learnable.
  │    Accepted → Review             │
  └──────────────────────────────────┘
 ```
+
+Picture: [restore from Trash](ui-mocks/restore-from-trash/)
 
 Dragging a bucket out of the Trash rail is a plain move, and the offer
 arrives afterwards as a toast — *"Restored Testing. 2 buckets were
@@ -2864,6 +2926,8 @@ reload there is a current state, no undo, and no earlier state. A
 checkpoint is a named, manual, durable copy of one board at a moment you
 chose.
 
+Picture: [Checkpoints panel](ui-mocks/checkpoints-panel/)
+
 ```
 ┌─ ⠿ CHECKPOINTS — Q3 Rules ───────────────────── ⋮ ──┐
 │  [ + Snapshot now ]              3 of 10 · 640 KB    │
@@ -2886,6 +2950,8 @@ chose.
  └────────────────────────────────────────────────┘
 ```
 
+Picture: [restore dialog](ui-mocks/restore-dialog/)
+
 **A restore deletes nothing.** Buckets made since the checkpoint move to
 Trash, and the restore is one undo entry, so Ctrl+Z puts the board back.
 The snapshot checkbox is the second way back, and the only one after a
@@ -2902,6 +2968,8 @@ danger styling.
    Dana restored 'before the big reorg'. 3 of your buckets are in
    Trash. [ Show them ]
 ```
+
+Picture: [restore notices](ui-mocks/restore-notices/)
 
 *[ Undo ]* applies the restore's undo entry, as Ctrl+Z does. *[ Show
 them ]* opens the Trash panel filtered to the buckets of that person
@@ -2948,6 +3016,8 @@ the standard dangling-reference banner.
  └──────────────────────────────────────────────────────────┘
 ```
 
+Picture: [autosave failed bar](ui-mocks/autosave-failed-bar/)
+
 Persistent, not a toast, and **not dismissible** — dismissing a warning
 about unsaved work is a way to lose work quietly. In-memory state is
 never discarded: the write failed, the document did not.
@@ -2984,6 +3054,8 @@ the moment a write succeeds.
  └──────────────────────────────────────────────────────────┘
 ```
 
+Picture: [free up space dialog](ui-mocks/free-up-space-dialog/)
+
 The dialog lists whatever is reclaimable at the time. Where checkpoints
 or other boards do not yet exist it offers Trash and a download; it
 gains rows as things to reclaim appear, and it is never a dead button.
@@ -3009,6 +3081,8 @@ gains rows as things to reclaim appear, and it is never a dead button.
  │  [ Download it ]   [ Open it anyway ]   [ Start fresh ]  │
  └──────────────────────────────────────────────────────────┘
 ```
+
+Picture: [different version dialog](ui-mocks/version-mismatch-dialog/)
 
 The comparison reads the **raw stored JSON's version before the loader
 touches it** — the loader normalises the version on the way in, so by
@@ -3042,6 +3116,8 @@ board keys rather than offering to discard anything.
  │  [ Copy the raw text ]  [ Start fresh ]  [ Try again ]   │
  └──────────────────────────────────────────────────────────┘
 ```
+
+Picture: [unreadable board dialog](ui-mocks/unreadable-board-dialog/)
 
 **Autosave is disarmed until the user chooses.** Without that rule the
 application boots a demo, autosave fires half a second later, and a
@@ -3089,6 +3165,8 @@ cause a write.
 │  …or drop a .json anywhere on the page.                  │
 └──────────────────────────────────────────────────────────┘
 ```
+
+Picture: [save and share panel](ui-mocks/save-and-share-panel/)
 
 All the save paths ship together, presented with their trade-offs at the
 point of choice. Where several options are legitimate, the product shows
@@ -3142,6 +3220,8 @@ The sender has a layout; the recipient has a different one, and
 to panels that are not the ones it was recorded on, and the rule is one
 sentence: **each travelling item is applied to the recipient's panel of
 the kind that owns it, and to that panel only.**
+
+Picture: [shared view bar](ui-mocks/share-view-arrival-bar/)
 
 ```
  item          owned by      applied to
@@ -3235,6 +3315,8 @@ explicit action with its own confirmation.
    mistake, and a modal is punishment for a miss
 ```
 
+Picture: [file drop overlay](ui-mocks/file-drop-overlay/)
+
 A file that is not JSON turns the overlay neutral and refuses the drop,
 naming the file so it is clear which one was refused.
 Multiple files read *"One file at a time."* A drop while a modal is open
@@ -3259,6 +3341,8 @@ is refused and the modal keeps focus.
  └──────────────────────────────────────┘
 ```
 
+Picture: [board switcher](ui-mocks/board-switcher/)
+
 Sorted by last touched. The search filters **boards**, not buckets — a
 different scope, so a different box.
 
@@ -3279,6 +3363,8 @@ the thing being removed.
  │       [ Download it first ]  [ Delete ]    │
  └────────────────────────────────────────────┘
 ```
+
+Picture: [delete board dialog](ui-mocks/delete-board-dialog/)
 
 The dialog states the reason rather than only the consequence, and
 counts what is in the board's own Trash separately, because a user who
@@ -3305,6 +3391,8 @@ rather than an edit, and says so.
  └──────────────────────────────────────────────────────┘
 ```
 
+Picture: [same board dialog](ui-mocks/same-board-dialog/)
+
 Opening as a separate board mints a new root uuid, so the two are
 genuinely different documents from then on. The option says so, because
 a user choosing it is forking.
@@ -3325,6 +3413,8 @@ A share link carries a whole board in the URL, so it arrives **before
 any board has been opened** — earlier than every other import path, and
 the only one that can decide what you are looking at rather than adding
 to it. It is resolved in a fixed order, and the order is the design.
+
+Picture: [link could not be read bar](ui-mocks/link-unreadable-bar/)
 
 ```
  1  DECODE. Unreadable, truncated or a version we cannot read →
@@ -3435,6 +3525,8 @@ answer produces "I did something and it wasn't saved."
 A bucket's body can reference another bucket by its short id, written
 `[[a68abe]]` or `[[a68abe|the example]]`.
 
+Picture: [reference picker](ui-mocks/reference-picker/)
+
 ```
  you type "[["      ┌──────────────────────────────┐
                     │ 🚫 Rejected           a68abe │
@@ -3457,6 +3549,8 @@ reference never held the title. The resolver accepts a unique prefix, so
 
 While editing, the body shows the raw text; while reading, it shows
 chips. The source is always reachable without a mode.
+
+Picture: [reference chips](ui-mocks/reference-chips/)
 
 ```
  live       [🚫 Rejected]     glyph plus the LIVE title
@@ -3542,6 +3636,8 @@ which a graph view can never do.
  └──────────────────────────────────────────────┘
 ```
 
+Picture: [references panel](ui-mocks/references-panel/)
+
 The empty incoming section stays rather than collapsing, because a
 missing section and a section with nothing in it are different claims.
 The panel **follows** a focus into Trash rather than clearing it —
@@ -3552,6 +3648,8 @@ which is the whole point of Trash being a root rather than an absence.
 
 Seven surfaces, and a rule for which to use. Without one, every author
 picks whichever is nearest to hand and the product drifts.
+
+Picture: [system feedback surfaces](ui-mocks/system-feedback/)
 
 ```
  ┌──────────────┬─────────────┬──────────────┬───────────────┐
@@ -3634,6 +3732,8 @@ short id.
 
 Three contexts, resolved in order: **text field**, then the **focused
 panel**, then **global**.
+
+Picture: [keyboard overlay](ui-mocks/keyboard-overlay/)
 
 A text field always wins and owns everything except three keys —
 `Escape` to commit and leave, `Tab` to move from title to body, and
@@ -3762,6 +3862,8 @@ bucket, which is how a keyboard-only user gets a first selection at all.
 │   ⓘ All of these work by mouse. [ Assign keys… ]      │
 └───────────────────────────────────────────────────────┘
 ```
+
+Picture: [keyboard rebind panel](ui-mocks/keyboard-rebind-panel/)
 
 The overlay is generated from the same binding map that registers the
 handlers, so it cannot go stale, and it opens **scoped to the focused
@@ -4100,6 +4202,8 @@ has been applied, so a walk never meets a loop.
 A merge that discards an edit and says nothing is indistinguishable from
 one that lost it. Every merge that discarded anything raises a notice.
 
+Picture: [merge notice](ui-mocks/merge-notice/)
+
 ```
  ┌──────────────────────────────────────────────────────────┐
  │ 2 edits from another copy replaced yours   [ see them ]  │
@@ -4148,6 +4252,8 @@ from Trash is a worse panel than one docked.
 **Within one origin, one window writes at a time.** A popped-out panel
 is a view, not a replica. In a live session that writer is also the
 browser's only peer (*Live co-editing*, below).
+
+Picture: [popped-out window bar](ui-mocks/popped-out-window-bar/)
 
 ```
  ┌─ WINDOW A  ★ writer ─────────┐   ┌─ WINDOW B  follower ────┐
@@ -4438,6 +4544,8 @@ Each peer sends what it is doing, live: its name, its colour, the buckets
 it has selected, the bucket and field it is editing, its caret and text
 selection inside that field, and the panel it is working in.
 
+Picture: [presence](ui-mocks/presence/)
+
 ```
  ┌─ Review ─────────────────────────────── ●Dana ●Sam ─┐
  │ All changes land through a pull re▌quest            │
@@ -4680,6 +4788,8 @@ overruled while they watch:
                  was skipped gets the notice in MOVE ORDER, which has
                  no [ Move it back ] button.
 ```
+
+Picture: [live session notices](ui-mocks/live-session-notices/)
 
 The toast and the bar follow the surface rule in §9.10. A toast is for
 something that happened and may need undoing; a bar is for a condition
