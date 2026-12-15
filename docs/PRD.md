@@ -649,7 +649,8 @@ import repair.
 
 ### 8.7 · Collapse across views
 
-Collapse state is **stored per panel instance**, because two canvas
+Collapse is **view state**: it lives in the viewer's view document (§8.1),
+never in the board. It is **stored per panel instance**, because two canvas
 panels can show different subtrees and each needs its own folding. The
 API addresses it by panel **kind** rather than by instance, and `VIEWS`
 is an enumeration rather than a magic string:
@@ -2781,7 +2782,7 @@ the kind that owns it, and to that panel only.**
 ```
  item          owned by      applied to
  ────────────────────────────────────────────────────────────
- collapse      the document  every panel — it is document state
+ collapse      the viewer    every one of the recipient's panels
  filter        the board     the one query object, so every view
  density       a panel       the recipient's focused canvas
  focus         a panel       the recipient's focused canvas
@@ -2804,9 +2805,18 @@ exactly as it was. This is the distinction that matters: switching off
 *camera* means "I am not telling you where to look", not "look at the
 origin". A recipient reading a shared link keeps their own zoom.
 
-Collapse is the one item applied everywhere, and it is the one item that
-is genuinely document state rather than view state — which is why it can
-be. The arrival bar counts it, because twelve collapsed containers on a
+Collapse is the one item applied to every panel. It is still view state:
+a fold belongs to the person who made it, is saved in their view document
+(§8.1) and is never merged, never sent live and never undone. A link
+carries the sender's folds as a suggestion, applied to all of the
+recipient's panels, because a fold says "this part is not the point"
+about the board rather than about one canvas. `[ Show everything ]`
+takes it back.
+
+**Why a fold is never shared live.** In a live session (§10, *Live
+co-editing*), a fold that travelled would hide a card from someone while
+they type in it. Each person folds their own view. Presence shows where
+the others are, not what they folded. The arrival bar counts it, because twelve collapsed containers on a
 board you have never seen is indistinguishable from a board with twelve
 fewer buckets.
 
