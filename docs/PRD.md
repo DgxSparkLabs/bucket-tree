@@ -1643,8 +1643,9 @@ cleared, nothing moves and the selection is untouched.
 The Trash line is the difference between "empty" and "you emptied it",
 and it is one click from recovery.
 
-**Everything filtered out.** The canvas does not go blank. Non-matches
-dim and keep their place; the filter bar reports no matches. A board
+**Everything filtered out.** The canvas does not go blank. When nothing
+matches at all, nothing dims and the filter line says there are no
+matches (confirmed on the review call 2026-12-15, turn 250). A board
 that empties on a typo reads as data loss.
 
 Picture: [canvas empty states](ui-mocks/canvas-empty-states/)
@@ -1798,8 +1799,10 @@ filter bar says so once — *"tag 'security' was deleted; the filter
 now reads …"* — rather than silently returning more results than the
 sentence on screen claims.
 
-On the canvas, non-matches **dim and keep their place** rather than
-hiding, with an explicit "hide non-matching" toggle for when density
+On the canvas, cards that do not match the filter **dim and keep their
+place** rather than hiding. Exception: when nothing matches at all,
+nothing dims and the filter line says there are no matches (confirmed on
+the review call 2026-12-15, turn 250). There is an explicit "hide non-matching" toggle for when density
 matters more. In a tree, context is information: a rule matching
 "secret" means something different under Accepted than under Rejected.
 An ancestor of a match renders in a muted pass-through style distinct
@@ -2568,6 +2571,10 @@ board keys rather than offering to discard anything.
  valid shape, fails validate  → structurally broken
 ```
 
+Saved data that cannot be read shows as a dialog, not a bar. Its buttons
+are *Copy the raw text*, *Start fresh* and *Try again* (confirmed on the
+review call 2026-12-15, turn 251).
+
 Picture: [unreadable board dialog](ui-mocks/unreadable-board-dialog/)
 
 ![unreadable board dialog, Dialog](ui-mocks/unreadable-board-dialog/dialog.svg)
@@ -2949,7 +2956,10 @@ which is the whole point of Trash being a root rather than an absence.
 
 ### 9.10 · System feedback
 
-Seven surfaces, and a rule for which to use. Without one, every author
+Seven surfaces, and a rule for which to use. Saved data that cannot be
+read is none of the seven: it shows as a dialog with the buttons *Copy
+the raw text*, *Start fresh* and *Try again*, not as a bar (confirmed on
+the review call 2026-12-15, turn 251). Without one, every author
 picks whichever is nearest to hand and the product drifts.
 
 Picture: [system feedback surfaces](ui-mocks/system-feedback/)
@@ -4069,8 +4079,20 @@ deep copy.
             import · merge · setState · clear · layout · select ·
             history · change. A throwing listener is caught and
             logged so it cannot break a mutation.
+ MEANINGS   meanings() · addMeaning({name, icon}) ·
+            renameMeaning(id, name) · removeMeaning(id, movedTo?) ·
+            reorderMeanings(ids) · palettes() ·
+            setColour(paletteId, meaningId, hex) ·
+            showPalette(paletteId)
  TEST SEAM  saveNow() · settleRaster()
 ```
+
+A program can do with meanings and palettes what a person can do: list
+the meanings, add one, rename one, remove one (with the meaning its
+buckets move to), reorder them, set a meaning's colour in a palette, and
+switch the shown palette (confirmed on the review call 2026-12-15, turn
+264). How these behave with several people and undo follows the
+multiplayer and undo review (§12).
 
 **Argument validation throws rather than degrading.** Every call that
 takes a value, `setLayout`, `sortChildren` and the zoom calls included,
@@ -4153,11 +4175,17 @@ path a live drag uses, so an agent can aim before it acts.
 
 ### From the consistency review
 
-- **Dimming.** §9.2 (L2040) dims non-matches while §9.3 (L2087) does not dim on zero results; which applies when a filter has a text part and no match is not stated.
+Decided:
+
+- **Dimming.** Decided (turn 250): cards that do not match dim and keep their place; when nothing matches at all, nothing dims and the filter line says no matches. Written in §9.2 and §9.3.
+- **API.** Decided (turn 264): §11 has members for meanings and palettes. L795 still names a colour verb.
+- **Unreadable saved data.** Decided (turn 251): a dialog, not a bar (§9.6, §9.10).
+
+Part of the multiplayer and undo review (owner, turn 258):
+
 - **Live edits.** A meaning removed while someone sets it on a bucket; a try removed just after it was used; an unknown meaning id after a paste, a file open or a share link (tags have a repair chip, meanings have none).
 - **Co-editor notice.** Whose gesture the Undo on the notice reverts, given that a stack holds only your own gestures (L2893).
 - **Share link and restore.** Whether a share link and a checkpoint restore carry the meanings, the palettes, the tries and the shown palette.
-- **API.** §11 members for meanings and palettes; L795 still names a colour verb.
 
 ### Open questions (colour round)
 
