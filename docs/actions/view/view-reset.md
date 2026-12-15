@@ -1,6 +1,6 @@
 # Reset the view
 
-Group: View. Back to the [action list](README.md).
+Object: view. Back to the [view actions](README.md).
 
 ## What it does
 

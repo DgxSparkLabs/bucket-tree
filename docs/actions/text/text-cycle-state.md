@@ -1,6 +1,6 @@
 # Cycle the text state of a card
 
-Group: Text. Back to the [action list](README.md).
+Object: text. Back to the [text actions](README.md).
 
 ## What it does
 

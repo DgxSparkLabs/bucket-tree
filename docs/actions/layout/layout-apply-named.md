@@ -1,6 +1,6 @@
 # Apply a named layout
 
-Group: Layout. Back to the [action list](README.md).
+Object: layout. Back to the [layout actions](README.md).
 
 ## What it does
 

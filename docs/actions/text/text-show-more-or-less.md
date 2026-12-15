@@ -1,6 +1,6 @@
 # Show more or less of one card body
 
-Group: Text. Back to the [action list](README.md).
+Object: text. Back to the [text actions](README.md).
 
 ## What it does
 
