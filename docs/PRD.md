@@ -22,22 +22,28 @@ Agents get a scripted API and structured JSON. Neither is a translation
 of the other; they are two renderings of the same thing, and either can
 drive it.
 
+Every action the user or a program can take is defined once in [docs/actions/](actions/README.md): what it does, how a person does it (with its picture), how a program does it (§11), and the rules. [GAPS](actions/GAPS.md) lists actions with no program way, program actions with no control, and actions still undefined.
+
 ---
 
 ## 2 · Who it is for
 
 **People, teams and AI agents who structure work together, with no
-server between them.**
+server holding their work.**
 
-Bucket Tree runs entirely in the browser. There is no account, no sync
-service and no install. Collaboration is exchanging the work itself — a
-file, a link, a commit — and having it merge cleanly when it comes back.
+Bucket Tree runs entirely in the browser. There is no account, no
+service that stores a board and no install. Collaboration takes two forms,
+and both use one merge. The first is exchanging the work itself — a file, a
+link, a commit — and having it merge cleanly when it comes back. The second
+is a **live session**, when people want to work at the same moment. Their
+browsers connect directly, and each one sees the others' edits and cursors
+as they happen (§10, *Live co-editing*).
 
 Three kinds of user, treated equally:
 
 - a **person** sorting their own material, pointing and dragging;
 - a **team** exchanging a board and getting their changes back without
-  loss;
+  loss, or editing it together in a live session;
 - an **AI agent** driving the page through `window.BT`, reading
   `BT.outline()` as text rather than scraping pixels.
 
@@ -57,7 +63,7 @@ observable rather than to a feeling.
 | - | --------- | ------------ |
 | 1 | **Low mental load.** Each audience works in its own interface directly: a person never reads JSON to understand shape, an agent never parses a rendering to understand structure. | any task that forces either audience through the other's representation |
 | 2 | **Reader comprehension.** Someone opens a board you exported and understands its structure without you explaining it. | they ask what a colour means and the artifact carries no legend |
-| 3 | **Round-trip integrity.** Export, edit elsewhere, re-import: no loss, no duplicate ids, no orphaned references, no silently dropped fields. | an automated test. It fails today: `shape()` keeps four fields and discards the rest |
+| 3 | **Round-trip integrity.** Export, edit elsewhere, re-import: no loss, no duplicate ids, no orphaned references, no silently dropped fields. | an automated test that round-trips every declared field |
 | 4 | **Agent drivability, concurrently.** An agent with no documentation drives the page from `BT.help()` alone, and several people or agents drive it at once without losing each other's work. | give a blind agent a task and count its questions; run two writers and diff the result |
 | 5 | **Zero setup.** URL to first bucket: no account, no install, no build. | anything that adds a step |
 | 6 | **Durability.** No data-loss event in real use. | one loss is a failure |
@@ -121,34 +127,49 @@ obsolescence.
 | **bucket** | the unit of content: a node with a title, body, tags and children. The data. |
 | **card** | a bucket as rendered on the canvas. Bucket and card are the same thing from two sides — the document has buckets, the screen has cards. |
 | **row** | a bucket as rendered in the outline: one line, indented by depth. |
-| **board** | one document. Its own storage key, its own lock, its own share link. What you export. |
+| **board** | one document. Its own storage key, its own lock, its own share link. What you export. Each browser also keeps a private view document for it under a second key (§8.1). |
 | **root** | a named top-level tree inside a board: `main-board-content`, `trash`, `archive`. Not a bucket — it cannot be dragged, coloured, tagged or deleted. The primary root's title is the board's title and is editable; `trash` and `archive` are named by the product and are not. |
 | **rail** | a collapsed panel or root shown as a 24px named strip. Always the way back to what it hides. |
 | **canvas** | the spatial view. Buckets nest visually; layout is real DOM nesting, not coordinates. |
 | **outline** | the indented list view. A flat sequence of rows, not nested elements. |
 | **panel** | a dockable surface: Outline, Canvas, References, Trash, Archive, Checkpoints. |
 | **leaf** | one cell of the tiled layout, holding one or more panels as tabs. |
-| **workspace** | all your boards, plus what outlives any one of them: the tag and palette library, the layout, key bindings. |
+| **workspace** | all your boards, plus what outlives any one of them: the tag library, the layout, key bindings. |
 | **replica** | one browser that has written to a document, identified by `replicaId`, used for merge. |
+| **live session** | browsers editing one board at the same moment, connected directly to each other. Started by one person, joined through a link. |
+| **peer** | one browser in a live session. One tab per browser takes part; peers are always different browsers. |
+| **presence** | what a peer shows of itself to the others: name, colour, cursor, selection, current panel. Never saved. |
+| **relay** | the small signalling service that introduces browsers to each other at the start of a live session. It never sees a board. |
+| **meaning** | one row on the board's single list: a random id, a display name and an optional icon. A bucket stores a meaning id in `render.color`. The board has one shared list of meanings (confirmed on the review call 2026-12-15, turn 209). |
+| **palette** | a colour theme: it gives each meaning a colour. The board shows one palette at a time. A meaning with no colour in it shows grey (§9.5). Palettes are colour themes of the one list (confirmed on the review call 2026-12-15, turn 209). |
+| **try** | a meaning with no name yet, made by `Custom…`. It is removed when no bucket uses it. Its colour stays in recent colours (§9.1). It has a random id and a display name that is still empty (confirmed on the review call 2026-12-15, turn 169). |
 
 ---
 
 ## 6 · Non-goals
 
-- **A server, an account, or a sync service.** Not now, not later. It is
-  the constraint the design is built on.
+- **An account, or a server that stores or reads a board.** Not now, not
+  later. It is the constraint the design is built on. One small service is
+  allowed: a **signalling relay** that introduces browsers to each other
+  when a live session starts (§10, *Live co-editing*). It passes connection
+  offers, sealed so it cannot read them, and nothing else. The board
+  travels browser to browser, encrypted end to end. Without the relay the
+  product works fully; only starting or joining a live session
+  needs it.
 - **A GitHub token.** Rejected on setup cost, not on leak risk. A user
   will do a few manual steps every time rather than one painful setup
   once.
-- **A CRDT library.** Of the libraries surveyed, only Loro supports
+- **A general CRDT library.** Live typing in one field uses a small
+  in-house text sequence merge, for `title` and `body` only; structure keeps
+  the merge in §10. Of the libraries surveyed, only Loro supports
   moving a subtree, and it is 1.51 MB gzipped against a 65 KB
   application, with a binary durable format that would cost the readable
   JSON export. Naming it matters: the measurement is re-runnable and the
-  number will change.
+  number will change. The in-house text merge has its own budget (§10,
+  *Live co-editing*), and its per-character data never reaches the stored
+  JSON.
 - **A general-purpose window manager.** Panels tile; they do not float,
   and a panel cannot be popped into a window unconnected to a board.
-- **Real-time collaborative editing with cursors.** Merge on exchange,
-  not keystroke streaming.
 - **Mobile as a first-class target.** Below 640px the tiling collapses
   to tabs. Touch gestures are not designed.
 - **A build step.** No bundler, no transpiler, no framework. ES modules
@@ -163,7 +184,7 @@ obsolescence.
 
 ### 7.0 · Reading this on another platform
 
-The reference implementation is a web page. The design is not. Someone
+The first target platform is a web page. The design is not tied to it. Someone
 building this in Rust and GTK, or in Swift, should be able to work from
 this document without inheriting assumptions they cannot honour — and
 without having to guess which requirements were the product and which
@@ -192,8 +213,8 @@ is a platform habit, and belongs in the first tier.
 Two consequences worth stating plainly. Numbers like `24px`, `640px` and
 five pixels of drag threshold are UI dimensions, not platform leakage —
 they survive a port unchanged, in whatever unit that platform measures
-in. And **provenance is not requirement**: why a requirement exists,
-including the defects that motivated it, lives in the appendix, which an
+in. And **provenance is not requirement**: why a requirement exists
+lives in the appendix, which an
 implementor may ignore entirely.
 
 **Section 7 is platform-bound in its entirety.**
@@ -216,8 +237,13 @@ Serving is over HTTP or HTTPS; GitHub Pages is the reference deployment.
 Opening from `file://` is not supported: an opaque origin has no
 `localStorage`, so the entire persistence layer would be unreachable.
 
+A live session also needs WebRTC data channels and the Web Crypto API on
+the supported browsers. Neither is needed for solo work, so a browser that
+lacks them still runs everything except a live session.
+
 The application ships zero runtime dependencies. The test harness may
-have them.
+have them. The signalling relay is not part of the application: it is a
+separate small service, and the page runs without it.
 
 ### 7.2 · Payload expectations
 
@@ -233,6 +259,7 @@ platform choice, not a failure of the product.
 | `localStorage` per origin | ~5 MB, browser-documented | one board of a few hundred buckets, tens of KB | no, not with merge metadata |
 | Application payload | none imposed | ~65 KB across three files | incidentally |
 | Merge metadata overhead | — | unknown; metadata is never omitted | **no — measure before the format ships** |
+| Live layer: session, presence and text merge | budget 10 KB gzipped, of which the text merge 4 KB | not built | **no — measure as part of the application payload** |
 
 Every expectation has a surface. The save panel shows a live meter per
 option and disables a row with a stated reason when a board outgrows it.
@@ -273,8 +300,7 @@ Re-run when a platform is added, or when a host changes.
 ### 7.4 · Board size
 
 **500 buckets is the current expectation, not a limit.** It is the size
-at which the tool should stay comfortable given a renderer that rebuilds
-via `innerHTML` on every mutation.
+at which the tool must stay comfortable.
 
 No cap is enforced and none is planned. If real use needs substantially
 more and the tool becomes slow, that is a signal to change the
@@ -289,12 +315,42 @@ The application's contract is with a browser, so it is tested in one.
 ```
  MODEL      plain Node, no DOM. create · move · remove · validate ·
             resolve · sortChildren · settleIds · shape · roots · the
-            clipboard rule · merge. Milliseconds, no browser.
+            clipboard rule · merge · the text merge, fed operations in
+            every order, and with any wall clock, even days off,
+            set on any replica: no edit a replica had seen is lost
+            and no winner changes. Move tests (MOVE ORDER), each run
+            with the moves delivered in every order: (1) crossed moves,
+            Dana drops A into B while Sam drops B into A: all replicas
+            end with the same tree, no bucket in a loop, every bucket
+            reachable from a root, exactly one move skipped, and the
+            skipped person's notice names the other person and the
+            bucket; (2) three people: Dana moves A into B, Sam moves B
+            into C, Lee moves C into A, all at the same moment: all
+            replicas agree, no loop, the later moves that would close
+            it are skipped, nobody's bucket disappears; (3) a late
+            move: a move with an old stamp arrives after three later
+            moves of other buckets, including one into the moved
+            bucket, and the board equals the board of the same four
+            moves delivered in stamp order; (4) a move into the
+            bucket's own child is skipped on every replica and writes
+            nothing; (5) two people drop different buckets at the same
+            spot in one parent: the same order on every replica, the
+            replica id deciding; (6) no edge holds a per-bucket
+            counter, and a file that holds one is read without it.
+            Milliseconds, no browser.
  CONTRACT   a real headless browser. Every window.BT member —
             arguments, defaults, return shapes, throw conditions —
             driven exactly as an agent drives it.
  BEHAVIOUR  a real headless browser. Layout, the text clamp, drag,
-            hover, quota, two pages in one context, screenshots.
+            hover, quota, two pages in one context, screenshots, and
+            two browser contexts in one live session over a local
+            relay. Delivery: no receipt message is ever sent and no
+            operation is sent twice on one link while it stays up; a
+            peer away for 40 s, or for 6 min, gets exactly the
+            operations after its "I have" list and no more; with the
+            link between A and B cut, B's edits reach A through C;
+            two boards that differ re-sync at the next compare (2 s
+            while editing, 10 s idle).
 ```
 
 **An emulated renderer is not an acceptable substitute for the top two
@@ -317,22 +373,59 @@ document may contain and how it changes must be answerable without it.
 ### 8.1 · Shape
 
 A **board** is one document with its own storage key, its own lock and
-its own share link. Inside a board are named **roots**.
+its own share link. Each browser also keeps a second, private document
+for it, the view document, under a second key (below). Inside a board are
+named **roots**.
 
 ```jsonc
 {
-  "version": 4,
-  "replicaId": "019f8c-a3e1",          // per browser, persisted
+  "version": 5,
   "roots": {
     "main-board-content": { /* node */ },
     "trash":              { /* node */ },
     "archive":            { /* node */ }
   },
-  "palettes": [ /* … */ ], "activePalette": "…",
-  "tags":     [ /* … */ ],
-  "ui":       { /* view state, never merged */ }
+  "meanings": [ /* … each meaning stamped: random id, name, icon */ ],
+  "palettes": [ /* … a colour theme: a hex per meaning id, stamped */ ],
+  "activePalette": "…",
+  "tags":     [ /* … each definition stamped */ ],
+  "meta":     { "activePalette": [1, "019f8c-a3e1"] },
+  "deleted":  [ "019f…-e5" ]           // ids emptied from Trash, forever
 }
 ```
+
+**`replicaId` is not in the board document.** It belongs to the browser,
+not to the board, and is stored once per browser under
+`buckettree.replica`. A loader ignores a `replicaId` in any document it
+reads. The rejected alternative kept it in the board, as v4 did: then a
+copy of the board, a file opened in another browser or a duplicated
+board, carried the same `replicaId`, and two browsers writing under one id
+break "one replicaId, one writer", which every stamp rule in §10 assumes.
+
+**`deleted` is how a hard delete survives a merge.** Emptying Trash
+removes the buckets and adds their ids to `deleted`. Every merge takes the
+union of both sides' lists and drops any bucket whose id is in it,
+wherever that bucket sits on either side (§10). Without the list, a copy
+made before the empty would bring every emptied bucket back on the next
+merge. The list only grows; its size lands on the share-link budget, as
+part of the merge metadata overhead that §7.2 says must be measured.
+
+View state (`ui`: selection, focus, camera, collapse, density, filter) is
+**not in the board document**. It is a second document per board and per
+browser, stored under its own key, `buckettree.view.<uuid>`:
+
+```jsonc
+{
+  "version": 1, "board": "<uuid>",
+  "ui":     { /* view state, schema §8.9 */ },
+  "layout": { /* only if this board overrides the workspace layout */ },
+  "share":  { /* the What travels toggles, §9.7 */ },
+  "live":   { /* the session key while a live session is open, §10 */ }
+}
+```
+
+The panel layout is not in `ui`: it belongs to the workspace (§9.4), and
+the view document holds only a board's own override of it.
 
 A node carries `id`, `title`, `body`, `children`, `tags`, an optional
 `render`, and `meta`:
@@ -348,29 +441,36 @@ A node carries `id`, `title`, `body`, `children`, `tags`, an optional
   "render": {                    // every key omitted when default
     "layout":      "column",     // row | column
     "text":        "full",       // none | clamped | full
-    "color":       "reject",     // a PALETTE KEY, never a hex
+    "color":       "019f…-m1",   // a MEANING ID, never a hex
     "tintSubtree": true,
     "trashedFrom": { "parentId": "…-a1", "index": 3,
-                     "at": 1755400000000,
+                     "at": 1755400000000,   // wall time, shown only
                      "promotedChildren": ["…-c3","…-d4"] }
   },
 
   "meta": {                      // NEVER omitted, initialised at birth
-    "title":  [1755400000000, "019f8c-a3e1"],
-    "body":   [1755400012000, "019f8c-a3e1"],
-    "render": { "color": [1755400031000, "019f8c-b7f2"] },
-    "edge":   { "parent": "…-a1", "counter": 7,
-                "ts": 1755400044000, "replicaId": "019f8c-a3e1",
+    "title":  [1, "019f8c-a3e1"],
+    "body":   [3, "019f8c-a3e1"],
+    "tags":   [4, "019f8c-a3e1"],   // the set, as one field
+    "render": { "color": [6, "019f8c-b7f2"] },
+    "edge":   { "parent": "…-a1",
+                "tick": 9, "replicaId": "019f8c-a3e1",
                 "index": "a0V" }   // FRACTIONAL, a string
   }
 }
 ```
 
 `meta` is a sibling of `render`, not inside it, so a render merge and a
-field-timestamp merge cannot collide. The edge index is a fractional
+field-stamp merge cannot collide. The edge index is a fractional
 **string**, so ordering cannot be quietly implemented as an integer.
-`ui` sits outside `roots`, which makes "view state is never merged"
-structural rather than conventional.
+`ui` lives in its own per-browser document, which makes "view state is
+never merged into the board, never sent live and never undone"
+structural rather than conventional: a merge, a live session and the
+undo test only ever see the board document. **A share link is the board
+plus an optional view slice**: the toggles in *What travels* (§9.7) pick
+items of the sender's `ui`, and the recipient applies them to its own
+view document, never to the board. The slice is taken from `ui` alone, so
+`live` and its session key, `share` and `layout` can never travel in one.
 
 ### 8.2 · Why roots
 
@@ -416,10 +516,14 @@ renders a live chip that offers to restore it.
 - **`validate()` gains one error class:** the same id appearing in two
   roots. Distinct from the within-tree duplicate, because the fix
   differs — one is a corrupt import, the other a failed restore.
-- **A snapshot captures every root.** Without it, deleting and then
-  undoing restores a node into the primary root while `trash` still
-  holds it, producing exactly the duplicate the new error class
-  catches.
+- **Undo moves a bucket between roots; it never copies one back.** Undo
+  writes the old state back as new stamped edits (§9.6), so undoing a
+  delete is a new edge from `trash` to where the bucket was. The rejected
+  alternative was an undo that restores a saved copy of the board: a
+  copy that missed a root would put a node back into the primary root
+  while `trash` still holds it, producing exactly the duplicate the new
+  error class catches, and a restored copy carries old stamps that a
+  later merge would treat as stale.
 - **Counts default to the primary root.** `count()`, `stats()` and the
   status bar exclude Archive and Trash. `count('trash')` is explicit. A
   number that silently includes deleted items is the silently-wrong
@@ -474,7 +578,10 @@ root's top level; filing it further is an ordinary move afterwards.
 Every removal is a `move`. `emptyTrash` is one of the product's only two
 irreversible actions; deleting a board is the other, and it is
 irreversible for a different reason — it removes the container the undo
-stack and Trash both live in.
+stack and Trash both live in. **Nothing else hard-deletes**: a checkpoint
+restore, a Replace and a merge move buckets to Trash and never write
+`deleted`. Emptying Trash writes every removed id to the board's
+`deleted` list (§8.1), so no merge can bring them back.
 
 ```
  BT.remove(id)       move → [trash]              reversible
@@ -492,16 +599,7 @@ stack and Trash both live in.
 **Unwrap** removes one level of grouping. It was a mode of `remove`, and
 the rename is the point: it was never a delete.
 
-```
- BEFORE                 TRASH (default)        UNWRAP
- Accepted               Accepted               Accepted
- ├─ Testing             └─ Review              ├─ Rule A  ← lifted
- │  ├─ Rule A                                  ├─ Rule B  ← lifted
- │  └─ Rule B           [trash]                └─ Review
- └─ Review              └─ Testing
-                           ├─ Rule A           [trash]
-                           └─ Rule B           └─ Testing ← EMPTY
-```
+![Move to Trash and Unwrap, before and after](ui-mocks/remove-and-unwrap/diagram-remove-versus-unwrap/trash-and-unwrap.svg)
 
 `render.trashedFrom` records `{parentId, index, at}` so restore returns
 a bucket to where it came from — clamped if the parent shrank, appended
@@ -561,10 +659,10 @@ with reality; a query cannot, because it is reality. The snapshot on
 copy is what keeps a clipboard behaving like a clipboard: what you
 pasted is what you copied, not what the original has since become.
 
-Without this, cut is a data-loss path. The old implementation held the
-subtree as JSON in a variable and deleted it from the document; once
-autosave ships, the deletion becomes durable within half a second, and a
-refresh takes both the undo stack and the variable with it.
+Without this, cut is a data-loss path. A cut that held the subtree only
+in memory and deleted it from the document would lose it on refresh:
+autosave makes the deletion durable within half a second, and a refresh
+clears memory and the undo stack.
 
 ### 8.6 · The field schema
 
@@ -572,17 +670,14 @@ One declared allowlist governs serialisation. Adding a field is one
 edit, and a field absent from the list is a **validation error**, not a
 silent deletion.
 
-This exists because the current `shape()` builds a node from `id`,
-`title`, `body` and `children` only, and `shapeRender()` keeps `layout`
-and nothing else. Every field this document defines — `text`, `color`,
-`tintSubtree`, `trashedFrom`, `tags`, `meta` — would be deleted on the
-next export-and-reimport, with `validate()` reporting success
-afterwards.
+Every field this document defines — `text`, `color`, `tintSubtree`,
+`trashedFrom`, `tags`, `meta` — survives an export and re-import, and
+validation never reports success on a document that lost a field.
 
 **`update()`'s render patch is a merge, not a replacement.**
 
 ```
- update(id, { render: { color: 'accept' } })
+ update(id, { render: { color: 'm_7f3a' } })   // the id of the meaning Accepted
    MERGE. Only `color` changes; everything else survives.
  update(id, { render: { color: null } })
    clears ONE field. Others survive.
@@ -615,7 +710,8 @@ import repair.
 
 ### 8.7 · Collapse across views
 
-Collapse state is **stored per panel instance**, because two canvas
+Collapse is **view state**: it lives in the viewer's view document (§8.1),
+never in the board. It is **stored per panel instance**, because two canvas
 panels can show different subtrees and each needs its own folding. The
 API addresses it by panel **kind** rather than by instance, and `VIEWS`
 is an enumeration rather than a magic string:
@@ -698,24 +794,29 @@ root carries the field and can never be given a value in it.
 ```jsonc
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://dgxsparklabs.github.io/bucket-tree/schema/v4.json",
+  "$id": "https://dgxsparklabs.github.io/bucket-tree/schema/v5.json",
   "title": "Bucket Tree board",
   "type": "object",
-  "required": ["version","replicaId","roots","palettes",
-               "activePalette","tags","ui"],
+  "required": ["version","roots","meanings","palettes",
+               "activePalette","tags","meta","deleted"],
   "additionalProperties": false,
   "properties": {
-    "version":       { "const": 4 },
-    "replicaId":     { "$ref": "#/$defs/replicaId" },
+    "version":       { "const": 5 },
     "roots": {
       "type": "object",
       "required": ["main-board-content","trash","archive"],
       "additionalProperties": { "$ref": "#/$defs/node" }
     },
+    "meanings":      { "type":"array", "items":{"$ref":"#/$defs/meaning"} },
     "palettes":      { "type":"array", "items":{"$ref":"#/$defs/palette"} },
     "activePalette": { "$ref": "#/$defs/uuid" },
     "tags":          { "type":"array", "items":{"$ref":"#/$defs/tag"} },
-    "ui":            { "$ref": "#/$defs/ui" }
+    "meta":          { "type":"object", "required":["activePalette"],
+                       "additionalProperties": false,
+                       "properties": {
+                         "activePalette": { "$ref":"#/$defs/stamp" } } },
+    "deleted":       { "type":"array", "uniqueItems":true,
+                       "items":{"$ref":"#/$defs/uuid"} }
   },
   "$defs": {
     "uuid":      { "type":"string",
@@ -746,7 +847,8 @@ root carries the field and can never be given a value in it.
       "properties": {
         "layout":      { "enum":["row","column"] },
         "text":        { "enum":["none","clamped","full"] },
-        "color":       { "type":"string" },
+        "color":       { "type":"string",
+                         "$comment":"a meaning id, never a hex; Custom… makes a try, a meaning with no name" },
         "tintSubtree": { "type":"boolean" },
         "trashedFrom": {
           "type":"object",
@@ -767,47 +869,68 @@ root carries the field and can never be given a value in it.
       "properties": {
         "title":  { "$ref":"#/$defs/stamp" },
         "body":   { "$ref":"#/$defs/stamp" },
+        "tags":   { "$ref":"#/$defs/stamp" },
         "render": { "type":"object",
                     "additionalProperties":{ "$ref":"#/$defs/stamp" } },
         "edge": {
           "type":"object",
-          "required":["parent","counter","ts","replicaId","index"],
+          "required":["parent","tick","replicaId","index"],
           "additionalProperties": false,
           "properties": {
             "parent":    { "oneOf":[{"$ref":"#/$defs/uuid"},
                                     {"type":"null"}] },
-            "counter":   { "type":"integer","minimum":0 },
-            "ts":        { "type":"integer","minimum":0 },
+            "tick":      { "type":"integer","minimum":0 },
             "replicaId": { "$ref":"#/$defs/replicaId" },
             "index":     { "type":"string","minLength":1 }
           }
         }
       }
     },
+    "meaning": {
+      "type":"object",
+      "required":["id","stamp"],
+      "additionalProperties": false,
+      "properties": {
+        "id":   { "$ref":"#/$defs/uuid", "$comment":"random, never made from the name or a colour" },
+        "name": { "type":"string", "$comment":"absent on a try, a meaning with no name yet" },
+        "icon": { "type":"string","maxLength":16,
+                  "$comment":"0 to 2 grapheme clusters; the screen counts graphemes, maxLength is a byte-safety cap in UTF-16 units" },
+        "stamp":   { "$ref":"#/$defs/stamp" },   // name, icon, removed, movedTo
+        "removed": { "type":"boolean" },
+        "movedTo": { "$ref":"#/$defs/uuid",
+                     "$comment":"set with removed: the meaning its buckets were moved to" }
+      }
+    },
     "palette": {
       "type":"object",
-      "required":["id","name","entries"], "additionalProperties": false,
+      "required":["id","name","colours","stamp"],
+      "additionalProperties": false,
       "properties": {
         "id":   { "$ref":"#/$defs/uuid" },
         "name": { "type":"string" },
-        "entries": { "type":"array", "items": {
+        "stamp":   { "$ref":"#/$defs/stamp" },   // the name
+        "removed": { "type":"boolean" },
+        "colours": { "type":"array", "$comment":"a colour theme: a meaning with no row here shows grey", "items": {
           "type":"object",
-          "required":["key","label","hex"], "additionalProperties": false,
+          "required":["meaning","hex","stamp"],
+          "additionalProperties": false,
           "properties": {
-            "key":   { "type":"string","minLength":1 },
-            "label": { "type":"string" },
-            "hex":   { "type":"string","pattern":"^#[0-9a-fA-F]{6}$" },
-            "glyph": { "type":"string","maxLength":8 }
+            "meaning": { "$ref":"#/$defs/uuid" },
+            "hex":     { "type":"string","pattern":"^#[0-9a-fA-F]{6}$" },
+            "stamp":   { "$ref":"#/$defs/stamp" }
           }}}
       }
     },
     "tag": {
       "type":"object",
-      "required":["id","label","parent"], "additionalProperties": false,
+      "required":["id","label","parent","stamp"],
+      "additionalProperties": false,
       "properties": {
         "id":     { "$ref":"#/$defs/uuid" },
         "label":  { "type":"string" },
-        "parent": { "oneOf":[{"$ref":"#/$defs/uuid"},{"type":"null"}] }
+        "parent": { "oneOf":[{"$ref":"#/$defs/uuid"},{"type":"null"}] },
+        "stamp":   { "$ref":"#/$defs/stamp" },     // label and parent
+        "removed": { "type":"boolean" }
       }
     },
     "ui": {
@@ -835,15 +958,14 @@ root carries the field and can never be given a value in it.
           }
         },
         "filter":    { "$ref":"#/$defs/filter" },
-        "selection": { "type":"array", "items":{"$ref":"#/$defs/uuid"} },
-        "layout":    { "$ref":"#/$defs/layoutNode" }
+        "selection": { "type":"array", "items":{"$ref":"#/$defs/uuid"} }
       }
     },
     "filter": {
       "type":"object", "additionalProperties": false,
       "properties": {
         "text":   { "type":"string" },
-        "colour": { "type":"array", "uniqueItems":true,
+        "colour": { "type":"array", "uniqueItems":true, "$comment":"meaning ids",
                     "items":{"type":"string"} },
         "tag":    { "type":"array", "uniqueItems":true,
                     "items":{"$ref":"#/$defs/uuid"} },
@@ -888,10 +1010,26 @@ can hold two canvas panels focused on different subtrees, and each needs
 its own camera, its own collapse set and its own density. One shared
 camera would make the two-canvas layout pointless.
 
+**`ui`, `filter`, `layoutNode`, `split` and `leaf` are not referenced by
+the board.** The board schema keeps them in `$defs` because the view
+document (§8.1) and the workspace layout use them; the board document
+validates without them.
+
+**A v4 document is read, then written as v5.** v4 kept `ui` and
+`replicaId` in the board, so it fails the v5 schema as it stands. The
+loader moves a v4 `ui` into this browser's view document for that board
+(its `layout`, if present, becomes the board's layout override), drops
+`replicaId`, adds an empty `deleted` list and stamps the palettes, tags and
+`activePalette` as a document written before metadata existed (§10,
+MERGE-FIELD). Only then is the document validated. A loader that
+validated first would refuse every board saved before this version.
+
 `filter` and `activePalette` are deliberately single. One query object
-rendered by several views is the design; classification is a property of
-the document rather than of a view. `selection` is an ordered set shared
-across panels, because it is the keyboard cursor.
+rendered by all of a person's views is the design, and it is that
+person's: the filter is view state, so each viewer has their own.
+Classification is a property of the document rather than of a view, so
+`activePalette` is one per board. `selection` is an ordered set shared
+across one person's panels, because it is the keyboard cursor.
 
 **In the filter, an absent key and an empty one mean the same thing:
 that criterion is not constraining.** They are treated identically
@@ -919,16 +1057,9 @@ Read this before any other part of section 9. Everything below is either
 a **panel** or something drawn **inside** one, and knowing which resolves
 most questions about where a control lives.
 
-```
- WORKSPACE          your boards, and what outlives any one of them:
-                    the tag and palette library, key bindings, the
-                    layout, the panel roster
-   └─ BOARD         one document · one storage key · one lock
-        └─ LAYOUT   a tree of splits, ending in leaves
-             └─ LEAF        one rectangle, one or more panels as tabs
-                  └─ PANEL  ONE INSTANCE of one panel kind
-                       └─ the surfaces in 9.1 … 9.11
-```
+Picture: [screen hierarchy](ui-mocks/screen-structure/diagram-screen-hierarchy/)
+
+![screen hierarchy, The five levels](ui-mocks/screen-structure/diagram-screen-hierarchy/nesting.svg)
 
 **A panel is a renderer bound to a root or to a focus inside one.** That
 single sentence is what makes the roster coherent: a second canvas is
@@ -936,16 +1067,9 @@ not a special case, it is a second renderer over the same root with its
 own focus, and a Trash panel is the same renderer bound to a different
 root.
 
-```
- kind          renders                          how many
- ─────────────────────────────────────────────────────────────
- Canvas        a root, spatially, from a focus   ≥ 1, always
- Outline       the whole document as rows        0 or more
- References    one bucket's link neighbourhood   0 or more
- Trash         the trash root alone              0 or more
- Archive       the archive root alone            0 or more
- Checkpoints   the board's saved checkpoints     0 or more
-```
+Picture: [panel kinds](ui-mocks/screen-structure/diagram-panel-kinds/)
+
+![panel kinds, The roster](ui-mocks/screen-structure/diagram-panel-kinds/roster.svg)
 
 Only Canvas is required, and only because a layout with nothing in it
 showing the document is not a layout. Everything else may be closed, and
@@ -964,19 +1088,11 @@ What earlier drafts called "the sidebar" is the Outline panel, and there
 is no second concept. It stacks three things in a fixed order, and that
 order is the design:
 
-```
- ┌────────────────────────────────┐
- │ ⠿ OUTLINE                  ⋮   │  panel header, like any other
- ├────────────────────────────────┤
- │ LEGEND — Working palette   ✎   │  ① what the colours mean
- ├────────────────────────────────┤
- │ 🔍 [                    ]  ⚙   │  ② the query, and its readout
- ├────────────────────────────────┤
- │ ▾ 📥 Inbox                12   │  ③ the tree, and below a
- │ …                              │     visual break, the rails
- │ ▸ 🗑 Trash                  2   │     for the non-primary roots
- └────────────────────────────────┘
-```
+Picture: [panel ownership](ui-mocks/screen-structure/diagram-panel-ownership/), [Outline panel structure](ui-mocks/screen-structure/diagram-outline-panel-structure/)
+
+![panel ownership, Two canvases on one board](ui-mocks/screen-structure/diagram-panel-ownership/two-canvases-one-board.svg)
+
+![Outline panel structure, Three parts in a fixed order](ui-mocks/screen-structure/diagram-outline-panel-structure/three-parts.svg)
 
 They are bundled rather than made independently dockable because they
 are read together: the legend is the key to the colours in the tree
@@ -984,12 +1100,12 @@ beneath it, and the filter is the thing that changes what that tree
 shows. Splitting them would let a user put the key on one side of the
 screen and the thing it explains on the other. Should they ever need to
 separate, the legend becomes a fourth panel kind and this section is
-where that is recorded — but it is one panel today, deliberately.
+where that is recorded — but it is one panel, deliberately.
 
 **Two Outline panels are legal and each keeps its own scroll, its own
 collapse set and its own rail states.** They share the legend's counts
-and the filter query, because those belong to the board and not to a
-view. This is the same rule that governs two canvases, stated once here
+and the filter query, because the counts belong to the board and the
+query belongs to the viewer, not to one panel. This is the same rule that governs two canvases, stated once here
 rather than twice.
 
 #### Roots appear twice, and that is the design
@@ -998,14 +1114,9 @@ The Outline shows Archive and Trash as **rails** at its foot. The panel
 roster also offers Archive and Trash as **panels**. Both are true, and
 the difference is scope:
 
-```
- AS A RAIL IN THE OUTLINE     one line, a count, expand in place.
-                              Answers "is there anything in there".
-                              Always present, even at zero.
- AS ITS OWN PANEL             the root rendered alone, with room to
-                              sort, select and restore in bulk.
-                              Opened when you are working IN it.
-```
+Picture: [root rails and panels](ui-mocks/screen-structure/diagram-root-rails-and-panels/)
+
+![root rails and panels, The rails, folded](ui-mocks/screen-structure/diagram-root-rails-and-panels/rails-collapsed.svg)
 
 A rail is a doorway; a panel is the room. Removing the rail would hide
 the roots until a user knew to go looking, and removing the panel would
@@ -1016,8 +1127,9 @@ list. Opening the panel does not remove the rail.
 
 - **It never owns the document.** Two panels showing one bucket show one
   bucket; there is no per-panel copy and no reconciliation between them.
-- **It never owns the selection.** Selection belongs to the board and is
-  shared by every panel showing it, because it is the keyboard's cursor.
+- **It never owns the selection.** Selection belongs to the viewer and is
+  shared by every one of their panels, because it is the keyboard's
+  cursor. Each person in a live session has their own.
 - **It never owns the filter query.** One query object, several
   renderers, and any surface that changes it changes it for all of them.
 - **It does own its camera, its collapse set, its density and its
@@ -1026,29 +1138,16 @@ list. Opening the panel does not remove the rail.
 
 ### 9.1 · The card
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│ ⋮⋮ [🚫] a68abe  Rejected                     4    ▾    ✕     │
-├──────────────────────────────────────────────────────────────┤
-│ ＋child │ ⧉ dup │ Sort ▾ │ Flow: row │ Text: 3 lines         │
-├──────────────────────────────────────────────────────────────┤
-│ Rules that were considered and turned down. Kept for…        │
-│ more                                                         │
-├──────────────────────────────────────────────────────────────┤
-│  ┌────────────────────────┐  ┌────────────────────────┐      │
-│  │ ⋮⋮[⚠️] 3f9c11 Needs ex.│  │ ⋮⋮[ ] 77aa02 No ration.│      │
-│  ├────────────────────────┤  ├────────────────────────┤      │
-│  │ Rejected until someone │  │ No reason was given …  │      │
-│  └────────────────────────┘  └────────────────────────┘      │
-└──────────────────────────────────────────────────────────────┘
-```
+Picture: [card-bucket](ui-mocks/cards/card-bucket/)
+
+![card, The whole card](ui-mocks/cards/card-bucket/whole-card.svg)
 
 The header carries the grip, the colour chip, the short id, the title,
 the child count, the collapse chevron and delete. The ribbon underneath
 carries the per-card actions.
 
 **The colour chip lives in the header, not the ribbon, and it is both
-the indicator and the control.** Clicking it opens the palette picker.
+the indicator and the control.** Clicking it opens the colour picker.
 The ribbon hides when a card's effective text state is `none` — which
 happens at Titles density, or on any single card set to `none` — so a
 colour control living there would vanish, leaving no way to recolour a
@@ -1059,52 +1158,134 @@ every card. The child-count badge renders only when the bucket has
 children, so a card with children shows seven header elements and a leaf
 shows six.
 
+Picture: [colour chip](ui-mocks/colours/chip-colour/)
+
+![colour chip, Named meaning](ui-mocks/colours/chip-colour/named-meaning.svg)
+
 An uncoloured card renders an **empty slot of the same width**, so
 titles stay aligned down a column. Emoji are variable width and render
 differently per platform, so the glyph sits in a fixed-width slot,
 centred. This is a requirement rather than a styling detail: without it
 alignment breaks and the cause looks like a styling accident.
 
-#### The palette picker
+#### The colour picker
 
-The chip opens a popover over the card. It offers the **active palette
-only** — a palette is a working set of five to ten meanings, not a
-library — so the picker never grows a scrollbar and never needs a
-search. Other palettes are switched in the editor, not browsed here.
+Picture: [colour menu](ui-mocks/colours/menu-colour/)
 
-```
- ┌─────────────────────────────────┐
- │  📥 Inbox      ✅ Accepted      │  the active palette as a
- │  🚫 Rejected   ⚠️ Needs ex.     │  LABELLED swatch grid — the
- │  🧪 Testing    ⬜ Draft         │  label is not a tooltip
- ├─────────────────────────────────┤
- │  ✕ None                         │  clears the reference
- │  🎨 Custom…                     │  a one-off colour, this card
- │  ✎ Edit palettes…               │  opens the editor
- └─────────────────────────────────┘
-   1–9 apply entry N · 0 clears · the current entry is ticked
-```
+![colour menu, With tries](ui-mocks/colours/menu-colour/with-tries.svg)
 
-Labels are shown rather than hovered because the whole point of a
-palette reference is that the colour *means* something, and a grid of
-unlabelled squares asks the user to remember which. The three trailing
-rows are ordered by how often they are wanted, and `Edit palettes…` is
-last because it leaves the task.
+The chip opens a popover next to the colour dot that was clicked
+(confirmed on the review call 2026-12-15, turn 177). It shows the **meanings of the
+board**, each in the colour of the shown palette. The grid shows named
+meanings only, at most twelve. The screen refuses a thirteenth with *"A
+board holds 12 named meanings at most."* Keys 1–9 apply the first nine
+meanings in list order. Key 0 clears the colour. The popover does not switch palettes.
+That is done from the *Board palette* button on the board header (§9.5).
 
-`Custom…` writes a one-off colour on that bucket alone. It is offered
-because refusing it sends users to invent a palette entry per exception,
-which is how a six-entry palette becomes forty. A custom colour is
-visibly outside the palette: it carries no label, the legend groups all
-of them under one *"custom"* row with a count, and that row offers to
-promote them into real entries.
+Names are shown rather than hovered. A colour *means* something, and a
+grid of unlabelled squares asks the user to remember which. The section name *Not saved
+yet* and the row wording *no name · used on bucket Hotfix* are rules (confirmed on the review call 2026-12-15, turn 223). *Name colours…* shows only when tries exist.
 
-**Over a multi-selection** the picker is the same popover, opened from
-the card menu's `Colour 6…`. Its title names the count, an entry used by
+**A try is a meaning with no name yet.** `Custom…` lets a person try any
+colour on a bucket. The try is a hidden draft meaning with a random id and a
+display name that is still empty, and the bucket stores that id
+(confirmed on the review call 2026-12-15, turn 169). The try stays on the bucket until the person
+names it (confirmed on the review call 2026-12-15, turn 129). A try that no bucket uses any more is removed
+from *Not saved yet*. Its colour stays in *Recent colours*
+(confirmed on the review call 2026-12-15, turn 200).
+
+**Recent colours are per person.** The workspace keeps them for each person, at most eight
+(confirmed on the review call 2026-12-15, turn 231).
+
+**An empty colour box shows a `+`.** A meaning with no colour in the shown palette has an empty
+colour box. The box holds a clickable `+`, not a *Pick a colour* button (confirmed on the review call 2026-12-15, turn 229). Clicking it opens the colour picker for that meaning in the shown palette.
+
+Picture: [empty colour box](ui-mocks/colours/box-empty-colour/)
+
+![empty colour box, The box](ui-mocks/colours/box-empty-colour/box.svg)
+
+**After Save,** the dialog closes and the board shows the named meanings and the merged buckets. The flow is agreed (confirmed on the review call 2026-12-15, turn 225). The layout of the screen is still to be refined (§12).
+
+Picture: [board after Save](ui-mocks/colours/dialog-name-colours/after-save-board.svg)
+
+![board after Save, after save board](ui-mocks/colours/dialog-name-colours/after-save-board.svg)
+
+**The custom colour dialog** has a picker, a hex field, a preview and
+*Recent colours*, with *Cancel* and *Apply*
+(confirmed on the review call 2026-12-15, turns 177 and 190). The preview is the bucket card.
+
+Picture: [custom colour dialog](ui-mocks/colours/dialog-custom-colour/)
+
+![custom colour dialog, No match](ui-mocks/colours/dialog-custom-colour/no-match.svg)
+
+The blue box sits inside the dialog under *Recent colours*. It shows for both
+cases, exact and very close, and **always asks**
+(confirmed on the review call 2026-12-15, turn 164). *Use <name>* puts that meaning on the bucket and makes no try.
+*Keep mine* makes a try with the picked colour. The box compares the pick
+with the colours of the meanings in the shown palette. It compares with the tries of other
+people too, because tries are shared. A very close try of a co-editor gets the same offer
+(confirmed on the review call 2026-12-15, turn 189).
+
+**How close is "very close" (confirmed on the review call 2026-12-15, turn 217).** The default is CIEDE2000 below 2.
+The limit is a configuration value, and the distance formula is replaceable (confirmed on the review call 2026-12-15, turn 216). The product
+can swap it: CIEDE2000 is the default and OKLab is the alternative. CSS Color 4 states that one just noticeable
+difference is 2
+([CSS Color 4](https://www.w3.org/TR/css-color-4/)). A colour cleanup
+that merged near-duplicates used 2 as the limit
+([dev.to](https://dev.to/dcwither/consolidating-colors-in-a-legacy-web-project-17n1)).
+A second tool used 2.0 for its token check
+([Plumb issue 112](https://github.com/aram-devdocs/plumb/issues/112),
+the page was not opened). CIEDE2000 is the formula that CIE recommends for
+small differences
+([CIE 217:2016](https://cie.co.at/publications/recommended-method-evaluating-performance-colour-difference-formulae)).
+Our own script matches the published test pairs
+([Sharma, Wu and Dalal](https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/)).
+Example: #2e9e4f against #31a253 scores 1.30, so it is very close. #2e9e4f
+against #3fb86a scores 7.93, so it is not. The OKLab alternative
+uses 0.02, the value CSS Color 4 uses as one just noticeable
+difference ([CSS Color 4 §14.2](https://www.w3.org/TR/css-color-4/)).
+The research is in `colour_distance_research.md`.
+
+**Name colours… is one dialog, with no steps.** The person ticks look-alike tries, names each
+row, merges, and saves once. Nothing is ticked by default. Look-alike tries are grouped, for
+example *"These 3 greens look alike"*. Each group has a button, *Make the ticked ones one colour*.
+The dialog offers a merge only for look-alike tries that are **ticked**
+(confirmed on the review call 2026-12-15, turn 169). The merged meaning keeps the green the person picks.
+The dialog lists the most-used green first and selects it, and the person may pick another
+(confirmed on the review call 2026-12-15, turn 196). Each merged row has *Undo merge*.
+The dialog ends with *Back* and *Save*. The buckets of every merged try then store the one meaning.
+A named meaning gets its colour in the shown palette only. Other palettes
+show grey for it until someone gives it a colour there (confirmed on the review call 2026-12-15, turn 209).
+
+Picture: [Name colours dialog](ui-mocks/colours/dialog-name-colours/)
+
+![Name colours dialog, Groups, nothing ticked](ui-mocks/colours/dialog-name-colours/groups-unticked.svg)
+
+The kept colour is #2e9e4f, the one on the most buckets. The lighter green, #3fb86a, was
+not ticked, so it stays its own meaning, here *review*.
+
+**Merge suggestions** use CIEDE2000 below 3 by default (confirmed on the review call 2026-12-15, turn 217). The limit is a configuration value, and the formula is replaceable like the one above. They are suggestions only,
+and the person confirms. The basis is the default of 3 in
+[stylelint's no-indistinguishable-colors rule](https://app.unpkg.com/stylelint@6.7.1/files/src/rules/no-indistinguishable-colors/README.md)
+and [grunt-colorguard](https://github.com/elliottwilliams/grunt-colorguard).
+Small swatches hide differences, so the net is a little wider than the
+"very close" limit. The OKLab alternative uses 0.03.
+
+**Every colour action is one undo step.** Custom…, Use, Keep mine, naming,
+merging and deleting a meaning each undo with one Ctrl+Z
+(confirmed on the review call 2026-12-15, turn 189).
+
+**With a multi-selection** the picker is the same popover, opened from
+the card menu's `Colour 6…`. Its title names the count, a meaning used by
 every member is ticked, one used by some is marked as partial, and
 choosing applies to all. This is the tag picker's behaviour and the same
 reading applies — except that a bucket carries exactly one colour, so
 there is no toggling off by re-choosing. `None` is how a colour is
 removed.
+
+Picture: [colour menu for several cards](ui-mocks/colours/menu-colour-multi-selection/)
+
+![colour menu for several cards, Six buckets selected](ui-mocks/colours/menu-colour-multi-selection/several-buckets.svg)
 
 #### Text state
 
@@ -1115,18 +1296,9 @@ none`, `Text: 3 lines`, `Text: full` — matching `Flow: row` and every
 other stateful label in the product. Clicking advances; shift-clicking
 reverses.
 
-```
-  Text: none            Text: 3 lines          Text: full
-  ┌──────────────┐      ┌──────────────┐       ┌──────────────┐
-  │ ⋮⋮[🚫] Ttl ▾ │      │ ⋮⋮[🚫] Ttl ▾ │       │ ⋮⋮[🚫] Ttl ▾ │
-  └──────────────┘      ├──────────────┤       ├──────────────┤
-                        │ ribbon…      │       │ ribbon…      │
-   ribbon hidden;       ├──────────────┤       ├──────────────┤
-   HOVER reveals it     │ three lines  │       │ all of it,   │
-                        │ of body, cl… │       │ however long │
-                        │ more         │       │ less         │
-                        └──────────────┘       └──────────────┘
-```
+Picture: [card text states](ui-mocks/cards/card-bucket/)
+
+![card text states, The whole card](ui-mocks/cards/card-bucket/whole-card.svg)
 
 An inline shortcut sits under the body and toggles only between
 `clamped` and `full`, reading **`more`** and **`less`** as words. It
@@ -1148,20 +1320,21 @@ The one-pixel tolerance absorbs sub-pixel line-height rounding. The
 clamp is lifted while the body has focus and restored on blur, because
 you cannot edit text you cannot see.
 
+**A text-state change from someone else never clamps a field you have
+open.** Text state is content (`render.text`), so in a live session
+another person's `less`, `Text: none` or `Set all cards to` reaches your
+copy at once (§10, *Live co-editing*). It is applied to the document, but
+a card whose title or body you are editing keeps its text shown until
+you blur it, and then takes the new state. The rejected alternative was
+to keep text state out of the live stream, as folds are; but text state is
+part of the board and travels in every file, so a live session that
+withheld it would disagree with the file it saves.
+
 All card-scoped CSS uses **child** combinators — `> .body-wrap > .body`,
 `> .body-wrap > .more`. Buckets nest, so a card's body is a descendant
 of every ancestor card: a descendant combinator lets an unexpanded
 parent re-clamp its expanded child, and lets a clamped parent reveal a
 stray `more` on every card beneath it.
-
-```
- ┌─ Accepted (not expanded) ────────────┐
- │ ┌─ Rule A (EXPANDED by the user) ──┐ │  a descendant rule
- │ │ still clamped, because Accepted's │ │  makes the parent win
- │ │ rule reaches down into it         │ │  by proximity
- │ └──────────────────────────────────┘ │
- └──────────────────────────────────────┘
-```
 
 **Acceptance.** Expanding a card shows `less`, and it returns the card
 to clamped. Expanding a nested card while its parent is clamped leaves
@@ -1179,17 +1352,12 @@ short enough not to overflow shows no control at all.
 
 #### Escape, and the layers it resolves against
 
-A modal cannot currently be closed with Escape at all. The global key
-handler returns early for any editable target, and opening a modal
-focuses its textarea, so the key never reaches a handler that could
-close it — the only routes out are the close button, the cancel button
-and a click on the backdrop.
-
 **Escape closes the modal from anywhere inside it, including the
 textarea, discarding unsaved content without confirmation.** A modal is
 a transient surface whose content is either pasted or generated, so
 there is nothing to protect. This applies to every mode the modal
-serves: export, wipe, load state, and add from JSON.
+serves: export, wipe, load state, and add from JSON. Focus inside an
+editable field does not stop Escape from reaching the modal.
 
 That makes Escape ambiguous, because the product has several things it
 could reasonably mean. **Escape resolves against the topmost layer
@@ -1197,7 +1365,7 @@ first:**
 
 ```
  1  a modal              close it
- 2  a popover or picker  close it — the palette picker, the tag
+ 2  a popover or picker  close it — the colour picker, the tag
                          picker, the panel picker, a recording chord
  3  a drag in flight     cancel it
  4  a text field         commit and leave
@@ -1214,6 +1382,10 @@ answer.
 The header chevron hides `> .children-area` and nothing else. The body
 and ribbon obey `render.text` and the density lens independently.
 
+Picture: [collapsed card](ui-mocks/cards/card-bucket/)
+
+![collapsed card, The whole card](ui-mocks/cards/card-bucket/whole-card.svg)
+
 A collapsed card therefore keeps its header, ribbon and three lines of
 body, about 135px against a title bar's 34px. Collapsing twenty cards
 buys roughly 2,700px rather than 680px. This is accepted deliberately:
@@ -1225,13 +1397,9 @@ ideas, neither overloaded.
 
 A segmented control in the view cluster sets a ceiling over every card.
 
-```
- │ … │ ⊖ 100% ⊕ │ Fit │ View: [Comfortable|Compact|Titles] │
+Picture: [density control](ui-mocks/cards/button-density/)
 
- Comfortable → ceiling `full`      each card draws
- Compact     → ceiling `clamped`   min(its own setting, the ceiling)
- Titles      → ceiling `none`
-```
+![density control, Comfortable](ui-mocks/cards/button-density/comfortable.svg)
 
 Because it is a minimum over an ordered scale, three card values against
 three ceilings produce three outcomes rather than nine; multiplied by
@@ -1248,16 +1416,9 @@ same impression as data loss.
 `Set all cards to → No text / 3 lines / Full text` is a **menu verb**,
 not a toolbar control.
 
-```
- THE VERB — in the toolbar's ⋯ menu, stating its scope
- ┌────────────────────────────┐
- │ Set all cards to      ▸    │──┬─ Full text
- │ ────────────────────       │  ├─ 3 lines
- │ Keyboard…             ?    │  └─ No text
- └────────────────────────────┘
-   the submenu names STATES, never "toggle" or "cycle" —
-   a verb that overwrites 84 cards says which value it writes
-```
+Picture: [set all cards menu](ui-mocks/cards/menu-set-all-cards/)
+
+![set all cards menu, The menu open](ui-mocks/cards/menu-set-all-cards/menu-open.svg)
 
 A control that sits in a toolbar and shows a current value reads as a
 mode — reversible, costless, try it and see. A single click that
@@ -1268,6 +1429,8 @@ the same reason: reaching it is deliberate.
 It goes on the undo stack as one entry and reports its scope in a toast:
 *"Set 84 cards to No text  [Undo]."* No confirmation dialog; the toast
 plus undo is sufficient and it does not block an agent driving the page.
+In a live session the verb reaches every peer, and a card someone is
+typing in stays open until they blur it (*Text state*, above).
 
 Scope is stated by the surface rather than inferred. The **toolbar**
 verb always means every card in the board. The **card menu** verb always
@@ -1282,20 +1445,9 @@ changed-count would under-report the work the undo entry reverses.
 
 #### The card menu
 
-```
- SINGLE SELECTION           MULTI-SELECTION
- ┌──────────────────────┐   ┌──────────────────────┐
- │ + child              │   │ + child          ✕   │
- │ Duplicate            │   │ Duplicate 6          │
- │ ──────────────────   │   │ ──────────────────   │
- │ Unwrap        ⇧⌦     │   │ Unwrap           ✕   │
- │ Colour…              │   │ Colour 6…            │
- │ Tag…                 │   │ Tag 6…               │
- │ Archive       ⌃⇧A    │   │ Archive 6            │
- │ ──────────────────   │   │ ──────────────────   │
- │ Move to Trash  ⌦     │   │ Move 6 to Trash      │
- └──────────────────────┘   └──────────────────────┘
-```
+Picture: [card menu](ui-mocks/cards/menu-card/)
+
+![card menu, One card selected](ui-mocks/cards/menu-card/one-card.svg)
 
 Every verb carries its count, so an action cannot be taken without its
 scale under the cursor. `+ child` and `Unwrap` are single-target verbs
@@ -1307,6 +1459,10 @@ Buckets nest as real DOM nesting; there are no coordinates and no layout
 engine of the product's own. Zoom and pan are one CSS transform on a
 wrapper.
 
+Picture: [canvas header](ui-mocks/canvas/header-canvas/)
+
+![canvas header, Whole board](ui-mocks/canvas/header-canvas/whole-board.svg)
+
 **Navigation.** Plain wheel pans vertically. Shift with the wheel maps
 vertical movement to horizontal pan. Ctrl or Cmd with the wheel zooms
 about the cursor, re-solving pan so the point under the pointer stays
@@ -1315,23 +1471,16 @@ page itself never scrolls. Zoom is clamped to 0.15–3 in every path, and
 the toolbar buttons **disable** at both limits rather than silently
 doing nothing.
 
+Picture: [canvas navigation](ui-mocks/canvas/bar-canvas-navigation/)
+
+![canvas navigation, Toolbar at the start](ui-mocks/canvas/bar-canvas-navigation/default.svg)
+
 Panning starts on the middle button anywhere, or the left button on
 empty background, never on a card. "Reset view" means zoom 1 at pan
 24,24 — the boot defaults — not the origin. "Fit" insets by 48px and
-returns early when the canvas measures zero.
+does nothing when the canvas measures zero.
 
 **Panning never changes the selection.**
-
-```
- GESTURE                          SELECTION
- click empty background           → cleared
- drag empty background < 5px      → cleared (it was a click)
- drag empty background ≥ 5px      → PRESERVED — pan is a camera
- middle-drag anywhere             → preserved
- click a card                     → that card
- drag a card < 5px                → that card
- drag a card ≥ 5px                → a move
-```
 
 One threshold, five pixels, governs both surfaces. A camera gesture must
 not change what is selected; otherwise scrolling to look at something
@@ -1367,14 +1516,6 @@ verbs.
 The header states the scope, because a canvas showing a subtree and a
 canvas showing a small board are otherwise identical:
 
-```
- ┌──────────────────────────────────────────────────────┐
- │ ⠿ CANVAS · Q3 Rules › Accepted › Testing         ⋮   │
- │            └─ crumbs: click any level to go there     │
- ├──────────────────────────────────────────────────────┤
- │   3 of 84 buckets shown                              │
-```
-
 The crumb trail is the way back rather than a separate Back control: a
 back button would need a history, and a history of camera positions is
 a thing users cannot predict. Crumbs state where you are and where you
@@ -1387,19 +1528,13 @@ dims what does not match, exactly as an unfocused canvas does — the
 readout then reads *"2 of 3 shown here · 6 of 84 on the board"*, because
 a filter that appears to match nothing while matching six things
 elsewhere is the "my data is gone" failure again. Undo is not scoped:
-one stack per board, and an undo that reaches outside the focus scrolls
-nothing and is still applied.
+one stack per board. An undo that reaches outside the focus still
+applies, and it shows what it reverts first, as every undo does (§9.6):
+the canvas widens its focus to the nearest ancestor that holds the
+change. The new focus is a view change and never enters the stack.
 
 **If the focused bucket is trashed**, the panel follows it rather than
 clearing, exactly as the References panel does:
-
-```
- ┌──────────────────────────────────────────────────────┐
- │ ⠿ CANVAS · 🗑 Trash › Testing                     ⋮  │
- │ ⚠ This bucket is in Trash. Its 3 buckets are here    │
- │   with it.  [ Restore it ]  [ Whole board ]          │
- └──────────────────────────────────────────────────────┘
-```
 
 Clearing the focus instead would silently swap a three-bucket view for
 an eighty-four-bucket one at the moment the user is least expecting it,
@@ -1412,18 +1547,17 @@ A focus that names a bucket in a **different root** from the panel's own
 is legal and is how the Trash case above renders: the panel binds to the
 root its focus lives in.
 
-This rule cannot be reviewed by reading code. Pointer capture on the
-viewport makes the target of the synthesised click ambiguous between the
-canvas and the viewport, so whether the selection currently survives a
-pan is not answerable from the source and is not answerable in a DOM
-emulator either. It is one assertion in a real browser.
+This rule is verified by one assertion in a real browser. Pointer
+capture on the viewport makes the target of the synthesised click
+ambiguous between the canvas and the viewport, so a DOM emulator cannot
+check it.
 
 > Platform constraint: pointer capture retargets the click synthesised
 > at the end of a drag, so the event's target does not identify what was
 > pressed.
 > Elsewhere: the rule above still holds and is still worth one test; the
-> paragraph explaining why it cannot be read off the source disappears
-> on any platform that reports press and release against the same node.
+> reason it needs a real browser disappears on any platform that reports
+> press and release against the same node.
 
 **Dragging.** A drag begins only from the card header, on the left
 button, and is suppressed when the press lands on a button, the id chip
@@ -1442,6 +1576,10 @@ an accent outline on the container that would receive the drop. Both
 together, because the bar alone says where among these and the outline
 alone says which container; the question is always both at once.
 
+Picture: [canvas drop indicator](ui-mocks/canvas/indicator-canvas-drop/)
+
+![canvas drop indicator, The landing place](ui-mocks/canvas/indicator-canvas-drop/bar-and-outline.svg)
+
 Within 60px of a viewport edge a drag pans the board 14px per pointer
 move, and hovering a collapsed card for 600ms expands it. Both exist for
 the same reason: without them, a target that is off-screen or folded
@@ -1455,16 +1593,9 @@ difference between sorting a hundred rules one at a time and sorting
 them in six gestures. Three pointer gestures build a selection, and they
 are named by intent because every platform spells them differently.
 
-```
- PLAIN CLICK        replaces the selection with this bucket, and
-                    sets the anchor here
- TOGGLE-CLICK       adds this bucket, or removes it if already in;
-                    the rest of the selection is untouched, and
-                    the anchor moves here
- RANGE-CLICK        extends from the anchor to this bucket, along
-                    the visible reading order; the anchor stays
- DRAG ANY MEMBER    moves the whole selection in one gesture
-```
+Picture: [canvas selection](ui-mocks/canvas/indicator-canvas-selection/)
+
+![canvas selection, The four gestures](ui-mocks/canvas/indicator-canvas-selection/gestures.svg)
 
 The anchor is the last bucket a plain or toggle click landed on, so a
 range can be re-extended repeatedly from one end without rebuilding it.
@@ -1511,21 +1642,17 @@ cleared, nothing moves and the selection is untouched.
 
 **States.**
 
-```
- EMPTY BOARD
- ┌──────────────────────────────────────────────────────┐
- │            No buckets yet.                           │
- │            [ + Bucket ]   or press N                 │
- │      ⓘ 12 buckets are in 🗑 Trash                     │ ← only when
- └──────────────────────────────────────────────────────┘   non-empty
-```
-
 The Trash line is the difference between "empty" and "you emptied it",
 and it is one click from recovery.
 
-**Everything filtered out.** The canvas does not go blank. Non-matches
-dim and keep their place; the filter bar reports no matches. A board
+**Everything filtered out.** The canvas does not go blank. When nothing
+matches at all, nothing dims and the filter line says there are no
+matches (confirmed on the review call 2026-12-15, turn 250). A board
 that empties on a typo reads as data loss.
+
+Picture: [canvas empty states](ui-mocks/canvas/notice-canvas-empty-states/)
+
+![canvas empty states, Empty board](ui-mocks/canvas/notice-canvas-empty-states/empty-board.svg)
 
 **Content off-screen.** Pan is unclamped, so it is possible to pan into
 emptiness with the whole board off to one side and nothing on screen
@@ -1543,29 +1670,9 @@ to drop onto, so a card can never be returned to the top level.
 
 ### 9.3 · The Outline panel
 
-```
-┌────────────────────────────────────┐
-│ LEGEND — Working palette      ✎    │
-├────────────────────────────────────┤
-│  [📥 Inbox 12] [✅ Accepted 8]     │
-│  [🚫 Rejected 4] [⚠️ Needs ex. 3]  │
-│  [🧪 Testing 3]  [⬜ none 57]      │
-├────────────────────────────────────┤
-│ 🔍 [ push              ]  ⚙        │
-│ text "push" AND colour (🚫)        │
-│ 84 → 6 match      [Select 6][Clear]│
-├────────────────────────────────────┤
-│ ▾ 📥  Inbox                   12   │
-│    •  ⬜ Rule A                    │
-│ ▾ ✅  Accepted                 8   │
-│    ▾ 🧪  Testing               3   │
-│       • ✅ Rule: fail first        │
-│ ▾ 🚫  Rejected                 4   │
-├────────────────────────────────────┤
-│ ▸ 📦  Archive                 41   │
-│ ▸ 🗑  Trash                    2   │
-└────────────────────────────────────┘
-```
+Picture: [Outline panel](ui-mocks/outline/panel-outline/)
+
+![Outline panel, The panel](ui-mocks/outline/panel-outline/default.svg)
 
 The outline is a flat list of absolutely-indented rows, indented
 `4 + depth × 14` pixels, not nested elements. A collapsed row omits its
@@ -1586,23 +1693,14 @@ before it is needed.
 These three were named in the panel roster before they were designed, so
 they are specified here rather than left as entries in a picker.
 
+Picture: [Trash and Archive panels](ui-mocks/outline/panel-trash-and-archive/)
+
+![Trash and Archive panels, Trash](ui-mocks/outline/panel-trash-and-archive/trash.svg)
+
 **Trash and Archive are the Outline renderer bound to one root.** They
 are the same rows, the same chevrons, the same drag behaviour — which is
 the reason they are cheap enough to exist. What differs is the header
 and one column.
-
-```
- ┌─ ⠿ TRASH ──────────────────────────────── ⋮ ─┐
- │ 2 buckets · 210 KB      [ Empty Trash ]      │
- ├──────────────────────────────────────────────┤
- │ ▾ 🗑 Testing              3    12 Aug 14:20  │
- │      • Rule A                                │
- │      • Rule B                                │
- │ ▾ 🗑 Old rationale        0    11 Aug 09:04  │
- └──────────────────────────────────────────────┘
-   the extra column is WHEN IT WAS REMOVED — the only
-   question anyone opens this panel to answer
-```
 
 Archive is the same panel with `[ Empty Trash ]` absent, because
 **Archive has no bulk destruction**: it is where things go to be kept.
@@ -1633,21 +1731,11 @@ which is the reason the rails are never removed when a panel exists.
 The legend is three things at once — a key, a dashboard and a control —
 which is why it sits at the top, where it is read before the tree.
 
-```
- ① IDLE            chips neutral, counts live
- ② CLICK 🚫        chip lights; the query gains colour is 🚫
-                   84 → 4 match
- ③ CLICK ⚠️ TOO    OR within one criterion kind
-                   colour (🚫 OR ⚠️) · 84 → 7 match
- ④ TYPE "push"     AND across kinds
-                   text "push" AND colour (🚫 OR ⚠️) · 84 → 2
- ⑤ CLICK 🚫 AGAIN  toggles off; the query updates live
- ⑥ REACTIVE        filtering by colour from any other surface
-                   lights the chip too — one query object,
-                   one truth
-```
+Picture: [list-legend](ui-mocks/outline/list-legend/)
 
-The `✎` opens the palette editor. Counts are per bucket, and because a
+![legend, Idle](ui-mocks/outline/list-legend/1-idle.svg)
+
+The `✎` opens the board meanings screen (§9.5). Counts are per bucket, and because a
 bucket carries one colour they sum to the board's total.
 
 #### Filtering
@@ -1658,22 +1746,13 @@ criteria combine with AND, multiple values within one kind combine with
 OR.** The active query renders as a plain sentence generated from the
 query object, so it cannot drift from what is applied.
 
-```
- ┌────────────────────────────────┐
- │ Search in…                     │
- │  ☑ the board                   │
- │  ☐ 📦 Archive                  │
- │  ☐ 🗑 Trash                    │
- ├────────────────────────────────┤
- │ Match                          │
- │  ☐ regular expression          │
- │  ☐ case sensitive              │
- │ Scope                          │
- │  ◉ titles and body             │
- │  ○ titles only                 │
- │  ○ body only                   │
- └────────────────────────────────┘
-```
+Picture: [filter bar](ui-mocks/outline/bar-filter/), [search options](ui-mocks/outline/popup-search-options/), [select matches](ui-mocks/outline/button-select-matches/)
+
+![filter bar, Nothing typed](ui-mocks/outline/bar-filter/1-nothing-typed.svg)
+
+![search options, The options](ui-mocks/outline/popup-search-options/default.svg)
+
+![select matches, Nothing typed](ui-mocks/outline/button-select-matches/1-nothing-typed.svg)
 
 Archive and Trash have separate toggles because "find that old thing"
 and "find that deleted thing" are different intents. Matches from a
@@ -1690,7 +1769,7 @@ without deciding how it combines.
  kind    values                 within a kind   set by
  ────────────────────────────────────────────────────────────────
  text    one string             —               the search box
- colour  palette entry keys     OR              legend chips
+ colour  meaning ids            OR              legend chips
  tag     tag ids                OR              the tag picker
  ────────────────────────────────────────────────────────────────
  across kinds: AND
@@ -1722,8 +1801,10 @@ filter bar says so once — *"tag 'security' was deleted; the filter
 now reads …"* — rather than silently returning more results than the
 sentence on screen claims.
 
-On the canvas, non-matches **dim and keep their place** rather than
-hiding, with an explicit "hide non-matching" toggle for when density
+On the canvas, cards that do not match the filter **dim and keep their
+place** rather than hiding. Exception: when nothing matches at all,
+nothing dims and the filter line says there are no matches (confirmed on
+the review call 2026-12-15, turn 250). There is an explicit "hide non-matching" toggle for when density
 matters more. In a tree, context is information: a rule matching
 "secret" means something different under Accepted than under Rejected.
 An ancestor of a match renders in a muted pass-through style distinct
@@ -1747,32 +1828,6 @@ makes a user think their data is gone.
 position can be learned, disabled with a stated reason when no filter is
 active.
 
-```
- ① NOTHING TYPED
- │ 🔍 [                    ]  ⚙  84 buckets              │
- │                            ( Select — filter first )  │
-
- ② TYPING
- │ 84 buckets → 6 match, in 3 categories                 │
- │                             [ Select 6 ]  [ Clear ]   │
-
- ③ CLICKED
- │ 6 selected           [ Deselect ]  [ Clear filter ]   │
-
- ④ ACT — drag any one, all 6 move. Bulk verbs read
-    "Tag 6…", "Colour 6…", "Move 6 to…"
-
- ⑤ CLEAR THE FILTER — THE SELECTION SURVIVES
- │ 🔍 [                    ]  ⚙  84 buckets              │
- │ 6 selected                        [ Deselect ]        │
-
- ZERO RESULTS
- │ 84 buckets → no matches            [ Clear ]          │
- │                          ( Select — no matches )      │
-    the canvas does not dim; dimming 84 cards for a typo
-    is punishment
-```
-
 Step ⑤ is the point of the feature: query, select, drop the query, then
 work with the set in full context. The count lives in the button's own
 label, so the number is under the cursor before the click — the rule
@@ -1792,24 +1847,11 @@ it is looked up by id constantly while rendering chips, and reparenting
 a tag is a single field write. Nesting it would make every chip render a
 tree walk.
 
-```
- THE PICKER — T on a selection, or + on the card's tag row
- ┌────────────────────────────────────┐
- │ 🔍 [ rev                        ]  │
- ├────────────────────────────────────┤
- │ ☑ Review                           │
- │    ☑ Design                        │
- │    ☐ Code                          │
- │ ☐ security                         │
- ├────────────────────────────────────┤
- │ + Create "rev"                     │ ← only when nothing
- └────────────────────────────────────┘   matches exactly
+Picture: [tag picker](ui-mocks/outline/picker-tag/), [tag delete dialogs](ui-mocks/outline/dialog-tag-delete/)
 
- OVER A MULTI-SELECTION — tri-state across the set
- │ ☑ Review          on all 6         │
- │ ▣ security        on 4 of 6        │ ← click applies to all 6,
- │ ☐ needs-example   on none          │   again removes from all 6
-```
+![tag picker, Default](ui-mocks/outline/picker-tag/1-default.svg)
+
+![tag delete dialogs, A tag in use](ui-mocks/outline/dialog-tag-delete/tag-in-use.svg)
 
 Over a multi-selection this is exactly Gmail's label menu, which is why
 it needs no explaining: the behaviour is already learned.
@@ -1819,18 +1861,6 @@ you can untick one. Matching reach is a **separate axis**, an "include
 child tags" checkbox in the filter, and the two modes look different so
 you can always tell which one is active.
 
-```
- include child tags: ☐ OFF     include child tags: ☑ ON
- │ ☑ Review          │         │ ☑ Review          │
- │    ☑ Design       │         │    ◦ Design       │
- │    ☑ Code         │         │    ◦ Code         │
-  ticking Review TICKED         ticking Review COVERS them.
-  its children; untick one:     ◦ is not a tick and cannot be
- │ ▣ Review          │          unticked — the match reaches
- │    ☐ Design       │          down by meaning, not by
- │    ☑ Code         │          selection
-```
-
 `▣` is indeterminate and is a **readout, not a control**. It means
 "something below me is ticked and I am not", and it is reached by
 ticking a descendant. Making it part of a click cycle is a common
@@ -1838,7 +1868,8 @@ mistake and genuinely confusing, because a user cannot predict what a
 third click will produce.
 
 A tag chip may carry a small colour so a long list stays scannable. The
-card's colour still comes from the palette and remains single-valued,
+card's colour comes from the meaning of its bucket, shown in the colour
+of the shown palette, and remains single-valued,
 and the picker says so, or people will reasonably expect tagging to
 recolour cards.
 
@@ -1853,74 +1884,22 @@ With no tags yet the picker reads *"No tags. Type a name and press
 Create."* Searching a deep tree flattens it, scrolls, and shows each hit
 with its parent path — *"Design ← Review"*.
 
-**First run.** The legend renders empty rather than vanishing, so its
-position is learned before it holds anything, and the rails are present
-at zero.
-
-```
-┌────────────────────────────────────┐
-│ LEGEND — Working palette      ✎    │
-│  no colours used yet               │
-├────────────────────────────────────┤
-│ 🔍 [                     ]  ⚙      │
-│ 8 buckets                          │
-├────────────────────────────────────┤
-│ ▾ 📥  Inbox — unsorted        3    │
-│ ▾ ✅  Accepted                 3    │
-│ ▾ 🚫  Rejected                 2    │
-├────────────────────────────────────┤
-│ ▸ 📦  Archive                  0    │
-│ ▸ 🗑  Trash                    0    │
-└────────────────────────────────────┘
-```
+**First run.** The legend lists the three ready meanings Inbox, Rejected
+and Accepted, each with 0 buckets, so its position is learned before it
+holds anything, and the rails are present at zero.
 
 #### Dragging between views
 
 The outline and the canvas are two renderers of one document and they
 feel connected: every surface is both a drag source and a drop target.
 
-```
- ┌──────────────┬───────────────────────┐
- │  OUTLINE  ◄──┼──►    CANVAS          │
- │      ▲       │        ▲              │
- │      └───────┼────────┘              │
- ├──────────────┤                       │
- │ ▸ 📦 Archive │  drag INTO and OUT OF │
- │ ▸ 🗑 Trash   │◄─ the rails            │
- └──────────────┴───────────────────────┘
+Picture: [Outline drop indicator](ui-mocks/outline/indicator-outline-drop/)
 
- One drag controller, four resolvers:
-   canvas   → spatial, the midpoint of siblings
-   outline  → indent-only, depth from pointer x
-   rails    → append to that root
-   detached → the same three, in another window
- All four funnel into one apply-drop calling BT.move.
- Neither view gets its own move logic.
-```
+![Outline drop indicator, The line and the hint](ui-mocks/outline/indicator-outline-drop/1-gap-line-and-hint.svg)
 
 The outline's drop model is **indent-only**: every drop lands between
 two rows, and depth comes from horizontal position, clamped to the legal
 range for that gap. There is no drop-onto-a-row.
-
-```
- ┌───────────────────────────────────────────────┐
- │ ▾ Inbox                                       │
- │───────────────────────────────────────────────│  gap
- │   • Rule A                                    │
- │───────────────────────────────────────────────│  gap
- │ ▾ Accepted                                    │
- └───────────────────────────────────────────────┘
-
-   To put X inside Inbox, drop in the gap below it and
-   push right until the line indents.
-
- legal depths in the gap after a row at depth 3: 1 to 4
-   pointer x    depth   resulting parent
-      8px         1       root
-     22px         2       Accepted
-     36px         3       Testing
-     50px         4       Rule C  (becomes its first child)
-```
 
 A three-band model — before, into, after — was considered and rejected:
 it matches the canvas gesture, but it spends 40% of every row on "into",
@@ -1944,6 +1923,10 @@ subtree.
 A layout is a **tree of splits**. Every node is a split or a leaf, and a
 leaf holds one or more panels as tabs.
 
+Picture: [panel layout](ui-mocks/panels-and-layout/layout-panel/)
+
+![panel layout, Default layout](ui-mocks/panels-and-layout/layout-panel/default.svg)
+
 ```
  SPLIT = { dir:'v'|'h', ratio:0..1, children:[node,node] }
  LEAF  = { panels:['pnl-04'], active:0, detached:false }
@@ -1959,32 +1942,18 @@ leaf holds one or more panels as tabs.
          └── leaf [ Trash | Archive ]     ← two panels, tabbed
 ```
 
-```
- ┌────────┬───────────────────────┬─────────────┐
- │Outline │        Canvas         │ References  │
- │        │                       ├─────────────┤
- │        │                       │Trash│Archive│
- └────────┴───────────────────────┴─────────────┘
-
- ┌────────┬───────────────────────────────────────┐
- │Outline │            Canvas  (A)                │
- │        ├───────────────────────────────────────┤
- │        │            Canvas  (B)                │
- └────────┴───────────────────────────────────────┘
-   two canvases of one board, focused on different
-   subtrees — what a fixed layout can never give you,
-   and what "drag this from over there to over here"
-   needs
-```
-
 **Four invariants.** Every leaf holds at least one panel; hiding the
 last one collapses the leaf and its parent split, which is what prevents
 empty rectangles. At least one canvas must remain. Layout is view state,
-kept per workspace, and never travels in a share link — the recipient's
-screen is not yours. Named layouts are user data, editable and
+kept per workspace (not in a board's `ui`), and never travels in a share
+link — the recipient's screen is not yours. Named layouts are user data, editable and
 exportable like palettes.
 
 **Operating it.** Everything is reachable by mouse.
+
+Picture: [panel picker](ui-mocks/panels-and-layout/picker-panel/)
+
+![panel picker, Some panels closed](ui-mocks/panels-and-layout/picker-panel/some-closed.svg)
 
 ```
  RESIZE       drag the divider · double-click resets to 50/50
@@ -1996,57 +1965,6 @@ exportable like palettes.
  POPOUT       ⋮ → Open in a new window · or drag past the edge
 ```
 
-```
- ① FOCUS IS VISIBLE
- ┌────────┬───────────────────────┬═════════════┐
- │Outline │        Canvas         ║ References  ║ ← 2px accent
- └────────┴───────────────────────┴═════════════┘
-
- ② DIVIDERS ANNOUNCE THEMSELVES
- ┌────────┬┃──────────────────────┬─────────────┐
-            ▲ 4px hit area, col-resize cursor, the line
-              thickens; double-click resets this split
-
- ③ DRAGGING A PANEL HEADER LIGHTS THE TARGETS
- │        │  ┌───────────────┐    │ ▒▒▒▒▒▒▒▒▒▒▒ │ ← whole leaf
- │        │  │ ⠿ References  │    │ ▒▒ drop ▒▒▒ │   = TAB with it
-   an EDGE instead SPLITS:
-   ┌─────────────┐        ┌─────────────┐
-   │▒▒▒▒│        │        │▒▒▒▒▒▒▒▒▒▒▒▒▒│
-   │left│  Canvas│        ├─────────────┤
-   └─────────────┘        └─────────────┘
-
- ④ ZOOM SAYS IT IS TEMPORARY
- ┌───────────────────────────────────────────────┐
- │ ⤢ References — zoomed · double-click to       │ a maximised
- │   restore                                     │ pane can never
- ├───────────────────────────────────────────────┤ be mistaken for
- │              References                       │ a lost layout
- └───────────────────────────────────────────────┘
-
- ⑤ THE PANEL PICKER
- ┌────────────────────────────┐  ┌────────────────────────────┐
- │ Open a panel here          │  │  ▸ Outline     (open →)    │
- │  ▸ Outline        (open →) │  │  ▸ References  (open →)    │
- │  ▸ References              │  │  ▸ Canvas      + a second  │
- │  ▸ Trash                   │  │  ⓘ All panels are open.    │
- │  ▸ Archive                 │  │    Choosing one moves it   │
- │  ▸ Checkpoints             │  │    here.                   │
- │  ▸ Canvas         (2 open) │  └────────────────────────────┘
- └────────────────────────────┘   nothing is ever hidden
-
- ⑥ NAMED LAYOUTS
- ┌────────────────────────────────────────┐
- │ Layouts                          ✎     │
- │  1  Sorting              ●             │
- │  2  Reviewing                          │
- │  3  Wide (2 canvases)                  │
- │  ────────────────────────────          │
- │  Save current as…                      │
- │  ☐ Remember this layout for "Q3 Rules" │
- └────────────────────────────────────────┘
-```
-
 **Layout undo is a separate stack** of twenty, against the document
 stack's hundred and twenty, holding splits, closes,
 resizes, panel moves, tabbing, zoom and named-layout application. It
@@ -2054,12 +1972,9 @@ never touches the document and document undo never touches it. One
 shared stack would mean that reorganising twenty cards and then closing
 a pane by accident costs you the cards to get the pane back.
 
-```
- ┌──────────────────────────────────────────────┐
- │ Closed "References"              [ Undo ]    │
- └──────────────────────────────────────────────┘
-   six seconds, the same toast system as delete
-```
+Picture: [layout undo toast](ui-mocks/panels-and-layout/toast-layout-undo/)
+
+![layout undo toast, Undo toast](ui-mocks/panels-and-layout/toast-layout-undo/toast.svg)
 
 Layout undo is among the layout actions that ship unassigned, so this
 toast is **the** route to it rather than a convenience beside a chord —
@@ -2076,6 +1991,10 @@ railing something is always exactly undoable.
 A hard stop was rejected because a panel could then never be got fully
 out of the way; no minimum at all was rejected because a 2px pane is
 unrecoverable except by resetting.
+
+Picture: [panel interactions](ui-mocks/panels-and-layout/layout-panel-interactions/)
+
+![panel interactions, Focus](ui-mocks/panels-and-layout/layout-panel-interactions/focus.svg)
 
 **Responsive behaviour is a strategy, not a set of constants.**
 
@@ -2119,18 +2038,6 @@ rejected as backwards: it squeezes the product to protect the furniture.
 
 Below 640px the tiling is replaced by a single tabbed panel.
 
-```
- TABBED MODE — one panel visible, the rest as tabs
- ┌──────────────────────────────────────┐
- │ Canvas │ Outline │ Refs │ Trash      │ ← tab bar, one tab
- ├──────────────────────────────────────┤   per panel INSTANCE
- │                                      │   in the split tree
- │              Canvas                  │
- │                                      │
- └──────────────────────────────────────┘
-   the tab bar is the ONLY chrome tabbed mode adds
-```
-
 This is a **presentation mode, not a different layout**: the split tree
 is untouched, so widening restores exactly what you had. Every panel
 instance in the tree gets a tab, including a second canvas, which is why
@@ -2154,7 +2061,12 @@ restores focus to whichever panel was the active tab.
 switching boards changes only what the panels contain and the screen
 never rearranges under you. A per-board override exists behind the
 explicit checkbox in the Layouts menu, so a rearrangement is never a
-surprise.
+surprise. The override is saved in that board's view document
+(`layout`, §8.1), so it stays in this browser like the workspace layout.
+
+Picture: [layouts menu](ui-mocks/panels-and-layout/menu-layouts/)
+
+![layouts menu, Layouts menu](ui-mocks/panels-and-layout/menu-layouts/menu.svg)
 
 **Saving a layout while a pane is zoomed** saves the arrangement
 beneath, and says so in the dialog rather than doing it silently. A
@@ -2172,84 +2084,89 @@ longer true.
 
 ### 9.5 · Dialogs
 
-#### The palette editor
+#### Board meanings
 
-```
-┌── Palettes ─────────────────────────────────── ✕ ──┐
-│ ┌──────────────┬──────────────────────────────────┐│
-│ │ ● Working    │  Working                          ││
-│ │   6 entries  │  ┌────────────────────────────┐   ││
-│ │              │  │ ⬛ 📥  Inbox         12  ✕ │   ││
-│ │   Colourblind│  │ ⬛ ✅  Accepted       8  ✕ │   ││
-│ │   5 entries  │  │ ⬛ 🚫  Rejected       4  ✕ │   ││
-│ │              │  │ ⬛ ⚠️  Needs example  3  ✕ │   ││
-│ │   Muted      │  │ ⬛ 🧪  Testing        3  ✕ │   ││
-│ │   8 entries  │  │ ⬛     Draft          0  ✕ │   ││
-│ │              │  └────────────────────────────┘   ││
-│ │ + New        │  [ + Add entry ]                  ││
-│ │ ⧉ Duplicate  │                                   ││
-│ │ ⇱ Import     │  ⓘ Colour is never the only signal││
-│ │ ⇲ Export     │    — the label and glyph carry it ││
-│ └──────────────┴──────────────────────────────────┘│
-└────────────────────────────────────────────────────┘
+A meaning is one row on the board's single list (confirmed on the review call 2026-12-15, turn 209). Each row has a name, an
+optional icon, and the colour that the shown palette gives it. A palette
+is only a colour theme: it gives each meaning a colour. The screen is named *Board meanings*.
+It opens from the legend's `✎` and from the colour picker. It has add a meaning, icon and colour
+(confirmed on the review call 2026-12-15, turn 179). The screen has no palette switch.
+Switching is from the *Board palette* button on the board header, with new palette screens (confirmed on the review call 2026-12-15, turn 211).
 
- ONE ENTRY                        DELETING ONE IN USE
- ┌──────────────────────────┐     ┌──────────────────────────────┐
- │ ⬛ [#c0392b]  swatch      │     │ "Rejected" is used by 4      │
- │ 🚫 [ pick… ]  1–2 chars,  │     │  buckets.                    │
- │               empty ok    │     │  ○ Remove the colour from    │
- │ [ Rejected           ]    │     │    those 4                   │
- │ key: reject   STABLE, not │     │  ◉ Remap them to…            │
- │               editable    │     │       [ Needs example ▾ ]    │
- │ used by 4 buckets         │     │  ○ Cancel                    │
- └──────────────────────────┘     │  ⓘ 1 of the 4 is in 🗑 Trash │
-                                   └──────────────────────────────┘
-```
+Picture: [board meanings](ui-mocks/colours/list-board-meanings/)
 
-Colours are **palette references**, never raw hex on a bucket.
-Recolouring a palette recolours every bucket that uses it at once,
-colours carry meaning, the legend can count them, and "select all red"
-becomes possible. Raw per-bucket hex gives none of that and becomes
-forty unrelated colours within a week. Keys are stable ids and labels
-are free text, so renaming *Rejected* to *Declined* touches one row.
+![board meanings, The list](ui-mocks/colours/list-board-meanings/list.svg)
 
-The usage count walks every root, which is why the delete dialog can say
-that one of the four is in Trash — a count that ignored Trash would
-under-report and orphan references on restore.
+On this screen `✎` renames a meaning, and every palette follows. `⋮⋮` drags a row to reorder it,
+and the order sets keys 1–9. The swatch edits the colour in the shown palette.
+The *Add meaning* pop-up has Name, Icon and Colour. It reads *"Colour goes into palette: Working.
+Others: grey until picked."* It ends with *Cancel* and *Add*
+(confirmed on the review call 2026-12-15, turn 179). Every pop-up on this screen opens next to the
+button that was clicked.
 
-**States.** One palette always exists and the last cannot be deleted. An
-empty palette reads *"No entries yet."* An unused entry deletes without
-confirmation. A bucket referencing a key the active palette lacks
-renders neutral with a small marker, and the legend surfaces it —
-*"2 buckets reference a colour 'reject' that this palette doesn't
-have"* — offering create, remap or clear. Two entries sharing a glyph is
-allowed but flagged. Text colour is derived from the hex by luminance,
-and a pairing that would be unreadable shows a warning.
+Picture: [add meaning pop-up](ui-mocks/colours/popup-add-meaning/)
 
-Three palettes ship, one of them colourblind-safe. Colour is never the
-only signal: the label and the glyph carry it too.
+![add meaning pop-up, Open](ui-mocks/colours/popup-add-meaning/open.svg)
+
+**A meaning's id is random, never made from its name or its colour.**
+Adding a meaning mints an id once. A rename or a recolour never changes
+it. Two people who add *Reject* at the same moment get two meanings,
+never one id with two meanings. A bucket stores one meaning id and never
+a hex. The data behind the screen is a random id, a display name and an optional icon per meaning, and one colour per meaning in each palette (confirmed on the review call 2026-12-15, turn 189).
+
+Recolouring a meaning in the shown palette recolours every bucket that
+uses it, at once. Colours carry meaning, the legend counts them, and
+"select all red" becomes possible. Raw colour on each bucket gives none
+of that. Renaming *Rejected* to *Declined* touches one row.
+
+**A palette is a colour theme (confirmed on the review call 2026-12-15, turn 209).** The board
+shows one palette at a time. Palettes, meanings and tries are shared
+through live co-editing, like any other part of the board
+(confirmed on the review call 2026-12-15, turn 189). A meaning with no colour in the shown palette shows
+grey, and its row shows an empty cell instead of a swatch. Switching the
+palette recolours the whole board for everyone (confirmed on the review call 2026-12-15, turn 211).
+The person switches from the *Board palette* button on the board header (confirmed on the review call 2026-12-15, turn 211).
+
+Picture: [palette switcher](ui-mocks/colours/picker-palette/)
+
+![palette switcher, The button](ui-mocks/colours/picker-palette/button.svg)
+
+**Co-editors see no special screens.** Palettes and tries are shared state. When someone switches the board palette, a notice appears with *Undo*. This is agreed "for now" (confirmed on the review call 2026-12-15, turn 219). Where notices appear and what they say is still open (§12).
+
+Picture: [palette switch notice](ui-mocks/colours/notice-palette-switch/)
+
+![palette switch notice, Notice](ui-mocks/colours/notice-palette-switch/notice.svg)
+
+**Same colour on two meanings in one palette.** The screen warns with a
+mark on both rows. It never blocks the change
+(confirmed on the review call 2026-12-15, turn 189).
+
+**Deleting a meaning.** The bin sits on each row.
+A pop-up opens next to the bin that was clicked (confirmed on the review call 2026-12-15, turn 212). It reads *"Delete 'Blocked'? 2 buckets use it.
+All palettes lose it."* The person picks *Move them to* with a meaning list, or *Leave them with
+no colour*. The buttons are *Cancel* and *Delete*. The usage count walks every
+root of this board, Trash and Archive included. An unused meaning deletes without
+confirmation.
+
+Picture: [delete meaning pop-up](ui-mocks/colours/popup-delete-meaning/)
+
+![delete meaning pop-up, Move them to another meaning](ui-mocks/colours/popup-delete-meaning/move-to-meaning.svg)
+
+**Every action on this screen is one undo step**, and Ctrl+Z covers it
+(confirmed on the review call 2026-12-15, turn 189).
+
+**States.** One palette always exists. The last palette cannot be
+deleted. A board with no meanings reads *"No meanings yet."* Two meanings
+sharing an icon is allowed but flagged. Text colour is derived from the
+hex by luminance, and a pairing that would be unreadable shows a warning.
+A new board starts with the ready meanings *Inbox*, *Rejected* and *Accepted*, and one starter palette (confirmed on the review call 2026-12-15, turn 215). Colour
+is never the only signal: the name and the icon carry it too.
 
 #### Opening a file, and merging
 
-```
-┌── Open "rules-export.json" ──────────────────── ✕ ──┐
-│  41 buckets in this file.                           │
-│  38 of them are already on this board.              │
-│                                                     │
-│   ◉ Merge — update those 38, add the 3 new ones     │
-│   ○ Add as copies — 41 new buckets with new ids     │
-│   ○ Skip existing — add the 3, leave the 38 alone   │
-│                                                     │
-│  ▾ What merge would change (38)                     │
-│     Rule: fail first        title differs           │
-│     No direct pushes        body differs            │
-│     Review                  moved to Accepted       │
-│     … 35 more                                       │
-│                                                     │
-│  ☑ Snapshot the board first                         │
-│                       [ Cancel ]   [ Merge ]        │
-└─────────────────────────────────────────────────────┘
-```
+Picture: [open file dialog](ui-mocks/dialogs/dialog-open-file/)
+
+![open file dialog, Merge choices](ui-mocks/dialogs/dialog-open-file/merge-choices.svg)
 
 The collision count is shown **before** you choose. Regenerating ids on
 collision is right for pasting a foreign subtree and exactly wrong for a
@@ -2260,10 +2177,13 @@ compounds on every round trip.
 
 That is why paste and merge are **two entry points with opposite
 collision rules** rather than one function with a mode flag deciding
-between them. `mergeJSON`'s own `onConflict` option is a different axis
-— it decides, within a merge, whether the incoming document or the local
-one wins a field, `'theirs'` by default. It cannot turn a merge back
-into a paste. A parameter
+between them. `mergeJSON`'s own `onConflict` option is a different axis,
+and a narrow one. Stamps decide every field (§10, MERGE-FIELD), so
+`onConflict` decides only what the stamps cannot: a field that neither
+side has stamped, because it was written before metadata existed, and two
+different values under an equal stamp. In those cases it picks the
+incoming document or the local one, `'theirs'` by default. A live session
+always uses the default. It cannot turn a merge back into a paste. A parameter
 makes the dangerous behaviour reachable by a default argument, a
 forwarded options object, or a caller who did not read the contract.
 
@@ -2275,47 +2195,15 @@ what was expected: a node, an array of nodes, or a board.
 
 #### Destructive actions
 
-```
- TIER 1 · REVERSIBLE, SMALL — no dialog at all
-   delete a bucket · unwrap · archive · cut
-   → a toast with [ Undo ], and it is also in Trash, so it
-     survives a refresh. A dialog here guards nothing.
+Picture: [destructive action dialogs](ui-mocks/dialogs/dialog-destructive/)
 
- TIER 2 · REVERSIBLE, LARGE — a dialog because of SCALE
- ┌──────────────────────────────────────────────────────┐
- │ Move all 84 buckets to Trash?                        │
- │ You can restore them from 🗑 Trash. They are not      │
- │ deleted until you empty it.                          │
- │        [ Download first ]  [ Cancel ]  [ Move ]      │
- └──────────────────────────────────────────────────────┘
-   The confirm button is an ORDINARY button, because the
-   action is ordinary now. The Demo button gets the same
-   dialog, for the same reason.
-
- TIER 3 · IRREVERSIBLE — the only two in the product
- ┌──────────────────────────────────────────────────────┐
- │ ⚠ Permanently delete 84 buckets from Trash?          │
- │ This cannot be undone. Undo does not reach here and  │
- │ there is no second copy.                             │
- │        [ Download first ]  [ Cancel ]  [ Delete ]    │
- └──────────────────────────────────────────────────────┘
-   emptyTrash and deleteBoard. Danger styling belongs here
-   and nowhere else: if everything is red, red means nothing.
-```
+![destructive action dialogs, Level 1 toast](ui-mocks/dialogs/dialog-destructive/tier1-toast.svg)
 
 #### Sorting
 
-```
- ┌── Sort ▾ ───────────────────┐
- │  A → Z            title asc │
- │  Z → A            title desc│
- │  Oldest first   created asc │
- │  Newest first  created desc │
- │  Most children children desc│
- │  ─────────────────────────  │
- │  ☐ Include sub-buckets      │
- └─────────────────────────────┘
-```
+Picture: [sort menu](ui-mocks/dialogs/menu-sort/)
+
+![sort menu, Sort menu open](ui-mocks/dialogs/menu-sort/open.svg)
 
 Sorting by creation is a plain string sort over ids, which is why the id
 generator's monotonic counter matters. `sortChildren` sorts ascending
@@ -2334,16 +2222,9 @@ rather than absent, so its position stays learnable.
 
 #### Restoring from Trash
 
-```
- ┌──────────────────────────────────┐
- │ Restore "Testing"                │
- │  ( ) empty                       │
- │  (•) with its 2 former children  │
- │      [ Rule A ]  [ Rule B ]      │
- │  ⓘ Rule B has since moved to     │
- │    Accepted → Review             │
- └──────────────────────────────────┘
-```
+Picture: [restore from Trash](ui-mocks/dialogs/dialog-restore-from-trash/)
+
+![restore from Trash, Restore dialog](ui-mocks/dialogs/dialog-restore-from-trash/dialog.svg)
 
 Dragging a bucket out of the Trash rail is a plain move, and the offer
 arrives afterwards as a toast — *"Restored Testing. 2 buckets were
@@ -2362,13 +2243,19 @@ Every mutation triggers a save, debounced 500ms trailing. Below about
 second, a refresh after a quick edit loses it. The interval is a named
 constant in one place.
 
-Collapse toggles, camera changes and text-state changes must trigger a
-save as well as model mutations, because all three are part of the saved
-document. `BT.saveNow()` forces a write and resolves, so a test never
-sleeps for the debounce.
+Any view-state change (collapse, camera, selection, focus, density, the
+filter, the share toggles, a layout override) must trigger a save of the
+view document (`buckettree.view.<uuid>`), and text-state changes and
+model mutations a save of the board document, so a refresh restores both.
+`BT.saveNow()` forces a write and resolves, so a test never sleeps for the
+debounce.
 
 ```
  buckettree.board.<uuid>       the document
+ buckettree.view.<uuid>        this browser's view of it — never
+                               merged into the board
+ buckettree.replica            this browser's replicaId — never in a
+                               board, a file or a link
  buckettree.index              one entry per board — below
  buckettree.ckpt.<board>.<n>   checkpoints
  buckettree.workspace          everything that outlives a board
@@ -2395,24 +2282,49 @@ write failed — which is exactly the board already carrying a warning.
 *Held by another window* is **not** in the index, because it is live
 state that a stored value would strand as a permanent lie after a crash.
 It is answered by asking for the lock at the moment the switcher opens.
+The lock is per browser. A board open in a live session in another browser
+is not "held": each peer holds its own copy under its own lock (§10,
+*Live co-editing*). For the same reason, "in a live session" is not in the
+index either; the switcher asks the tab that holds the lock.
 
 **The workspace key holds what is not a board**: the tag library, the
-palette library and which palette is active, the layout tree and any
-named layouts, and the key bindings. It had no key of its own, which
+layout tree and any
+named layouts, the key bindings, and the name you show in a live session
+(`presenceName`). It had no key of its own, which
 would have forced each of those into one board and made the others
 inherit or lose them.
 
 ```
- buckettree.workspace  { tags, palettes, activePalette,
+ buckettree.workspace  { tags,
                          layout, namedLayouts, bindings,
-                         currentBoard }
+                         currentBoard, presenceName }
 ```
 
 It is written on the same debounce as a board and read once at boot,
 before any board. A board arriving from a file may carry embedded copies
-of tags and palettes; those merge into the workspace library rather than
-replacing it, since one document must not redefine everything else you
-own.
+of tags; those merge into the workspace library entry by
+entry, by each entry's stamp (§10), rather than replacing it, since one
+document must not redefine everything else you own. Its meanings and
+palettes stay with that board.
+
+**Which palette is active belongs to the board** (`activePalette`, §8.9),
+because classification is a property of the document. Changing the shown
+palette writes the board's `activePalette` only, as a stamped edit
+(confirmed on the review call 2026-12-15, turn 211). A new board starts
+with one starter palette (confirmed on the review call 2026-12-15, turn 215).
+
+**One owner: the library.** In your browser the workspace library is the
+truth for every tag. Meanings and palettes are board state, shared live
+with every co-editor of the board. A bucket stores tag **ids** and a
+meaning **id**, never a name, so a rename made anywhere is a library
+edit, and every board that uses the id shows the new name at once. The
+board document's `tags` are a **travelling copy** of the
+definitions it uses, rewritten from the library on every save, so a file
+or a link opened in a browser without your library still shows them. On
+open, a definition the library lacks is added to it, and one it already
+has is merged by its stamp, so the newer rename wins on either side. The
+rejected alternative, boards owning their own tags, would make renaming
+*urgent* on one board leave it unchanged on every other.
 
 **There is no success indicator.** A "Saved" mark appearing every half
 second is noise, and an always-green indicator carries no information.
@@ -2443,13 +2355,20 @@ stale the moment a verb is added.
                                      emptying Trash — see below
 ```
 
-Two of those need their reason on the record. **Collapse, camera and
-text state are saved to the document but are not undoable**, which
-breaks the test above and does so deliberately: they are how you look at
-the board, and an undo that scrolls the view instead of reverting the
-edit you meant is the most annoying possible outcome of pressing it.
-They are written so a refresh restores your view, not so a stack can
-walk them.
+Two of those need their reason on the record. **Collapse, camera,
+selection and the other view state are not undoable, and the test above
+already says so**: they are saved to the view document, not to
+`board.<uuid>`, so no exception is needed. They are how you look at the
+board, and an undo that scrolls the view instead of reverting the edit
+you meant is the most annoying possible outcome of pressing it. They are
+written so a refresh restores your view, not so a stack can walk them.
+
+**An undo shows what it reverts.** Each entry records where its edit
+happened: the bucket ids it touched and the panel it was made in. When
+undo or redo applies an entry whose buckets are off screen or collapsed
+away, the view first moves to show them, then the change is applied.
+That move is a view change, so it is saved to the view document and
+never enters the stack itself.
 
 **Emptying Trash does not enter the stack — it empties it.** The
 buckets are gone, so every entry that named one is a promise the product
@@ -2462,18 +2381,39 @@ Typing does not push an entry per keystroke. One entry is pushed on
 blur, holding the field's value as it was when editing began, so a
 paragraph rewritten in one sitting reverts in one press.
 
+**Undo never rewinds; it writes.** An entry records the values and edges
+its gesture replaced. Undo writes them back as **new edits with fresh
+stamps**, and redo does the same with the values the gesture wrote. A
+move back is a new edge with a new stamp, later than any seen. Undoing a
+create, a paste, a duplicate or an import moves what it made to Trash,
+because every removal is a move (§8.4); redo moves it back. This is one
+rule, alone or in a live session. The rejected alternative was an undo
+that puts back a saved copy of the board. Alone it looks the same, but
+the copy carries old stamps: the next merge would treat the undone state
+as older than an edit it replaced, and in a live session it would undo
+other people's work along with yours.
+
+**Only your own gestures enter the stack.** `import · merge` in the table
+means a file or a link you chose to merge. The merges a live session runs
+when you join and when you reconnect are not gestures, and they never push
+an entry. **Starting or joining a live session clears the stack**, for the
+reason a board switch does (below): the joining merge can change the board
+under every entry. In a session, an undo also reverts a field only if it
+still holds what you wrote, so your undo never removes someone else's
+work. The full rules are in §10, *Undo with several people*.
+
 **A board switch clears the stack.** The alternative — keeping a stack
 per board and restoring it on return — was rejected on a specific
 failure: the board can change underneath a retained stack, through a
-merge, another window, or a checkpoint restore, and an entry recorded
-against a state that no longer exists reverts to something the user
-never saw. A stack that is sometimes valid is worse than no stack,
+merge, another window, a peer in a live session, or a checkpoint
+restore, and an entry recorded against a state that no longer exists
+reverts to something the user never saw. A stack that is sometimes valid is worse than no stack,
 because there is nothing on screen distinguishing the two.
 
 So the switch is a boundary and says so. Where the outgoing board has
 undoable history, the switcher offers a checkpoint before leaving —
 *"Switching clears undo for 'Q3 Rules'. [ Snapshot it first ]"* — shown
-once per session rather than every switch, because a warning on every
+once per page load rather than every switch, because a warning on every
 switch is one nobody reads. Checkpoints exist precisely to be the thing
 that crosses this boundary; undo is not asked to be durable, and the two
 are not competing for the same job.
@@ -2490,30 +2430,51 @@ reload there is a current state, no undo, and no earlier state. A
 checkpoint is a named, manual, durable copy of one board at a moment you
 chose.
 
-```
-┌─ ⠿ CHECKPOINTS — Q3 Rules ───────────────────── ⋮ ──┐
-│  [ + Snapshot now ]              3 of 10 · 640 KB    │
-├──────────────────────────────────────────────────────┤
-│  before the big reorg                                │
-│  84 buckets · 312 KB · 2 hours ago                   │
-│                            [ Restore ]  [ ✕ ]        │
-│  after Ana's import                                  │
-│  91 buckets · 198 KB · Tuesday 14:20                 │
-│                            [ Restore ]  [ ✕ ]        │
-└──────────────────────────────────────────────────────┘
+Picture: [Checkpoints panel](ui-mocks/persistence/panel-checkpoints/)
 
- RESTORE — destructive, so it snapshots first
- ┌────────────────────────────────────────────────┐
- │ Restore "before the big reorg"?                │
- │ The board becomes 84 buckets as of 2 hours ago.│
- │ ☑ Snapshot the current board first             │
- │              [ Cancel ]  [ Restore ]           │
- └────────────────────────────────────────────────┘
-```
+![Checkpoints panel, List](ui-mocks/persistence/panel-checkpoints/list.svg)
 
-That checkbox is the whole safety story: restoring is the one action
-that discards everything since, and it offers its own undo in the same
-dialog.
+Picture: [restore dialog](ui-mocks/persistence/dialog-restore/)
+
+![restore dialog, Alone](ui-mocks/persistence/dialog-restore/alone.svg)
+
+**A restore deletes nothing.** Buckets made since the checkpoint move to
+Trash, and the restore is one undo entry, so Ctrl+Z puts the board back.
+The snapshot checkbox is the second way back, and the only one after a
+refresh, because undo does not survive one. Restore is therefore a
+tier-2 action (§9.5): a dialog because of scale, an ordinary button, no
+danger styling.
+
+**A restore names what it did, in two notices.**
+
+![restore notices, To every other peer](ui-mocks/persistence/notice-restore/to-other-peers.svg)
+
+Picture: [restore notices](ui-mocks/persistence/notice-restore/)
+
+![restore notices, To the person who restored](ui-mocks/persistence/notice-restore/to-the-person-who-restored.svg)
+
+*[ Undo ]* applies the restore's undo entry, as Ctrl+Z does. *[ Show
+them ]* opens the Trash panel filtered to the buckets of that person
+that the restore moved there. Both notices are view-only: they are never
+saved and never undone, like every toast (§9.10). The peer's notice
+counts only that peer's own buckets, because those are the ones the
+person did not see go.
+
+**A restore is written as edits, not as a copy.** Every field and edge
+that differs from the checkpoint gets the checkpoint's value back as a new
+stamped edit. Buckets made since the checkpoint move to Trash as ordinary
+moves, with `trashedFrom` set, so restoring one from Trash puts it back
+where it was. A bucket that was in Trash in the checkpoint goes back to
+Trash. Written this way, a restore in a live session reaches every peer
+and they all reach the same board; a copy written over the stored board
+would carry old stamps, and the next merge with any peer would undo the
+restore. Buckets emptied from Trash since the checkpoint stay gone,
+because `deleted` only grows (§8.1). In a live session the dialog adds
+one line: *"This changes the board for everyone in the session. Buckets
+others made since then will move to Trash."* The rejected alternative
+removed the newer buckets with a hard delete. Then the snapshot taken
+first could not bring them back, because their ids were deleted for good,
+and restore became a third irreversible action.
 
 Exporting a file is a multi-step act producing an artifact to name, file
 and find again; a checkpoint is one click and lives where you work.
@@ -2524,18 +2485,14 @@ express "the state I was happy with on Tuesday".
 that survives a refresh — undo does not."* At the cap of ten,
 snapshotting names the one it will remove rather than silently evicting
 it. With storage full the button disables and points at freeing space.
-Restoring a board whose palette entries or tags no longer exist raises
+Restoring a board whose tags no longer exist raises
 the standard dangling-reference banner.
 
 #### When a write fails
 
-```
- ┌──────────────────────────────────────────────────────────┐
- │ ⚠ Autosave failed — browser storage is full.             │
- │   Your work exists only in this tab.                     │
- │              [ Download a backup ]  [ Free up space ]    │
- └──────────────────────────────────────────────────────────┘
-```
+Picture: [autosave failed bar](ui-mocks/persistence/bar-autosave-failed/)
+
+![autosave failed bar, Failed](ui-mocks/persistence/bar-autosave-failed/failed.svg)
 
 Persistent, not a toast, and **not dismissible** — dismissing a warning
 about unsaved work is a way to lose work quietly. In-memory state is
@@ -2563,15 +2520,9 @@ the moment a write succeeds.
  resolved    the bar is removed, and there is no success toast
 ```
 
-```
- ┌──────────────────────────────────────────────────────────┐
- │ Free up space                        3.9 MB of ~5 MB     │
- │  ▸ Checkpoints            6 · 1.8 MB    [ Review ]       │
- │  ▸ Other boards           3 · 1.1 MB    [ Review ]       │
- │  ▸ This board                 890 KB                     │
- │  ⓘ Emptying Trash frees 210 KB          [ Empty Trash ]  │
- └──────────────────────────────────────────────────────────┘
-```
+Picture: [free up space dialog](ui-mocks/persistence/dialog-free-up-space/)
+
+![free up space dialog, All rows](ui-mocks/persistence/dialog-free-up-space/all-rows.svg)
 
 The dialog lists whatever is reclaimable at the time. Where checkpoints
 or other boards do not yet exist it offers Trash and a download; it
@@ -2591,13 +2542,9 @@ gains rows as things to reclaim appear, and it is never a dead button.
 
 #### A board saved by a different version
 
-```
- ┌──────────────────────────────────────────────────────────┐
- │ This board was saved by a different version of the app   │
- │ (v3, this is v4).                                        │
- │  [ Download it ]   [ Open it anyway ]   [ Start fresh ]  │
- └──────────────────────────────────────────────────────────┘
-```
+Picture: [different version dialog](ui-mocks/persistence/dialog-version-mismatch/)
+
+![different version dialog, Dialog](ui-mocks/persistence/dialog-version-mismatch/dialog.svg)
 
 The comparison reads the **raw stored JSON's version before the loader
 touches it** — the loader normalises the version on the way in, so by
@@ -2605,8 +2552,9 @@ the time it returns the incoming value is gone. The version exists as
 one exported constant rather than being written in three places.
 
 *Download it* yields the stored bytes untouched. *Open it anyway* is the
-default, because the change is additive and the legacy input aliases
-already exist. *Start fresh* seeds a new board and **does not delete the
+default, because the legacy input aliases already exist and the v4 rule
+in §8.9 moves what v5 took out of the board, rather than dropping it.
+*Start fresh* seeds a new board and **does not delete the
 stored value**, which stays until the next write — the difference
 between a guard and a trap.
 
@@ -2620,14 +2568,18 @@ board keys rather than offering to discard anything.
  JSON.parse throws            → corrupt
  parses, not an object        → corrupt
  an object with no version    → treat as v1, run the legacy aliases
+ version 4                    → move ui and drop replicaId (§8.9),
+                                then validate as v5
  valid shape, fails validate  → structurally broken
-
- ┌──────────────────────────────────────────────────────────┐
- │ This board's saved data could not be read.               │
- │ The raw text has been kept. Nothing has been overwritten.│
- │  [ Copy the raw text ]  [ Start fresh ]  [ Try again ]   │
- └──────────────────────────────────────────────────────────┘
 ```
+
+Saved data that cannot be read shows as a dialog, not a bar. Its buttons
+are *Copy the raw text*, *Start fresh* and *Try again* (confirmed on the
+review call 2026-12-15, turn 251).
+
+Picture: [unreadable board dialog](ui-mocks/persistence/dialog-unreadable-board/)
+
+![unreadable board dialog, Dialog](ui-mocks/persistence/dialog-unreadable-board/dialog.svg)
 
 **Autosave is disarmed until the user chooses.** Without that rule the
 application boots a demo, autosave fires half a second later, and a
@@ -2636,39 +2588,9 @@ cause a write.
 
 ### 9.7 · Saving and sharing
 
-```
-┌── Save & share ──────────────────────────────────────────┐
-│  Download file                            [ Download ]   │
-│  Readable JSON, any size.                                │
-│                                                          │
-│  Commit to repo                           [ Open ▸  ]    │
-│  Opens GitHub with the file filled in; you press Commit. │
-│  ▓▓▓▓▓░░░░░░░░░░░  2.5 KB of 6 KB                        │
-│                                                          │
-│  Commit compressed                        [ Open ▸  ]    │
-│  Same, but squeezed so bigger boards fit. The file in    │
-│  the repo becomes an unreadable blob — no diffs, and     │
-│  only this app can open it.                              │
-│  ▓░░░░░░░░░░░░░░░  1.2 KB of 6 KB                        │
-│                                                          │
-│  Share link                               [ Copy    ]    │
-│  A URL carrying the whole board. No account needed.      │
-│  ▓▓░░░░░░░░░░░░░░  2.5 KB                                │
-│  ┌────────────────────────────────────────────────────┐  │
-│  │ What travels                                       │  │
-│  │  ☑ Collapse state      ☑ Density                   │  │
-│  │  ☑ Filter              ☐ Focus on selected bucket  │  │
-│  │  ☐ Camera — the area you're looking at, refitted   │  │
-│  │      to their screen                               │  │
-│  │  ☐ 📦 Archive (41 buckets, 12 KB)                  │  │
-│  │  ☐ 🗑 Trash (2 buckets, 4 KB)                      │  │
-│  │  ⓘ Remembered for this board                       │  │
-│  └────────────────────────────────────────────────────┘  │
-│                                                          │
-│  Open a file                              [ Choose… ]    │
-│  …or drop a .json anywhere on the page.                  │
-└──────────────────────────────────────────────────────────┘
-```
+Picture: [save and share panel](ui-mocks/saving-and-sharing/panel-save-and-share/)
+
+![save and share panel, Default](ui-mocks/saving-and-sharing/panel-save-and-share/default.svg)
 
 All the save paths ship together, presented with their trade-offs at the
 point of choice. Where several options are legitimate, the product shows
@@ -2701,8 +2623,8 @@ be made conditional.
 > far end where the failure is someone else's error page.
 
 **What travels is a set of toggles, not a decision made for you**, and
-the choices are remembered per board in local storage rather than in the
-document. They describe the act of sharing, not the board; if they
+the choices are remembered per board in this browser's view document
+(`share`, §8.1) rather than in the board. They describe the act of sharing, not the board; if they
 travelled, a recipient would inherit your sharing preferences.
 
 **Camera means a stored world-space rectangle refitted to the
@@ -2723,16 +2645,20 @@ to panels that are not the ones it was recorded on, and the rule is one
 sentence: **each travelling item is applied to the recipient's panel of
 the kind that owns it, and to that panel only.**
 
+Picture: [shared view bar](ui-mocks/saving-and-sharing/bar-share-view-arrival/)
+
+![shared view bar, Default](ui-mocks/saving-and-sharing/bar-share-view-arrival/default.svg)
+
 ```
  item          owned by      applied to
  ────────────────────────────────────────────────────────────
- collapse      the document  every panel — it is document state
- filter        the board     the one query object, so every view
+ collapse      the viewer    every one of the recipient's panels
+ filter        the viewer    the one query object, so every view
  density       a panel       the recipient's focused canvas
  focus         a panel       the recipient's focused canvas
  camera        a panel       the recipient's focused canvas
- palette       the workspace merged into the library, never
-                             replacing it
+ palette       the board      the board's shown palette: board state, not a
+                             view item
 ```
 
 The focused canvas is the target rather than all of them, because a
@@ -2749,11 +2675,23 @@ exactly as it was. This is the distinction that matters: switching off
 *camera* means "I am not telling you where to look", not "look at the
 origin". A recipient reading a shared link keeps their own zoom.
 
-Collapse is the one item applied everywhere, and it is the one item that
-is genuinely document state rather than view state — which is why it can
-be. The arrival bar counts it, because twelve collapsed containers on a
-board you have never seen is indistinguishable from a board with twelve
-fewer buckets.
+Collapse is the one item applied to every panel. It is still view state:
+a fold belongs to the person who made it, is saved in their view document
+(§8.1) and is never merged into the board, never sent live and never
+undone. A link
+carries the sender's folds as a suggestion, applied to all of the
+recipient's panels, because a fold says "this part is not the point"
+about the board rather than about one canvas. `[ Show everything ]`
+takes it back. The arrival bar counts it, because twelve collapsed
+containers on a board you have never seen is indistinguishable from a
+board with twelve fewer buckets.
+
+**Why a fold is never shared live.** In a live session (§10, *Live
+co-editing*), a fold that travelled would hide a card from someone while
+they type in it. Each person folds their own view. Presence shows where
+the others are, not what they folded. Text state is different: it is
+content, so it does travel live, and the clamp rule in §9.1 (*Text state*)
+keeps it from hiding a field someone has open.
 
 `[ Show everything ]` clears every arrived item at once — filter,
 collapse, density — and restores the recipient's own values rather than
@@ -2764,23 +2702,19 @@ that moment asks them to understand a system they have not yet seen.
 **States.** Meters update live. Rows that cannot apply to a destination
 are shown greyed with a one-line reason rather than removed, because a
 panel whose rows move between destinations is two panels wearing one
-name: camera and focus grey out for files and commits — *"not saved in
-files — it changes on every save and makes noisy diffs."* Copying reads
+name: every view row (collapse, filter, density, focus, camera) greys
+out for files and commits — *"not saved in files — a file carries the
+board; how you look at it stays in your browser."* A file is the board
+document alone (§8.1), so a view slice has nowhere to go in one. The
+Archive and Trash rows stay live for every destination, because they
+choose what of the board is sent. Copying reads
 *"Copied ✓"* in place for two seconds. In an insecure context the copy
 falls back to selecting the text and telling you to press Ctrl+C.
 
 **Opening a file** has three routes into one loader: a picker, a drop
 anywhere on the page, and pasting JSON into the modal.
 
-```
- DRAGGING A FILE OVER THE PAGE
- ╭──────────────────────────────────────────────╮
- │            📄  rules-export.json             │
- │        Add its buckets to this board         │
- │     ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄       │
- │      hold  ⇧ Shift  to open as a new board   │
- ╰──────────────────────────────────────────────╯
-```
+![file drop overlay, Shift held](ui-mocks/saving-and-sharing/overlay-file-drop/shift-held.svg)
 
 Shift swaps the overlay live, and a setting flips which is the default;
 the overlay always names both, so the setting never leaves you guessing.
@@ -2788,16 +2722,13 @@ the overlay always names both, so the setting never leaves you guessing.
 destructive act should not be one slip of a modifier away — and stays an
 explicit action with its own confirmation.
 
-```
- NOT JSON — the overlay refuses in place
- ╭──────────────────────────────────────────────╮
- │            📄  notes.pdf                     │
- │      Only .json files can be opened          │
- ╰──────────────────────────────────────────────╯
-   overlay turns neutral, the drop is refused, and there
-   is NO error modal — a rejected drag is a miss, not a
-   mistake, and a modal is punishment for a miss
-```
+![file drop overlay, Not JSON](ui-mocks/saving-and-sharing/overlay-file-drop/not-json.svg)
+
+The overlay turns neutral, the drop is refused, and there is no error modal. A rejected drag is a miss, not a mistake, and a modal is punishment for a miss.
+
+Picture: [file drop overlay](ui-mocks/saving-and-sharing/overlay-file-drop/)
+
+![file drop overlay, Add to this board](ui-mocks/saving-and-sharing/overlay-file-drop/add-to-this-board.svg)
 
 A file that is not JSON turns the overlay neutral and refuses the drop,
 naming the file so it is clear which one was refused.
@@ -2806,22 +2737,11 @@ is refused and the modal keeps focus.
 
 ### 9.8 · Boards
 
-```
- ┌────────────────────────────────────────────────────────────┐
- │ 📋 Q3 Rules ▾ │ + Bucket │ + Child │ ↶ ↷ │ … │ 84 buckets │
- └────────────────────────────────────────────────────────────┘
+![board switcher, Open](ui-mocks/boards/picker-board/open.svg)
 
- ┌──────────────────────────────────────┐
- │ 🔍 [                              ]  │
- ├──────────────────────────────────────┤
- │ ● Q3 Rules              84   2m ago  │
- │   Onboarding notes      31   Tuesday │
- │   Scratch               3    12 Aug  │
- ├──────────────────────────────────────┤
- │ + New board                          │
- │ ⇱ Open a file…                       │
- └──────────────────────────────────────┘
-```
+Picture: [board switcher](ui-mocks/boards/picker-board/)
+
+![board switcher, Toolbar](ui-mocks/boards/picker-board/bar.svg)
 
 Sorted by last touched. The search filters **boards**, not buckets — a
 different scope, so a different box.
@@ -2834,15 +2754,9 @@ Trash lives inside a board. Every other destructive action became
 reversible; this one cannot be, since the container of the undo stack is
 the thing being removed.
 
-```
- ┌────────────────────────────────────────────┐
- │ Delete "Scratch"?                          │
- │ 3 buckets, and 2 more in its Trash.        │
- │ This cannot be undone — undo is per-board   │
- │ and dies with the board.                    │
- │       [ Download it first ]  [ Delete ]    │
- └────────────────────────────────────────────┘
-```
+Picture: [delete board dialog](ui-mocks/boards/dialog-delete-board/)
+
+![delete board dialog, Dialog](ui-mocks/boards/dialog-delete-board/dialog.svg)
 
 The dialog states the reason rather than only the consequence, and
 counts what is in the board's own Trash separately, because a user who
@@ -2858,20 +2772,23 @@ accumulating toward exactly the quota exhaustion the failure path exists
 to catch. Loading a document whose root id differs is a **board switch**
 rather than an edit, and says so.
 
-```
- ┌──────────────────────────────────────────────────────┐
- │ You already have this board.                         │
- │ "Q3 Rules" — 84 buckets, last opened 2 hours ago.    │
- │ The file has 91 buckets, saved Tuesday.              │
- │   ◉ Merge into the board you have                    │
- │   ○ Open as a separate board (a new identity)        │
- │   ○ Replace the board you have                       │
- └──────────────────────────────────────────────────────┘
-```
+Picture: [same board dialog](ui-mocks/boards/dialog-same-board/)
+
+![same board dialog, File](ui-mocks/boards/dialog-same-board/file-opened.svg)
 
 Opening as a separate board mints a new root uuid, so the two are
 genuinely different documents from then on. The option says so, because
 a user choosing it is forking.
+
+**Replace is written as edits, as a checkpoint restore is** (§9.6): every
+field and edge takes the incoming value as a new stamped edit, and buckets
+the incoming board lacks move to Trash. A bucket already in Trash stays
+there. Replace deletes nothing, and it is one undo entry. The dialog
+names the count that moves to Trash: *"6 buckets will move to Trash."*
+The result on screen is the same as overwriting the stored board. The
+difference shows in a
+live session, where the replace reaches every peer, and on the next merge
+with any older copy, which cannot bring the replaced values back.
 
 #### Booting with a share link
 
@@ -2879,6 +2796,10 @@ A share link carries a whole board in the URL, so it arrives **before
 any board has been opened** — earlier than every other import path, and
 the only one that can decide what you are looking at rather than adding
 to it. It is resolved in a fixed order, and the order is the design.
+
+Picture: [link could not be read bar](ui-mocks/boards/bar-link-unreadable/)
+
+![link could not be read bar, Bar](ui-mocks/boards/bar-link-unreadable/bar.svg)
 
 ```
  1  DECODE. Unreadable, truncated or a version we cannot read →
@@ -2889,8 +2810,9 @@ to it. It is resolved in a fixed order, and the order is the design.
  3  IS THAT BOARD ALREADY IN THE INDEX?
       no  → open it as a NEW BOARD, without asking
       yes → ASK, with the same three options the file path uses
- 4  APPLY the link's travelling view state to the panels, by the
-    rule above.
+ 4  APPLY the link's view slice to the recipient's own view
+    document and panels, by the rule above. It never reaches
+    the board.
  5  DO NOT WRITE the fragment's board over the stored one until
     step 3 has been answered.
 ```
@@ -2905,17 +2827,7 @@ outcomes are genuinely different and none of them is safe to guess.
 Merge is the default for the same reason it is on the file path: a
 document coming home is the common case.
 
-```
- ┌──────────────────────────────────────────────────────┐
- │ This link is a copy of "Q3 Rules".                   │
- │ Yours: 84 buckets, edited 2 hours ago.               │
- │ The link: 91 buckets.                                │
- │   ◉ Merge into the board you have                    │
- │   ○ Open as a separate board (a new identity)        │
- │   ○ Replace the board you have                       │
- │  ⓘ Nothing is written until you choose.              │
- └──────────────────────────────────────────────────────┘
-```
+![same board dialog, Link](ui-mocks/boards/dialog-same-board/link-opened.svg)
 
 That last line is load-bearing: it is the difference between a dialog
 the user reads and one they dismiss. Replace is offered here but not on
@@ -2937,9 +2849,10 @@ demo alongside a board someone sent you answers a question nobody asked.
 never appears or disappears. There is no "no boards" state: a board is
 created and written at first run. A board that failed its last write
 shows a warning beside its name. A board held open by another window
-is marked as held, and switching to it focuses that window rather
-than opening
-it twice.
+of this browser is marked as held, and switching to it focuses that
+window rather than opening it twice. A board in a live session shows the
+people in it beside its name; other browsers never mark it as held,
+because each peer edits its own copy.
 
 #### First run, end to end
 
@@ -2952,7 +2865,7 @@ it twice.
     BT.outline() and BT.getState().
 
  ② WHAT YOU SEE
-    the legend renders empty rather than vanishing; the rails are
+    the legend lists the ready meanings Inbox, Rejected and Accepted at 0; the rails are
     present at zero; the layout is one split of outline and canvas;
     density is Comfortable, the identity value, with no dot.
 
@@ -2987,19 +2900,11 @@ answer produces "I did something and it wasn't saved."
 A bucket's body can reference another bucket by its short id, written
 `[[a68abe]]` or `[[a68abe|the example]]`.
 
-```
- you type "[["      ┌──────────────────────────────┐
-                    │ 🚫 Rejected           a68abe │
-                    │ ✅ Accepted           55ee19 │
-                    │ ⚠️ Needs example      3f9c11 │
-                    └──────────────────────────────┘
- you type "[[rev"   filters by title or by id, using the same
-                    matcher as the filter, so one behaviour is
-                    learned once
- Enter              inserts [[a68abe]]
- Tab                inserts [[a68abe|Rejected]] with the label
-                    selected, ready to retype
-```
+Picture: [reference picker](ui-mocks/references/picker-reference/)
+
+![reference picker, After two brackets](ui-mocks/references/picker-reference/after-two-brackets.svg)
+
+![reference picker, Filtered](ui-mocks/references/picker-reference/filtered.svg)
 
 **References are stored as text**, and links are parsed at render time.
 The body is the source of truth. Because ids are stable and titles are
@@ -3010,18 +2915,9 @@ reference never held the title. The resolver accepts a unique prefix, so
 While editing, the body shows the raw text; while reading, it shows
 chips. The source is always reachable without a mode.
 
-```
- live       [🚫 Rejected]     glyph plus the LIVE title
- no colour  [Rejected]        no glyph, no reserved slot — inline
-                              text, not a column
- trashed    [🗑 Rejected]     muted; clicking offers RESTORE
- archived   [📦 Q2 rules]     muted; clicking jumps to it
- unknown    [? 019f…]         pale and dotted; create, remap, drop
- self       [↻ this bucket]   legal, rendered plainly
- ambiguous  matches two → renders as unknown with "matches 2
-            buckets", and the repair offers both. It never picks
-            one.
-```
+Picture: [reference chips](ui-mocks/references/chip-reference/)
+
+![reference chips, All kinds](ui-mocks/references/chip-reference/all-kinds.svg)
 
 A reference into Trash or Archive still resolves, because those are
 locations rather than absences. Deleting a bucket therefore does not
@@ -3029,29 +2925,6 @@ break every bucket that mentions it.
 
 Outline rows show titles only, never chips: a row is one line and
 embedded chips would break the indent column.
-
-```
-┌── REFERENCES ────────────────────────────────────────────┐
-│ focus  [ 🚫 Rejected  a68abe        ]   ⌖ centre on card │
-│ show   (•) outgoing  ( ) incoming  ( ) both              │
-│ depth  [ 3 ▾ ]        filter [ inherit from Outline ▾ ]  │
-├──────────────────────────────────────────────────────────┤
-│ 🚫 Rejected                                              │
-│ ├─→ ⚠️  Needs example              3f9c11                │
-│ │   ├─→ 🧪 Testing                 77aa02                │
-│ │   │   └─→ ✅ Rule: fail first    0b41de                │
-│ │   └─→ 🚫 Rejected                a68abe   ↩ cycle      │
-│ ├─→ 📥 Inbox                       19ff03                │
-│ │   └─ … 4 more (depth limit)              [ expand ]    │
-│ └─→ 🗑 Old rationale               8c2b77   in Trash     │
-│                                                          │
-│ ── incoming, 2 ─────────────────────────────────────     │
-│ ←─ ✅ Accepted                     55ee19                │
-│ ←─ 🧪 Testing                      77aa02                │
-├──────────────────────────────────────────────────────────┤
-│ 9 nodes · 11 edges · 1 cycle    [ Select all 9 ]         │
-└──────────────────────────────────────────────────────────┘
-```
 
 **A tree from a focus, not a graph.** A tree has a reading order and a
 root; a force-directed graph has neither, which is why it looks
@@ -3065,34 +2938,17 @@ which a graph view can never do.
 
 **States.**
 
-```
- NO FOCUS CHOSEN
- ┌──────────────────────────────────────────────┐
- │ focus  [ none                             ]  │
- ├──────────────────────────────────────────────┤
- │   Select a bucket to see what it links to    │
- │   and what links to it.                      │
- │   Write [[a68abe]] in a body to make a link. │ ← teaches the
- └──────────────────────────────────────────────┘   syntax at the
-                                                    moment it is
- FOCUSED, NOTHING TO SHOW                           relevant
- ┌──────────────────────────────────────────────┐
- │ 🚫 Rejected                                  │
- │   No outgoing references.                    │
- │   ── incoming, none ──────────────────────   │ ← the section
- └──────────────────────────────────────────────┘   stays, empty
+![references panel, No focus](ui-mocks/references/panel-references/no-focus.svg)
 
- FOCUSED ON A BUCKET SINCE TRASHED — it follows
- ┌──────────────────────────────────────────────┐
- │ focus  [ 🗑 Old rationale   8c2b77         ]  │
- │ ⚠ This bucket is in Trash.                   │
- │   [ Restore it ]   [ Focus something else ]  │
- ├──────────────────────────────────────────────┤
- │ 🗑 Old rationale                             │
- │ ├─→ ⚠️  Needs example        (still live)    │
- │ └─→ 📥 Inbox                 (still live)    │
- └──────────────────────────────────────────────┘
-```
+![references panel, Nothing to show](ui-mocks/references/panel-references/nothing-to-show.svg)
+
+![references panel, Focus in Trash](ui-mocks/references/panel-references/focus-in-trash.svg)
+
+The empty-state line teaches the link syntax at the moment it is relevant.
+
+Picture: [references panel](ui-mocks/references/panel-references/)
+
+![references panel, Tree](ui-mocks/references/panel-references/tree.svg)
 
 The empty incoming section stays rather than collapsing, because a
 missing section and a section with nothing in it are different claims.
@@ -3102,8 +2958,15 @@ which is the whole point of Trash being a root rather than an absence.
 
 ### 9.10 · System feedback
 
-Seven surfaces, and a rule for which to use. Without one, every author
+Seven surfaces, and a rule for which to use. Saved data that cannot be
+read is none of the seven: it shows as a dialog with the buttons *Copy
+the raw text*, *Start fresh* and *Try again*, not as a bar (confirmed on
+the review call 2026-12-15, turn 251). Without one, every author
 picks whichever is nearest to hand and the product drifts.
+
+Picture: [system feedback surfaces](ui-mocks/feedback/notice-system-feedback/)
+
+![system feedback surfaces, Toast](ui-mocks/feedback/notice-system-feedback/toast.svg)
 
 ```
  ┌──────────────┬─────────────┬──────────────┬───────────────┐
@@ -3150,34 +3013,9 @@ instead. Feedback belongs on the control you touched.
 first"*, *"Too big for a URL — use Download"*, *"one bucket at a time"*.
 A disabled control with no reason is a bug report waiting to be filed.
 
-```
- TOASTS
-   Deleted <short> +N                       [ Undo ]
-   Unwrapped <short> — N buckets moved up   [ Undo ]
-   Restored <short> — N were unwrapped out  [ Bring them back ]
-   Archived <short>                         [ Undo ]
-   Set N cards to <state>                   [ Undo ]
-   Colour → <entry label>                   [ Undo ]
-   Sorted <short> by <key>                  [ Undo ]
-   Inserted N buckets — M ids regenerated (collision)
-   State replaced — N buckets
-   Closed "<panel>"                         [ Undo ]
-   Copied <full uuid>   ·   Cut / Copied <short>
-   The bucket you cut was permanently deleted.
-   Select a bucket first  ·  Nothing to undo / redo
-   This window now owns the board
- PERSISTENT BARS
-   ⚠ Autosave failed — browser storage is full…
-   ⚠ This board's saved data could not be read…
-   ● disconnected — the main window closed
- DISMISSIBLE BANNERS
-   Shared view: filtered to 6 of 84 · 12 collapsed · view set
-     to Compact                          [ Show everything ]
-   2 buckets reference a colour 'reject' that this palette
-     doesn't have      [ Create it ] [ Remap ] [ Clear ]
-   This board uses 4 tags you don't have
-                       [ Add to my tags ] [ Keep board-only ]
-```
+![system feedback, Toast texts](ui-mocks/feedback/notice-system-feedback/toast-texts.svg)
+
+![system feedback, Bars and banners](ui-mocks/feedback/notice-system-feedback/bars-and-banners-texts.svg)
 
 The status bar reports bucket count, maximum depth and the selected
 short id.
@@ -3186,6 +3024,10 @@ short id.
 
 Three contexts, resolved in order: **text field**, then the **focused
 panel**, then **global**.
+
+Picture: [keyboard overlay](ui-mocks/keyboard/overlay-keyboard/)
+
+![keyboard overlay, Scoped to the Outline](ui-mocks/keyboard/overlay-keyboard/scoped-to-outline.svg)
 
 A text field always wins and owns everything except three keys —
 `Escape` to commit and leave, `Tab` to move from title to body, and
@@ -3227,7 +3069,7 @@ a small fixed set that work from anywhere.
    Delete            move to Trash       Shift+Delete unwrap
    Ctrl+Shift+A      archive
    Space             collapse or expand the selection's children
-   1–9 / 0           apply palette entry N / clear the colour
+   1–9 / 0           apply meaning N / clear the colour
    F                 centre the view on the selection
    Escape            clear the selection
 ```
@@ -3287,33 +3129,9 @@ text out of a card still works.
 Focusing the board with nothing selected selects the first top-level
 bucket, which is how a keyboard-only user gets a first selection at all.
 
-```
-┌── Keyboard ───────────────────────────────────── ✕ ──┐
-│ [ 🔍 filter…                    ]     [ Assign keys… ]│
-├───────────────────────────────────────────────────────┤
-│ THIS PANEL — Outline                                  │
-│   ↑ ↓        previous / next row                      │
-│   ← →        collapse · expand                        │
-│   Enter      edit the title                           │
-│                                                       │
-│ ANYWHERE                                              │
-│   Tab ⇧Tab   next / previous panel                    │
-│   /          focus the filter                         │
-│   A          select all filter matches                │
-│   Ctrl+Z     undo        Ctrl+Shift+Z  redo           │
-│   ?          this overlay                             │
-│                                                       │
-│ IN A TEXT FIELD — only three are ours                 │
-│   Escape     commit and leave                         │
-│   Tab        title → body                             │
-│   Ctrl+Enter done here, give me the next one          │
-│                                                       │
-│ AVAILABLE, NOT ASSIGNED                               │
-│   split · zoom pane · hide panel · layout undo ·       │
-│   named layouts 1–9                                    │
-│   ⓘ All of these work by mouse. [ Assign keys… ]      │
-└───────────────────────────────────────────────────────┘
-```
+Picture: [keyboard rebind panel](ui-mocks/keyboard/panel-keyboard-rebind/)
+
+![keyboard rebind panel, List](ui-mocks/keyboard/panel-keyboard-rebind/list.svg)
 
 The overlay is generated from the same binding map that registers the
 handlers, so it cannot go stale, and it opens **scoped to the focused
@@ -3322,30 +3140,11 @@ panel** — "what do my keys do right now" is one keypress away. The
 honest: without it a user sees a short list and concludes there is no
 keyboard support.
 
-```
-┌── KEYBOARD ─────────────────────────────────────── ✕ ──┐
-│ [ 🔍 filter actions…            ]   [ Reset all ]      │
-├────────────────────────────────────────────────────────┤
-│ ▾ BOARD                                                │
-│   select all filter matches        A             ⟲ ✎  │
-│   duplicate                        Ctrl+D        ⟲ ✎  │
-│   move to Trash                    Delete        ⟲ ✎  │
-│   unwrap                           Shift+Delete  ⟲ ✎  │
-│   archive                          Ctrl+Shift+A  ⟲ ✎  │
-│ ▾ PANELS & LAYOUT                                      │
-│   next / previous panel            Tab / ⇧Tab    ⟲ ✎  │
-│   split vertical                   — unassigned  ⟲ ✎  │
-│   zoom pane                        — unassigned  ⟲ ✎  │
-├────────────────────────────────────────────────────────┤
-│ ✎ = record · ⟲ = restore default (dim when default)    │
-└────────────────────────────────────────────────────────┘
+![keyboard rebind panel, Recording](ui-mocks/keyboard/panel-keyboard-rebind/recording.svg)
 
- RECORDING          press ✎ then a chord; Esc cancels
- CONFLICT           "Ctrl+D is already 'duplicate' in BOARD.
-                     [ Use it here and unbind duplicate ] [ Cancel ]"
- RESERVED           "Ctrl+T opens a browser tab and never reaches
-                     the page. Pick another combination."
-```
+![keyboard rebind panel, Conflict](ui-mocks/keyboard/panel-keyboard-rebind/conflict.svg)
+
+![keyboard rebind panel, Reserved chord](ui-mocks/keyboard/panel-keyboard-rebind/reserved-chord.svg)
 
 Conflicts are shown and resolved explicitly, never silently.
 Browser-reserved chords are refused **with the reason**. A rebound
@@ -3357,7 +3156,7 @@ Bindings are user data, travelling with an export if you tick them, and
 
 ## 10 · Merging
 
-Two channels need different mechanisms, and they are not alternatives.
+Three channels need different mechanisms, and they are not alternatives.
 
 ```
  SAME ORIGIN, LIVE      two tabs · a popped-out panel · a second
@@ -3369,7 +3168,16 @@ Two channels need different mechanisms, and they are not alternatives.
                         colleague's copy six hours later
    coordination does NOT EXIST — no lock, no channel, no common
    ancestor
+
+ DIFFERENT BROWSERS,    a live session: several people on one
+ LIVE                   board at the same moment
+   a CHANNEL exists, a shared lock does NOT — each browser holds
+   its own copy, and operations arrive late, twice or out of order
 ```
+
+The third channel adds no new merge. It runs the second channel's merge
+continuously, on small pieces instead of whole documents (*Live
+co-editing*, below).
 
 The literature does not divide into CRDT and not-CRDT. It divides by
 **what the merge function is allowed to read**, and that decides
@@ -3383,7 +3191,11 @@ page has none of the three.
 
 Approaches that read **per-node metadata carried inside the document**
 need no log, no server, no causal delivery and no base snapshot. That is
-the family available here, and it is why every node carries `meta`.
+the family available here, and it is why every node carries `meta`. The
+same property is what lets a live session run without a server that holds
+the board: each operation carries its own metadata, so a peer can merge it
+on arrival, in any order, with nothing else to consult. The relay a live
+session uses only introduces browsers; the merge never reads it.
 
 **The document format comes first, and the live-window mechanism is
 designed against it.** The format is what persists, what travels and
@@ -3398,12 +3210,14 @@ permits several would arrive and make that layer redundant.
 | structural convergence | guaranteed. No lost subtrees, no cycles, no unreachable nodes |
 | two people edit different fields | both survive |
 | two people edit the same title | one edit is discarded. The result is a real title a human typed, and the merge says what it replaced |
-| move against move | resolved **deterministically**, not **correctly**. One person's move is discarded, because no tree has B inside A and A inside B at once |
+| two people type in the same title or body at once, in a live session | both survive, character by character (*Live co-editing*) |
+| move against move | resolved **deterministically**, not **correctly**. Moves apply in stamp order, and a move that would put a bucket inside itself is skipped on every copy, because no tree has B inside A and A inside B at once (MOVE ORDER) |
 
 That last row is the honest limit and the product states it rather than
-letting "we merge" imply more than it delivers. Cycle resolution is
-**render-time and deterministic** — a node that would be unreachable is
-reattached rather than orphaned. The alternative was measured: the
+letting "we merge" imply more than it delivers. The skip is
+**deterministic and the same on every copy**, and the person whose move
+was skipped is told (MOVE ORDER). A bucket is never left unreachable. The
+alternative was measured: the
 common flat-map workaround for Yjs, given two
 concurrent cycle-forming moves, reported successful convergence with
 three of four nodes unreachable from the root and nothing thrown. The
@@ -3416,13 +3230,45 @@ the part of the document that is a specification rather than a
 description. It reads only the two documents. No log, no base, no clock
 sync.
 
-**A stamp is `[ts, replicaId]`.** `ts` is milliseconds since the epoch
-as the writing replica saw them; `replicaId` is that replica's id.
+**A stamp is `[tick, replicaId]`.** `tick` is a whole number that only
+counts; `replicaId` is the writing replica's id. A replica makes every new
+stamp with one rule: each edit's stamp is one more than the highest tick
+this browser has seen.
+
+```
+ STAMP()                         -- a new stamp for a local write
+   seen ← the highest tick in any stamp this replica has read or
+          written: loaded, merged, received live, or its own
+   tick ← seen + 1
+   return [tick, this replicaId]
+```
+
+This is a counter-only stamp, the same approach as Automerge and Yjs
+([Automerge, *Conflicts*](https://automerge.org/docs/reference/documents/conflicts/):
+the winner is decided by the operation's id, "not a wall clock time";
+[Yjs internals](https://github.com/yjs/yjs/blob/main/INTERNALS.md): ids are a
+client and a counter). It has the one property this merge needs: **a write
+made after seeing another write always outranks it, and the time on any
+computer never changes who wins.** The merge only needs some total order
+that every replica computes the same way
+([Kleppmann et al., *A highly-available move operation for replicated trees*](https://martin.kleppmann.com/papers/move-op.pdf)).
+`seen` lives in memory and is rebuilt on load from the highest `tick` in
+the workspace and in every document this tab has loaded, so it needs no
+storage of its own. The workspace counts because a tag edit is
+a library edit: a rename made on a board with high ticks must still
+outrank the library's last rename. Every stamp in the product comes from
+STAMP(): fields, definitions, `activePalette`, edges and the characters of
+the text merge.
+
+**Wall time is for display only.** The words "edited 2 min ago" use the
+time on the computer that shows them. No rule in this document reads a
+wall-clock time to choose a winner, to refuse an operation or to refuse
+a person.
 
 ```
  LATER(a, b)                       -- total order over stamps
-   if a.ts   ≠ b.ts   → the greater ts
-   if a.ts   = b.ts   → the greater replicaId, compared as a
+   if a.tick ≠ b.tick → the greater tick
+   if a.tick = b.tick → the greater replicaId, compared as a
                         byte string, not as a number
 ```
 
@@ -3433,44 +3279,72 @@ as bytes rather than numerically matters because a replicaId is a
 string; numeric comparison would order `"10"` before `"9"` on one side
 and not the other if either ever coerced.
 
-Clocks are not trusted to be synchronised, only to be roughly right. A
-replica whose clock is far ahead wins more ties than it should, which
-costs edits and never costs structure. Structure is protected by the
-counter below, which does not read the clock at all.
+Clocks are not read at all. The rejected alternative used the raw wall
+clock. Then a computer whose clock is far ahead wins every conflict it
+touches until real time catches up: Dana's clock is three days fast, she
+sets a colour, Sam changes it a minute later after seeing hers, and
+Dana's value wins on every peer with no notice. With a counter, Sam's
+edit carries a higher tick than anything he had seen, so it wins.
+Between two writes that did not see each other, the higher tick wins, and
+a tie goes to the greater replicaId. That costs at most one edit, and the
+merge notice names it. Structure is protected by the move order below.
 
-**Fields merge independently.** Each of `title`, `body` and each key of
-`render` carries its own stamp, so two people editing different fields
-of one bucket both keep their edit.
+**Fields merge independently.** Each of `title`, `body`, `tags` and each
+key of `render` carries its own stamp, so two people editing different
+fields of one bucket both keep their edit. `tags` is one field: the set
+of tags on a bucket is written and merged whole, so tagging and untagging
+the same bucket at once keeps one person's set.
 
 ```
  MERGE-FIELD(mine, theirs, field)
    if only one side has the field  → that one
    if neither has a stamp          → theirs, and stamp it now
                                      (a document written before
-                                      metadata existed)
+                                      metadata existed; onConflict,
+                                      §9.5, can pick mine)
+   equal stamps, values differ     → theirs (onConflict can pick
+                                     mine)
    otherwise                       → the side whose stamp LATER
 ```
 
-**Edges merge as a unit, and they do not use the stamp rule.** A bucket's
-parent and its position among siblings are one fact — moving a bucket to
-a new parent at a new position is one act, and splitting it would let a
-merge invent a placement neither person made.
+**Definitions merge the same way.** Each palette's name carries one stamp
+and each colour of a palette carries its own, each meaning (by its `id`)
+and each tag definition (by its `id`) carries one stamp, and
+`activePalette` carries one in the board's top-level `meta`. Each is
+merged by MERGE-FIELD as one unit. Removing a meaning or a tag writes
+`removed: true` under a new stamp rather than dropping it, so a copy that
+still has it cannot bring it back on the next merge.
+
+**Deleted ids win over everything.** The merged `deleted` is the union
+of both sides' lists. Any bucket whose id is in it is dropped from the
+result, on whichever side and in whichever root it sits, before edges
+are merged. A bucket whose parent was dropped this way, because someone
+moved or created it under a bucket that was emptied from Trash
+meanwhile, is placed at the primary root's top level (MOVE ORDER, rule
+5), and the merge notice below names it. That keeps the property that no bucket is ever
+unreachable.
+
+**An edge is one field with one stamp.** A bucket's parent and its
+position among siblings are one fact — moving a bucket to a new parent at
+a new position is one act, and splitting it would let a merge invent a
+placement neither person made. The edge carries a stamp from STAMP(), the
+board-wide counter above, like every other write. **There is no counter
+kept for each bucket.** A per-bucket count could not compare a move of A
+with a move of B, and a cycle needs exactly that comparison.
 
 ```
- edge = { parent, counter, ts, replicaId, index }
-
- LATER-EDGE(a, b)
-   if a.counter ≠ b.counter → the greater counter
-   if a.ts      ≠ b.ts      → the greater ts
-   otherwise                → the greater replicaId, as bytes
+ edge = { parent, index, tick, replicaId }     -- the stamp is
+                                                  [tick, replicaId]
+ RANK(edge) = its stamp, compared by LATER (above)
 ```
 
-`counter` leads because it is causal where the clock is not. A replica
-sets a moved bucket's counter to **one more than the highest counter it
-has ever seen on that bucket**, so a move made after seeing someone
-else's move always outranks it, whatever the two clocks say. `ts` and
-`replicaId` only ever break a tie between two genuinely concurrent
-moves.
+**Rank is not time**: an edge with a higher tick can be older by the wall
+clock. A move made after seeing someone else's move always outranks it,
+whatever the two clocks say. Two moves that did not see each other are
+ordered by tick, then by replicaId, and every copy gets the same order.
+This one order covers moves of different buckets as well as moves of one
+bucket. For two moves of one bucket, the later stamp is the move that
+stays.
 
 **`index` is a fractional index**: a string that sorts between its
 neighbours, so an insertion never renumbers a sibling and therefore
@@ -3497,52 +3371,85 @@ never turns one insertion into an edit of every bucket after it.
 
 Two replicas inserting concurrently at the same place can generate the
 **same** key. That is legal and expected, and it is why the sort is
-`(index, then id)` rather than `index` alone. Ties break on the bucket's
-uuid, which is unique by construction, so sibling order is total on both
-sides without any coordination.
+`(index, then replicaId of the edge's stamp, then id)` rather than
+`index` alone. The replica id is the first tiebreak, so two people who
+drop a bucket at the same spot see the same order on every copy. The last
+tiebreak is the bucket's uuid, which is unique by construction, so
+sibling order is total on both sides without any coordination.
 
-**Cycles are resolved at render time and the stored document is not
-modified.** A merge can produce A inside B and B inside A, because each
-move was legal where it was made.
+**MOVE ORDER: every copy applies moves in stamp order, and a move that
+would put a bucket inside itself or inside one of its own descendants is
+skipped.** A merge can meet A moved into B by one person and B moved into
+A by another, because each move was legal where it was made. Applied both
+ways, A is inside B inside A and both buckets leave the board. The rule
+that prevents it is the one the literature proves for replicated trees
+([Kleppmann et al., *A highly-available move operation for replicated trees*, 2021](https://martin.kleppmann.com/papers/move-op.pdf)):
 
 ```
- 1  Merge every edge by LATER-EDGE. Do not check for cycles yet:
-    a cycle is a property of the SET of edges, not of any one.
- 2  Walk from each root. Any bucket not reached is in a cycle or
-    hangs off one.
- 3  For each cycle, take the edge whose LATER-EDGE rank is
-    HIGHEST — the most recent move — and do not follow it.
- 4  The bucket that edge points FROM reattaches to the nearest
-    ancestor named by the SUPPRESSED edge that is itself
-    reachable; if the walk finds none, it reattaches to the root
-    of the document it was found in.
- 5  Its position among its new siblings is its own index, sorted
-    by the same (index, id) rule as everyone else.
+ 1  Every move has a stamp (one STAMP() per move, one stamp for the
+    parent and the position together). Every copy sorts the moves
+    it knows by LATER, oldest first, and applies them in that
+    order. The same moves in any arrival order give the same board.
+ 2  A move that arrives late, with a stamp older than moves the
+    copy has already applied, is placed by order: the copy undoes the
+    later moves, applies the late one, and applies the later ones
+    again. The person sees the final board, not the steps.
+ 3  A move is SKIPPED, with no effect, when its new parent is the
+    bucket itself or one of the bucket's own descendants, as the
+    board stands at that point in the order. Every copy checks the
+    same point in the same order, so every copy skips the same
+    moves. Of two moves that clash, the one with the earlier stamp
+    stays and the later one is skipped.
+ 4  A skipped move leaves the bucket where the move before it put
+    it. The skipped move writes nothing that another copy keeps.
+ 5  An edge whose parent id is absent from the board is read as
+    a child of the primary root's top level, sorted by (index,
+    replicaId, id) like any sibling. Nothing is written. This covers
+    a parent emptied from Trash, a parent that only another copy has,
+    and the top of a node file. The merge notice names such
+    buckets: "2 buckets lost their parent and are at the top level".
+    The next move of the bucket writes a real edge.
 ```
 
-Step 3 suppresses the newest edge rather than the oldest so that the
-**older, established structure survives** and one person's recent move
-is the one discarded — which matches the honest limit already stated and
-is the outcome a user can reason about. Step 4's fallback to a root is
-what guarantees the property that matters most: **no bucket is ever
-unreachable.** A node hidden inside a cycle is a node the board does not
-render and the user cannot find, which is precisely the failure measured
-in the flat-map experiment.
+A move from a file or a share link is one move per bucket: the bucket's
+edge, with its stamp. A live session also keeps the moves it has seen, so
+rule 2 can undo and apply them again. A copy that has only a file knows
+one edge per bucket, so a skipped edge has no earlier place to fall back
+to; such a bucket is placed at the top level of the primary root, with
+the notice of rule 5. No bucket is ever unreachable. A hand-edited file
+can hold a cycle that no replica made; it is the same case, and the same
+order skips the move that closes it.
 
-Because suppression is render-time, restoring the missing edge later
-requires no repair pass: the next move writes a new edge with a higher
-counter and the cycle simply stops existing.
+**What the person sees.** The person whose move was skipped sees the
+bucket where the shared board has it now, and a notice says why, naming
+the other person and the bucket:
+
+![live session notice, Cycle skipped](ui-mocks/live-session/notice-live-session/cycle-skipped-toast.svg)
+
+It is a toast with the usual lifetime (§9.10), and for a skip found in
+a merge it is one row of the list of what the merge replaced. It has no
+button: *[ Move it back ]* would repeat the same move, and the same move
+is skipped again while B is inside A. Once B has been moved out, the
+person drags A again. The notice says "at the same moment" only when the
+two moves did not see each other; when the other move came first, it
+says *"… because 'B' is already inside 'A'."* The notice never says
+"after", because the order is by stamp, not by time.
+
+Because a skipped move writes nothing that stays, there is no repair
+pass: the next move of the bucket writes a new edge with a later stamp
+and is judged on its own. Every read of the tree (`parent`, `ancestors`,
+`depth`, `path`, `outline`, `count`, the filter and the
+never-into-your-own-subtree check) reads the board after the move order
+has been applied, so a walk never meets a loop.
 
 ### After a merge, the user is told what it cost
 
 A merge that discards an edit and says nothing is indistinguishable from
 one that lost it. Every merge that discarded anything raises a notice.
 
-```
- ┌──────────────────────────────────────────────────────────┐
- │ 2 edits from another copy replaced yours   [ see them ]  │
- └──────────────────────────────────────────────────────────┘
-```
+Picture: [merge notice](ui-mocks/live-session/notice-merge/)
+
+![merge notice, Notice](ui-mocks/live-session/notice-merge/notice.svg)
 
 `[ see them ]` opens a list of exactly what was replaced — one row per
 field or edge, naming the bucket, what your side held, and what replaced
@@ -3550,17 +3457,7 @@ it. Each row offers to put your version back, which is an ordinary edit
 with a new stamp rather than a rollback, so it needs no special
 machinery and merges normally in turn.
 
-```
- ┌── What the merge replaced ───────────────────── ✕ ──┐
- │ Rule: fail first        title                       │
- │   yours   "Fail fast, then fix"                     │
- │   kept    "Fail first, then fix"        [ Restore ] │
- │ ─────────────────────────────────────────────────   │
- │ Review                  moved                       │
- │   yours   under Accepted                            │
- │   kept    under Rejected                [ Restore ] │
- └─────────────────────────────────────────────────────┘
-```
+![merge notice, What the merge replaced](ui-mocks/live-session/notice-merge/what-the-merge-replaced.svg)
 
 The notice counts **only what was replaced**, never what was added or
 what merged cleanly — a count that included clean merges would be large,
@@ -3584,16 +3481,14 @@ removing the feature: a References panel that cannot restore a bucket
 from Trash is a worse panel than one docked.
 
 **Within one origin, one window writes at a time.** A popped-out panel
-is a view, not a replica.
+is a view, not a replica. In a live session that writer is also the
+browser's only peer (*Live co-editing*, below).
 
-```
- ┌─ WINDOW A  ★ writer ─────────┐   ┌─ WINDOW B  follower ────┐
- │  Outline │ Canvas            │   │  References             │
- │  owns the document           │   │  renders from the       │
- └──────────────┬───────────────┘   └───────────┬─────────────┘
-                └──── BroadcastChannel ─────────┘
-                      navigator.locks · localStorage is durable
-```
+Picture: [popped-out window bar](ui-mocks/live-session/bar-popped-out-window/)
+
+![popped-out window bar, Connected](ui-mocks/live-session/bar-popped-out-window/connected.svg)
+
+![popped-out window, Writer and follower](ui-mocks/live-session/bar-popped-out-window/writer-and-follower.svg)
 
 A follower's action is broadcast as an intent, applied by the writer,
 and broadcast back as state. When the writer's window closes the lock
@@ -3622,16 +3517,522 @@ Selecting a bucket in a popped-out panel may or may not move the main
 window's canvas to it, controlled by a per-window *follow selection*
 toggle — sometimes two windows should look at different things.
 
+![popped-out window bar, Writer](ui-mocks/live-session/bar-popped-out-window/writer.svg)
+
+![popped-out window bar, Disconnected](ui-mocks/live-session/bar-popped-out-window/disconnected.svg)
+
+### Live co-editing
+
+Several people edit one board at the same moment, each in their own
+browser. Each one sees the others' edits as they happen, along with
+their cursors and selections. This is the third channel in the table at
+the top of this section. It adds one new piece, a character-level merge
+inside a text field. Everything else is the merge already specified above,
+run continuously.
+
+**No server holds the board, and the session does not need one to run.**
+Each peer keeps its own full copy under its own storage key and lock, and
+saves it exactly as it does alone. Leaving a session, closing the tab or
+losing the network leaves you with a complete board. The alternative, a
+host or a server holding the one true copy, was rejected on the constraint
+in §6. It would also make the host's crash everyone's data loss.
+
+#### The session
+
+A board owner opens a live session from *Save & share* and copies its
+link. Anyone who opens the link joins. Browsers connect to each other over
+WebRTC data channels, every peer to every other peer.
+
+![live session diagram, Mesh](ui-mocks/live-session/diagram-live-session/mesh.svg)
+
+**The relay only introduces browsers.** A joining browser posts a
+connection offer to the relay under a room name. The relay hands it to the
+peers already in that room and passes their answers back. After that, all
+traffic goes directly between browsers, and the relay has no further part.
+The offers are sealed with the session key (see *Security*), so the relay
+carries bytes it cannot read or change.
+
+**Every peer connects to every other peer.** The rejected alternative was
+a star through the owner. In a star, the owner closing the tab ends the
+session for everyone, and the owner's upload carries everyone's traffic. A
+full mesh costs one connection per pair, which grows fast with the number
+of people. This design expects a small group at one board. The real
+ceiling is not measured and is an open question below.
+
+**The session lives as long as any peer is in it.** The owner who started
+it has no special role after the start. When the owner leaves, the others
+go on.
+
+**A session is one board, so switching boards leaves it.** Opening another
+board in the writer tab, or deleting the board in the session, first
+leaves the session, then switches. The next board shows a bar: *"You left
+the live session on 'Q3 Rules'. Open its link again to rejoin."*
+Leaving removes the session key (*What is sent*, below), so a rejoin
+needs the link, as for anyone else. Deleting the board removes only your
+copy; the others keep theirs and go on. The rejected alternative was to
+stay connected in the background. The page would then keep merging edits
+into a board you cannot see, and an undo stack is per board, so nothing
+on screen would show what changed.
+
+**When the relay is down, a session cannot start, and nobody new can join.**
+Peers already connected stay connected, because their channels do not go
+through the relay. A peer that drops cannot reconnect until the relay is
+back; meanwhile it keeps editing its own copy, and it merges on return
+(*Offline and back*, below). Solo work never touches the relay, so it is
+unaffected. The *Start* button says why it is disabled, the same way the
+save panel does for a path that cannot carry a board:
+
+![save and share panel, Relay down](ui-mocks/saving-and-sharing/panel-save-and-share/relay-down.svg)
+
+> Platform constraint: two browsers cannot open a direct connection
+> without first swapping offers through a third party, and WebRTC is the
+> only browser API for a direct connection.
+> Elsewhere: a native application can use any peer-to-peer transport and
+> any way of exchanging addresses. What survives is the shape: **the
+> introducer never holds the board, the session runs without it once
+> started, and solo work never needs it.**
+
+#### What is sent
+
+**The same operations the merge already understands**, and nothing else
+about the board:
+
 ```
- ┌─ Bucket Tree — References ──────────────── ─ □ ✕ ─┐
- │ ● connected to "Q3 Rules"      [ ⇲ dock back ]    │
- └───────────────────────────────────────────────────┘
-   ● green  connected to a writer
-   ● amber  this window IS the writer
-   ● grey   disconnected — the main window closed
-            [ Take ownership ]  [ Dock back ]
-            content stays visible and dimmed rather than blanking
+ FIELD   { bucket, field, value, stamp: [tick, replicaId] }
+         title, body (see the text merge below for typing),
+         each key of render, tags (the whole set)
+ EDGE    { bucket, edge: { parent, tick, replicaId, index } }
+         create · move · reorder · trash · restore · archive
+ DEF     { list, id, value, stamp: [tick, replicaId] }
+         one palette (its name or one colour of it), one meaning, one tag
+         definition, or activePalette; removal is removed: true
+ DELETE  { ids: [ … ] }
+         emptying Trash, and nothing else; adds the ids to deleted
+ TEXT    character inserts and deletes inside title or body,
+         while someone is typing (below)
 ```
+
+A receiving peer applies each one with MERGE-FIELD or MOVE ORDER, or for
+DELETE by adding the ids to `deleted` and dropping those buckets
+(*Deleted ids win over everything*, above), exactly as if it had come inside a
+file. Those rules are already order-free and
+repeat-safe: an operation that arrives twice, or after a newer one, changes
+nothing. The result never depends on the order of arrival. But every
+operation must arrive, so the channel follows these delivery rules:
+
+```
+ DELIVERY
+ 1 SENT ONCE. Data channels are opened reliable and ordered. Each
+   operation is sent once to every peer this browser is linked to,
+   and carries [replicaId, epoch, seq]. There are no
+   per-operation receipts and no re-send timer: while a channel is
+   up, the channel itself re-sends what a bad network loses.
+   epoch is 16 random bytes, new each time this browser joins or
+   rejoins the session, a refresh and a writer handover included.
+   seq counts up by one per operation sent in that epoch, from 1.
+   A sender is the pair (replicaId, epoch).
+ 2 FORWARD ON GAP. A peer forwards an operation to a neighbour only
+   when a compare (rule 3) shows that the neighbour lacks it. So one
+   failed pair link does not cut a peer off, and an operation is not
+   sent again to a neighbour that already has it. Repeats are
+   harmless.
+ 3 COMPARE. Per link, the two browsers swap their "I have" lists
+   (rule 5) and a short fingerprint of the board: every 2 s while
+   anyone in the session is editing, and every 10 s when nobody is.
+   "Anyone is editing" means that this browser has made or received
+   an operation in the last 10 s. A gap between the lists is filled
+   by rule 5. If the lists agree and the fingerprints differ, the two
+   browsers swap their whole board documents and merge them by the
+   merge in this section, as for a file.
+ 4 RECONNECT. When a pair link opens or comes back, and on a join, a
+   refresh and a writer change, the two browsers first swap "I have"
+   lists (rule 5), and only then send live operations on it.
+ 5 SESSION LOG AND "I HAVE". Each browser keeps a session log: every
+   operation it has made or received since it joined, indexed by
+   (replicaId, epoch, seq). It keeps the log until it leaves the
+   session. An "I have" list holds, per sender, the highest seq the
+   browser holds with no gap before it. Given the other side's list,
+   a browser sends exactly the operations after those seqs, from its
+   log, and nothing else. If its log does not go back far enough, as
+   for a browser that joined later and holds only a snapshot of what
+   came before, it sends the whole board instead and the two merge it
+   (rule 3).
+```
+
+**Where these rules come from.** The "I have" swap on connecting is the
+sync handshake of Yjs, where each side sends a state vector and gets back
+what it lacks
+([Yjs sync protocol](https://github.com/yjs/y-protocols/blob/master/PROTOCOL.md);
+[Yjs internals](https://github.com/yjs/yjs/blob/main/INTERNALS.md)), as in
+the browser mesh [y-webrtc](https://github.com/yjs/y-webrtc), which sends
+every update once over the data channel and uses no receipt. The
+periodic compare is the repair that Demers and others call anti-entropy:
+direct delivery first, and two peers comparing what they hold as the
+backup ([Demers et al., 1987, *Epidemic Algorithms for Replicated
+Database Maintenance*](https://ftp.mirrorservice.org/sites/www.bitsavers.org/pdf/xerox/parc/techReports/CSL-89-1_Epidemic_Algorithms_for_Replicated_Database_Maintenance.pdf)).
+The fingerprint is the end-to-end check: it finds a fault that no
+delivery layer can see.
+
+**Live editing is the existing merge, run continuously**, under a
+delivery layer whose only job is that every operation arrives. One
+rejected alternative was a separate live protocol with its own ordering.
+It would be a second definition of "what the board is" that could
+disagree with the first. The second trusted the channel with no repair:
+one lost operation or one failed pair link in the mesh left two peers
+different for the rest of the session, with nothing to detect it. The
+third was a receipt for every operation with a re-send after 2 s. Over a
+channel that already re-sends, it only added duplicates, and it could not
+say what to send after a break; the "I have" lists do.
+
+Stamps behave better live than on exchange. A peer sees the other moves
+as they happen, so "one more than the highest tick seen" almost always
+outranks the move just made by someone else. Two moves rank by tick only
+when neither person had seen the other's move.
+
+**A late joiner gets a full snapshot, then the stream.** The joiner asks
+any one peer for its whole board document, the same document a file
+would carry, Trash and Archive included: a peer needs the whole board to
+merge into, so the root toggles of *What travels* (§9.7) do not apply.
+The *Start* row says so. With the document come the **live character
+sequences** of every field that has character data in this session
+(*Text typed by two people at once*, below), tombstones included. Without
+them, a buffered TEXT operation names a character id that the joiner's
+plain string does not have, and it could not be placed. The joiner
+buffers operations from the other peers until the snapshot is merged,
+then applies the buffer. Order does not matter, for the reason above.
+**The snapshot carries the sender's "I have" list**, so the joiner knows
+which operations the snapshot already holds and asks only for those after
+it. A first join is a reconnect with an empty list.
+
+**A joiner who already has this board is asked first** (the same root
+uuid). The dialog is the three-option one a share link uses for a board
+you have (§9.8), worded for a session: *Merge into the board you have*
+(the default), *Keep mine as a separate board, and join with theirs*, and
+*Replace mine with theirs*. Nothing is written until you choose. The
+rejected alternative was a silent merge on joining. It would treat a
+session link differently from a share link for the same board, and the
+three outcomes are just as different here. After a merge, anything that
+merge replaced raises the normal *what the merge replaced* notice,
+because those are edits the joiner did not see happen. **The joiner then
+sends its merged document back** to the session, so the others receive
+whatever the joiner edited alone; they merge it by the same rules.
+
+**One tab per browser takes part, and peers are other browsers.** The tab
+that holds the board's lock (`navigator.locks`, above) is the browser's
+only peer. Other tabs and popped-out panels of that browser stay
+followers: they send intents to the writer, as outside a session, and the
+writer sends the resulting operations to the session. If the writer tab
+closes, the lock passes to another tab of the same browser. That tab
+announces that it now owns the board, then joins the session again,
+because a writer change is never silent.
+
+Two tabs of one browser cannot be two peers, because they share one
+`replicaId`. Two writers with one `replicaId` could make two different
+stamps that tie, and the tie-break by `replicaId` would then have
+nothing to break on. Keeping one writer per browser keeps "one replicaId,
+one writer" true, which every stamp rule above assumes.
+
+The session key is kept in this browser's view document for the board
+(`live`, §8.1) while the session is open, so a refresh rejoins without the
+link. It is removed when you leave. A file carries only the board, and a
+share link's view slice is taken from `ui` alone (§8.1), so the key never
+travels with a share link or a file.
+
+#### Presence
+
+Each peer sends what it is doing, live: its name, its colour, the buckets
+it has selected, the bucket and field it is editing, its caret and text
+selection inside that field, and the panel it is working in.
+
+Picture: [indicator-presence](ui-mocks/live-session/indicator-presence/)
+
+![presence, Field and header](ui-mocks/live-session/indicator-presence/field-and-header.svg)
+
+**Presence is one message, and it says where the editing field is.**
+
+```
+ PRESENCE { name, colour,
+            selection: [ bucket ids ],      from ui.selection
+            panel:     its kind and its focus bucket, from ui.panels
+            editing:   { bucket, field: title | body,
+                         caret: <char id>, anchor: <char id> }
+                       or absent when nothing is open }
+```
+
+Selection and panel are read from the sender's view state (§8.1).
+`editing` is not view state and is not in the view document: it is the
+field the sender has open right now, and it exists only in this message.
+`ui.focus` is a different thing, the bucket a canvas is focused on. A
+receiver holds other people's
+presence in memory only. Presence is **never saved**: it is not written to
+the board document or to the receiver's view document. It is **never
+merged**, because it is not board state. It is **never undone**: it is not
+in `board.<uuid>`, so the undo test in §9.6 already excludes it. This
+follows from the split in §8.1 and needs no exception.
+
+Presence is lossy by design. A lost presence update is replaced by the
+next one, so it is sent without a retry. A peer that stops sending fades
+out, then disappears.
+
+**A caret is placed by character id, not by offset.** An offset goes wrong
+as soon as someone types earlier in the field. A character id (below)
+keeps the caret in place while text around it changes.
+
+**Names and colours belong to people, not to the board.** You type your
+name once, and the workspace keeps it for every session (`presenceName`,
+§9.6). Each peer gets a
+colour from a separate presence palette, never from the board's palette,
+because a board colour carries a meaning (a meaning such as Rejected).
+A person in the colour of "rejected" would read as a statement about the
+bucket. Colour is never the only signal (§9.5): the name is always
+shown next to it.
+
+#### Text typed by two people at once in one field
+
+On exchange, a field is last-writer-wins by stamp. One person's words are
+discarded, and the merge says so. Live, that would discard someone's
+typing every few seconds while they watch, so **`title` and `body` get a
+character-level merge during a session**. Other fields stay
+last-writer-wins: a colour, a tag or a layout has no "both at once".
+
+```
+ CHAR    { id: [replicaId, counter], after: <char id | START>,
+           ch, deleted: false }
+         every insert and erase is sent with a tick from
+         STAMP(), as a field stamp is
+
+ INSERT  new char with a fresh id, placed after its left neighbour
+         as the typist saw it
+ ERASE   set deleted: true. The char stays as a TOMBSTONE, so an
+         insert that names it as a neighbour still finds its place.
+         (Not the DELETE operation above, which removes buckets.)
+ ORDER   chars with the same `after` are sorted by id, HIGHER
+         counter first, then the greater replicaId as bytes. Then
+         read the result depth-first from START.
+ counter one more than the highest counter seen in this field, the
+         same "outrank what you have seen" rule the stamps use
+```
+
+**Text that existed before the session needs no metadata.** Its characters
+get ids that every peer derives in the same way, from the field's stamp
+and each character's position. Every peer holding the same field value
+with the same stamp derives the same ids without sending them. Only
+characters typed during the session carry metadata.
+
+**The stored JSON stays readable.** A save writes the field as a plain
+string, as outside a session, so a file exported in the middle of a session
+merges normally elsewhere. The stamp it writes is **the same on every
+peer**: `[tick, replicaId]` of the LATER of all the field's character
+operations. Two peers that have applied the same operations therefore hold
+the same value under the same stamp, which is what the derived ids above
+need in the next session. The rejected alternative, a fresh stamp from
+each saving peer, gives every peer a different stamp for one text.
+
+The per-character data lives in memory for the session only. **It is
+compacted only when this browser leaves the session**, never while it
+is in it. Then each field's characters become a plain string, the
+tombstones are dropped, and the stamp is the one above. The rejected
+alternative compacted a field when the last person stopped editing it.
+That drops tombstones that are still needed: an insert from a peer whose
+operation is late still names one as its neighbour, a peer that is
+offline still sends operations that do, and text undo names the
+characters it erased. Nothing about characters ever reaches
+`board.<uuid>`, a share link or a file. The rejected alternative
+was to store character metadata in the document. That would cost the
+readable export, which is the reason §6 rejects a CRDT library.
+
+**The size budget.** The text merge is in-house because only two fields
+need it, and it must cost little: a budget of 4 KB gzipped for the text
+merge, and 10 KB gzipped for the whole live layer, against a 65 KB
+application (§7.2). Memory per character typed in a session is not
+measured yet. Going over the budget is a signal to revisit the design, as
+in §7.2.
+
+The edge cases, each with what the person sees:
+
+```
+ SAME SPOT       Dana and Sam both type after "pull ".
+                 Both inserts name the same left neighbour; ORDER
+                 sorts them by id. Each person's next char names
+                 their OWN previous char as its neighbour, so each
+                 word stays whole: "pull <Dana's><Sam's>" or "pull
+                 <Sam's><Dana's>", never letters mixed together. Every
+                 peer shows the same one, because ORDER reads only ids.
+
+ DELETE UNDER    Dana deletes a sentence while Sam types inside it.
+ A TYPIST        Dana's chars become tombstones; Sam's new chars
+                 still find their neighbours among the tombstones.
+                 Result: the sentence is gone, and Sam's new words
+                 remain where it was. Nobody's NEW work is lost.
+
+ OFFLINE AND     Sam's network drops; Sam keeps typing.
+ BACK            Sam's chars wait in memory. On reconnect, Sam's
+                 browser sends them, and the other peers send what
+                 they typed meanwhile. Both sides merge by the same
+                 rules, and the field converges with both texts.
+                 If Sam refreshed while offline, the char data is
+                 gone and only the plain string is left. The field
+                 then merges by stamp, as on exchange: one version
+                 wins, and the what-the-merge-replaced notice
+                 offers the other back with [ Restore ].
+```
+
+The last case is the honest limit of the text merge. Character merge needs
+both sides' character data, and that data is deliberately never saved. The
+fallback is the exchange merge, which loses one version but never in
+silence.
+
+#### Undo with several people
+
+Undo in §9.6 already writes new stamped edits rather than rewinding, so
+it needs no second mechanism here. With several people it adds one
+promise: undo must never remove someone else's work. The rules:
+
+```
+ OWN STACK     each person's stack holds only that person's own
+               gestures. Others' edits never enter it.
+ REVERT        undo writes the old value back as a NEW edit with a
+               fresh stamp, as alone (§9.6). It is an ordinary
+               operation and is sent to everyone. History is never
+               rewound.
+ CLEARED       starting or joining a session clears the stack, and
+               the merges on joining and on reconnecting never push
+               an entry (§9.6).
+ STILL YOURS?  a field is reverted only if it still holds the value
+               this person wrote. Otherwise it is SKIPPED, and the
+               person is told who changed it.
+ MOVES         a move is undone by a new move back, with a new stamp
+               later than any seen, and only if the bucket's edge is
+               still the one this person wrote. Otherwise skipped.
+ REDO          the same rules: it applies only where the value still
+               equals what the undo wrote.
+ VIEW FIRST    undo first moves your view to what it reverts (§9.6),
+               then applies it.
+```
+
+![live session notice, Undo partly skipped](ui-mocks/live-session/notice-live-session/undo-partly-skipped.svg)
+
+**The test is the value, not the time.** "Is this still what I wrote"
+can be answered from the current board alone. "Did anybody touch it since"
+would need a history that the design keeps out on purpose. An entry that
+touches several fields reverts the ones that are still yours and names the
+ones it skipped, so a partial undo is never presented as a whole one.
+
+The rejected alternative was one shared stack for the whole session. Then
+Ctrl+Z would undo whatever the last person did. On a shared board, that
+is someone else's edit, made somewhere you are not looking.
+
+**Text undo works on your own characters only.** A text entry is pushed on
+blur, as outside a session, and records the characters you inserted and deleted in
+that sitting. Undo deletes your inserted characters that still exist, and
+puts back the characters you deleted as new inserts in the same place.
+Other people's characters in between are untouched. A revive of a
+tombstone was rejected: if two people deleted the same word, one person's
+undo must not cancel the other person's delete. **After this browser leaves
+the session**, the characters are compacted (above) and the entry can no
+longer name them. Text undo then falls back to the value test: the entry
+reverts the whole field only if it still holds the value you left, and is
+otherwise skipped and named, like any other field.
+
+**Emptying Trash by any peer empties the matching part of every stack.**
+It is sent as one DELETE operation (*What is sent*, above), which removes
+the buckets on every copy and adds their ids to `deleted`, so no peer and
+no later merge brings them back. On each peer, entries that name those
+buckets are dropped, and their owner is told once. This is the rule in
+§9.6, applied to several stacks.
+
+**The Empty Trash dialog names other people's work in Trash.** In a
+session, a bucket in Trash can hold edits someone made after it was
+trashed (*Trash under an editor*, below). Before the hard delete, the
+dialog adds one line per person who edited a bucket in Trash during this
+session: *"Sam edited 'Review' in Trash during this session."* The
+dialog is the tier-3 one in §9.5; only this line is added.
+
+#### Conflicts people can see
+
+Live, most conflicts are visible as they happen, so the merge notice is
+not raised for each operation. It is raised only for what a person could
+not have seen: the snapshot merge on joining, and the merge after
+reconnecting. What is left are the cases where a person's own action is
+overruled while they watch:
+
+```
+ TWO MOVES OF    The later stamp wins (MOVE ORDER). The loser
+ ONE BUCKET      sees the bucket move to the winner's place, and a
+                 toast says "Sam moved Review to Rejected just after
+                 you  [ Move it back ]". Moving it back is a new move
+                 with a later stamp, so it is sent like any other.
+
+ TRASH UNDER     Dana moves a bucket to Trash while Sam edits inside
+ AN EDITOR       it. The trash is a move (an edge); Sam's edit is a
+                 field. They merge independently, so Sam's edit lands
+                 in the bucket in Trash. Sam's open field stays open
+                 and a bar says "Dana moved this to Trash. Your edits
+                 are kept there. [ Restore it ]".
+
+ A CYCLE         Dana moves A into B while Sam moves B into A. Each
+                 move was legal where it was made. MOVE ORDER skips
+                 the move with the later stamp on every copy, so no
+                 bucket becomes unreachable. The person whose move
+                 was skipped gets the notice in MOVE ORDER, which has
+                 no [ Move it back ] button.
+```
+
+Picture: [live session notices](ui-mocks/live-session/notice-live-session/)
+
+![live session notices, Left the session](ui-mocks/live-session/notice-live-session/left-session-bar.svg)
+
+The toast and the bar follow the surface rule in §9.10. A toast is for
+something that happened and may need undoing; a bar is for a condition
+that is still true, such as editing a bucket that is now in Trash.
+
+#### Security
+
+**Only people with the link can join.** The link carries the session key in
+the URL fragment:
+
+```
+ https://…/#live=<room>.<key>
+                 └─ never sent to any server: a browser does not
+                    send the fragment with a request
+```
+
+The relay sees only the room name, and the room name is a one-way hash of
+the key, so the relay cannot work back to the key. Each connection offer is
+encrypted and signed with the key before it reaches the relay. The offer
+contains the fingerprint that WebRTC uses to encrypt the channel, so
+sealing the offer means the relay cannot put itself in the middle. The
+channel that results is encrypted end to end between holders of the link.
+The rejected alternative was unsealed offers with the board encrypted a
+second time on the channel. That protects the board but leaves the relay
+able to impersonate a peer.
+
+**Anyone with the link can edit.** The link is the permission, as a share
+link is. Forwarding it gives edit access, and there is no way yet to
+take that back from one person, except to end the session and start a new
+one with a new link. Names are typed by each person and are not checked.
+
+#### Open questions
+
+- **Read-only links.** Whether a session can hand out a link that lets a
+  person watch without editing, and how a peer enforces it when every peer
+  holds a full copy.
+- **Taking access back** from one person without ending the session for
+  everyone.
+- **Networks where a direct connection fails.** A TURN relay would carry
+  the encrypted channel through a server. The server could not read it,
+  but it would still carry the board. Whether that is acceptable under §6
+  is not decided.
+- **Group size.** The full mesh is not measured: at how many people does
+  it slow down, and what replaces it then.
+- **How long "editing" lasts.** The compare runs every 2 s until 10 s
+  after the last operation, then every 10 s. The 10 s is a proposal; it
+  is not measured against real sessions.
+- **Memory per character** typed in a session, before the 4 KB budget is
+  tested against real typing.
+- **Who runs the relay,** and how a team can point the page at its own.
+- **Agents in a session.** Whether an agent driving `window.BT` in its own
+  browser joins as a peer with its own presence.
 
 ---
 
@@ -3680,13 +4081,25 @@ deep copy.
             import · merge · setState · clear · layout · select ·
             history · change. A throwing listener is caught and
             logged so it cannot break a mutation.
+ MEANINGS   meanings() · addMeaning({name, icon}) ·
+            renameMeaning(id, name) · removeMeaning(id, movedTo?) ·
+            reorderMeanings(ids) · palettes() ·
+            setColour(paletteId, meaningId, hex) ·
+            showPalette(paletteId)
  TEST SEAM  saveNow() · settleRaster()
 ```
 
-**Argument validation throws rather than degrading.** `setLayout` and
-`sortChildren` already reject unknown values, so a zoom call that
-silently produces a broken transform from a non-numeric argument is the
-outlier, not the norm.
+A program can do with meanings and palettes what a person can do: list
+the meanings, add one, rename one, remove one (with the meaning its
+buckets move to), reorder them, set a meaning's colour in a palette, and
+switch the shown palette (confirmed on the review call 2026-12-15, turn
+264). How these behave with several people and undo follows the
+multiplayer and undo review (§12).
+
+**Argument validation throws rather than degrading.** Every call that
+takes a value, `setLayout`, `sortChildren` and the zoom calls included,
+throws on an unknown or non-numeric argument instead of producing a
+broken result.
 
 `create` with `parentId` **absent** targets the current selection, or
 the primary root when nothing is selected; with `parentId` **present**
@@ -3694,8 +4107,10 @@ it is resolved, so an explicit `null` means the root. Creating, moving
 or importing into a collapsed bucket expands it, or the thing you just
 made lands inside a folded card and appears to have vanished.
 
-`remove` purges deleted ids from the collapse and text-state sets and
-clears the selection only if the selected node was among them.
+`remove` purges deleted ids from the collapse sets in this browser's
+view document and clears the selection only if the selected node was
+among them. Text state needs no purge: it is `render.text` on the node
+itself.
 `insertAt` clamps rather than validating: out-of-range appends,
 fractions floor.
 
@@ -3753,54 +4168,46 @@ path a live drag uses, so an agent can aim before it acts.
   card depends on hover, which has no touch equivalent.
 - **Internationalisation.**
 - **The merge conflict surface** beyond showing what was discarded.
-- **Render cost at scale.** The renderer rebuilds through `innerHTML` on
-  every mutation and is unmeasured at 500 buckets with autosave running.
+- **Render cost at scale.** Unmeasured at 500 buckets with autosave
+  running.
 - **Merge metadata overhead**, which must be measured before the format
   ships, because it lands directly on the share-link budget.
+- **Live co-editing** has its own open questions, listed at the end of
+  its section in §10.
+
+### From the consistency review
+
+Decided:
+
+- **Dimming.** Decided (turn 250): cards that do not match dim and keep their place; when nothing matches at all, nothing dims and the filter line says no matches. Written in §9.2 and §9.3.
+- **API.** Decided (turn 264): §11 has members for meanings and palettes. L795 still names a colour verb.
+- **Unreadable saved data.** Decided (turn 251): a dialog, not a bar (§9.6, §9.10).
+
+Part of the multiplayer and undo review (owner, turn 258):
+
+- **Live edits.** A meaning removed while someone sets it on a bucket; a try removed just after it was used; an unknown meaning id after a paste, a file open or a share link (tags have a repair chip, meanings have none).
+- **Co-editor notice.** Whose gesture the Undo on the notice reverts, given that a stack holds only your own gestures (L2893).
+- **Share link and restore.** Whether a share link and a checkpoint restore carry the meanings, the palettes, the tries and the shown palette.
+
+### Open questions (colour round)
+
+The owner decided the other colour questions on the review call of 2026-12-15. They are rules above.
+Two items stay open.
+
+1. **Notices.** Where a notice appears and what it says. This is settled later, in a deep dive on
+   notices and notifications.
+2. **The board after Save.** The flow is agreed. The screen layout is refined later.
 
 ---
 
 ## Appendix A · Provenance
 
 **An implementor may ignore this appendix entirely.** Nothing in it is a
-requirement. It records why certain requirements exist, in the form of
-the defects that produced them, against the reference implementation
-only. It is kept because a requirement whose reason is lost is a
-requirement someone eventually optimises away.
+requirement. It records the design reasons behind certain requirements.
+It is kept because a requirement whose reason is lost is a requirement
+someone eventually optimises away.
 
-Every reference here is to the reference web implementation. On any
-other platform the file and line numbers mean nothing and the failures
-they describe may not be reachable at all.
-
-### A.1 · The defect that started the project
-
-A control hid the affordance that undid it.
-
-```
- ① a long body      ┌────────────────────┐
-                    │ three lines of te… │
-                    │ more               │ ← shown only while
-                    └────────────────────┘   the clamp is active
- ② click "more"     ┌────────────────────┐
-                    │ all of it, however │
-                    │ long it runs …     │
-                    └────────────────────┘ ← "less" IS GONE:
- ③ no way back.                              expanding removed
-                                             the very state the
-                                             control tested for
-```
-
-`app.js:663` removed the `clamped` class from any node carrying the
-expanded marker, and the control rendered only while `clamped` was
-present. So expanding deleted the condition that drew the control, and
-the expanded state became unreachable in reverse.
-
-This produced the general rule in *Principles* — **any state that hides
-UI must keep its own way back** — which now also governs the density
-lens, the collapsed-panel rail and the close toast. Those three are
-requirements. This paragraph is not.
-
-### A.2 · Why an emulated renderer was rejected
+### A.1 · Why an emulated renderer was rejected
 
 Measured against jsdom 30.0.1, and the reason the testing tiers are
 shaped as they are.
@@ -3812,32 +4219,32 @@ shaped as they are.
  clientHeight              0        no layout engine
 ```
 
-With both measurements zero, `clampPass()` evaluates `scrollHeight >
-clientHeight + 1` as `0 > 1` — always false. The clamp class is
-therefore never applied under emulation, so the defect in A.1 is
-**structurally invisible** to the suite written to protect against it.
-The assertion runs, passes, and proves nothing.
+With both measurements zero, the clamp check `scrollHeight >
+clientHeight + 1` evaluates as `0 > 1` — always false. The clamp is
+therefore never applied under emulation, so a test of the clamp control
+is **structurally invisible** to the suite written to protect it. The
+assertion runs, passes, and proves nothing.
 
-`fitView()` fails the same way from the other direction: it returns
-early when the canvas measures zero, so the early return is the only
-branch a test can reach. And two pages in one context cannot be
-expressed at all, so nothing about concurrent editing is testable.
+Fit fails the same way from the other direction: it does nothing when
+the canvas measures zero, so that is the only branch a test can reach.
+And two pages in one context cannot be expressed at all, so nothing
+about concurrent editing is testable.
 
 The general lesson, which is a requirement and lives in *Testing*: a
 test that cannot come out differently is not a test. This appendix is
 the evidence for it.
 
-### A.3 · Behaviours whose reason is a stylesheet
+### A.2 · Behaviours whose reason is a stylesheet
 
-- **Child combinators for card-scoped rules** — `app.css:97` and
-  neighbours. Buckets nest, so a descendant selector reaches into every
-  card inside a card. The requirement is the four acceptance statements
-  in *The card*; this is why they are stated at all.
+- **Child combinators for card-scoped rules.** Buckets nest, so a
+  descendant selector reaches into every card inside a card. The
+  requirement is the four acceptance statements in *The card*; this is
+  why they are stated at all.
 - **The drop indicator's form** — a 3px accent bar inserted into the
-  real container, plus a dashed accent border on that container.
-  `app.js:875-882`, `app.css:57,109-111`. The requirement is that a
-  drop's landing place is shown before release; the thickness is not.
-- **The canvas gutter** — the 64px padding at `app.css` is functional.
-  The canvas is shrink-to-fit, so without it a full board offers no
-  background to drop onto and a card can never return to the top level.
-  The requirement is the reachability, not the number.
+  real container, plus a dashed accent border on that container. The
+  requirement is that a drop's landing place is shown before release;
+  the thickness is not.
+- **The canvas gutter** — the 64px padding is functional. The canvas is
+  shrink-to-fit, so without it a full board offers no background to drop
+  onto and a card can never return to the top level. The requirement is
+  the reachability, not the number.

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="380" viewBox="0 0 720 380"><rect x="0" y="0" width="720" height="380" fill="#fff"/>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#1e6fd9"/></marker></defs>
+<rect x="100" y="16" width="360" height="56" rx="8" fill="#e8ebf0" stroke="#8a8f9a" stroke-width="1.5"/>
+<text x="280" y="38" font-family="DejaVu Sans,sans-serif" font-size="12" fill="#1b1f24" text-anchor="middle" font-weight="bold">relay</text>
+<text x="280" y="56" font-family="DejaVu Sans,sans-serif" font-size="10.5" fill="#667" text-anchor="middle">passes sealed connection offers; sees no board, no key</text>
+<text x="480" y="40" font-family="DejaVu Sans,sans-serif" font-size="11" fill="#667">used only to START</text><text x="480" y="56" font-family="DejaVu Sans,sans-serif" font-size="11" fill="#667">or to JOIN</text>
+<line x1="200" y1="72" x2="150" y2="150" stroke="#8a8f9a" stroke-width="1.5"/><line x1="360" y1="72" x2="410" y2="150" stroke="#8a8f9a" stroke-width="1.5"/>
+<text x="140" y="112" font-family="DejaVu Sans,sans-serif" font-size="10.5" fill="#667" text-anchor="end">offer / answer</text><text x="420" y="112" font-family="DejaVu Sans,sans-serif" font-size="10.5" fill="#667">offer / answer</text>
+<rect x="50" y="150" width="200" height="60" rx="8" fill="#fff" stroke="#1e6fd9" stroke-width="2"/><text x="150" y="176" font-family="DejaVu Sans,sans-serif" font-size="12" fill="#1b1f24" text-anchor="middle" font-weight="bold">BROWSER A</text><text x="150" y="194" font-family="DejaVu Sans,sans-serif" font-size="11" fill="#667" text-anchor="middle">own copy</text>
+<rect x="310" y="150" width="200" height="60" rx="8" fill="#fff" stroke="#1e6fd9" stroke-width="2"/><text x="410" y="176" font-family="DejaVu Sans,sans-serif" font-size="12" fill="#1b1f24" text-anchor="middle" font-weight="bold">BROWSER B</text><text x="410" y="194" font-family="DejaVu Sans,sans-serif" font-size="11" fill="#667" text-anchor="middle">own copy</text>
+<line x1="256" y1="180" x2="304" y2="180" stroke="#1e6fd9" stroke-width="1.8" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="530" y="170" font-family="DejaVu Sans,sans-serif" font-size="11" fill="#667">data channels,</text><text x="530" y="186" font-family="DejaVu Sans,sans-serif" font-size="11" fill="#667">browser to browser,</text><text x="530" y="202" font-family="DejaVu Sans,sans-serif" font-size="11" fill="#667">encrypted end to end</text>
+<line x1="150" y1="210" x2="250" y2="290" stroke="#1e6fd9" stroke-width="1.8" marker-start="url(#a)" marker-end="url(#a)"/><line x1="410" y1="210" x2="310" y2="290" stroke="#1e6fd9" stroke-width="1.8" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="180" y="290" width="200" height="60" rx="8" fill="#fff" stroke="#1e6fd9" stroke-width="2"/><text x="280" y="316" font-family="DejaVu Sans,sans-serif" font-size="12" fill="#1b1f24" text-anchor="middle" font-weight="bold">BROWSER C</text><text x="280" y="334" font-family="DejaVu Sans,sans-serif" font-size="11" fill="#667" text-anchor="middle">own copy</text>
+</svg>
