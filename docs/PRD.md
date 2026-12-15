@@ -329,9 +329,16 @@ its own share link. Inside a board are named **roots**.
     "archive":            { /* node */ }
   },
   "palettes": [ /* … */ ], "activePalette": "…",
-  "tags":     [ /* … */ ],
-  "ui":       { /* view state, never merged */ }
+  "tags":     [ /* … */ ]
 }
+```
+
+View state (`ui`: selection, focus, camera, collapse, panel layout,
+filter) is **not in the board document**. It is a second document per
+board and per browser, stored under its own key, `buckettree.view.<uuid>`:
+
+```jsonc
+{ "version": 1, "board": "<uuid>", "ui": { /* view state */ } }
 ```
 
 A node carries `id`, `title`, `body`, `children`, `tags`, an optional
@@ -369,8 +376,10 @@ A node carries `id`, `title`, `body`, `children`, `tags`, an optional
 `meta` is a sibling of `render`, not inside it, so a render merge and a
 field-timestamp merge cannot collide. The edge index is a fractional
 **string**, so ordering cannot be quietly implemented as an integer.
-`ui` sits outside `roots`, which makes "view state is never merged"
-structural rather than conventional.
+`ui` lives in its own per-browser document, which makes "view state is
+never merged, never shared and never undone" structural rather than
+conventional: a merge, a share link and the undo test only ever see the
+board document.
 
 ### 8.2 · Why roots
 
@@ -702,7 +711,7 @@ root carries the field and can never be given a value in it.
   "title": "Bucket Tree board",
   "type": "object",
   "required": ["version","replicaId","roots","palettes",
-               "activePalette","tags","ui"],
+               "activePalette","tags"],
   "additionalProperties": false,
   "properties": {
     "version":       { "const": 4 },
@@ -714,8 +723,7 @@ root carries the field and can never be given a value in it.
     },
     "palettes":      { "type":"array", "items":{"$ref":"#/$defs/palette"} },
     "activePalette": { "$ref": "#/$defs/uuid" },
-    "tags":          { "type":"array", "items":{"$ref":"#/$defs/tag"} },
-    "ui":            { "$ref": "#/$defs/ui" }
+    "tags":          { "type":"array", "items":{"$ref":"#/$defs/tag"} }
   },
   "$defs": {
     "uuid":      { "type":"string",
@@ -2362,13 +2370,14 @@ Every mutation triggers a save, debounced 500ms trailing. Below about
 second, a refresh after a quick edit loses it. The interval is a named
 constant in one place.
 
-Collapse toggles, camera changes and text-state changes must trigger a
-save as well as model mutations, because all three are part of the saved
-document. `BT.saveNow()` forces a write and resolves, so a test never
+Collapse toggles and camera changes must trigger a save of the view
+document (`buckettree.view.<uuid>`), and text-state changes and model
+mutations a save of the board document, so a refresh restores both. `BT.saveNow()` forces a write and resolves, so a test never
 sleeps for the debounce.
 
 ```
  buckettree.board.<uuid>       the document
+ buckettree.view.<uuid>        this browser's view of it — never shared
  buckettree.index              one entry per board — below
  buckettree.ckpt.<board>.<n>   checkpoints
  buckettree.workspace          everything that outlives a board
@@ -2443,13 +2452,20 @@ stale the moment a verb is added.
                                      emptying Trash — see below
 ```
 
-Two of those need their reason on the record. **Collapse, camera and
-text state are saved to the document but are not undoable**, which
-breaks the test above and does so deliberately: they are how you look at
-the board, and an undo that scrolls the view instead of reverting the
-edit you meant is the most annoying possible outcome of pressing it.
-They are written so a refresh restores your view, not so a stack can
-walk them.
+Two of those need their reason on the record. **Collapse, camera,
+selection and the other view state are not undoable, and the test above
+already says so**: they are saved to the view document, not to
+`board.<uuid>`, so no exception is needed. They are how you look at the
+board, and an undo that scrolls the view instead of reverting the edit
+you meant is the most annoying possible outcome of pressing it. They are
+written so a refresh restores your view, not so a stack can walk them.
+
+**An undo shows what it reverts.** Each entry records where its edit
+happened: the bucket ids it touched and the panel it was made in. When
+undo or redo applies an entry whose buckets are off screen or collapsed
+away, the view first moves to show them, then the change is applied.
+That move is a view change, so it is saved to the view document and
+never enters the stack itself.
 
 **Emptying Trash does not enter the stack — it empties it.** The
 buckets are gone, so every entry that named one is a promise the product
