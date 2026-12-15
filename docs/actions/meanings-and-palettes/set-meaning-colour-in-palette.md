@@ -1,6 +1,6 @@
 # Set the colour of a meaning in a palette
 
-Group: Meanings and palettes. Back to the [action list](./README.md).
+Group: Meanings and palettes. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,8 +10,8 @@ The user changes the colour a meaning has in the shown palette. Every bucket wit
 
 Verdict: yes.
 
-- Click the swatch on the Board meanings row. [board-meanings](../../ui-mocks/board-meanings/), [PRD §9.5 Board meanings](../../PRD.md#board-meanings).
-- In the Edit palettes table, click a swatch, or the dashed `+` box for a meaning with no colour. [palette-switcher](../../ui-mocks/palette-switcher/), [empty-colour-box](../../ui-mocks/empty-colour-box/).
+- Click the swatch on the Board meanings row. [board-meanings](../../ui-mocks/colours/board-meanings/), [PRD §9.5 Board meanings](../../PRD.md#board-meanings).
+- In the Edit palettes table, click a swatch, or the dashed `+` box for a meaning with no colour. [palette-switcher](../../ui-mocks/colours/palette-switcher/), [empty-colour-box](../../ui-mocks/colours/empty-colour-box/).
 
 ## Program way
 

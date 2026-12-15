@@ -1,6 +1,6 @@
 # See what a merge replaced
 
-Group: Notices. Back to the [action list](./README.md).
+Group: Notices. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user opens the list of the edits of their own that a merge replaced.
 
 Verdict: yes.
 
-- `see them` on the merge notice. One row per field or edge: the bucket, what the user's side held, what replaced it. [merge-notice](../../ui-mocks/merge-notice/), [PRD §10 After a merge, the user is told what it cost](../../PRD.md#after-a-merge-the-user-is-told-what-it-cost).
+- `see them` on the merge notice. One row per field or edge: the bucket, what the user's side held, what replaced it. [merge-notice](../../ui-mocks/live-session/merge-notice/), [PRD §10 After a merge, the user is told what it cost](../../PRD.md#after-a-merge-the-user-is-told-what-it-cost).
 
 ## Program way
 

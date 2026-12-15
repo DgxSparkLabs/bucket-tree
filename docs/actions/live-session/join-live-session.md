@@ -1,6 +1,6 @@
 # Join a live session
 
-Group: Live session. Back to the [action list](./README.md).
+Group: Live session. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user opens the session link and joins.
 
 Verdict: yes.
 
-- Open the link. A joiner who already has the board is asked first: merge, or keep mine as a separate board and join with theirs. [save-and-share-panel](../../ui-mocks/save-and-share-panel/), [PRD §10 The session](../../PRD.md#the-session), [PRD §10 Live co-editing](../../PRD.md#live-co-editing).
+- Open the link. A joiner who already has the board is asked first: merge, or keep mine as a separate board and join with theirs. [save-and-share-panel](../../ui-mocks/saving-and-sharing/save-and-share-panel/), [PRD §10 The session](../../PRD.md#the-session), [PRD §10 Live co-editing](../../PRD.md#live-co-editing).
 
 ## Program way
 

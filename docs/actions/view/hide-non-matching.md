@@ -1,6 +1,6 @@
 # Hide buckets that do not match
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user hides non-matching buckets instead of dimming them.
 
 Verdict: yes.
 
-- The `hide non-matching` toggle. [search-options](../../ui-mocks/search-options/), [PRD §9.3 Filtering](../../PRD.md#filtering).
+- The `hide non-matching` toggle. [search-options](../../ui-mocks/outline/search-options/), [PRD §9.3 Filtering](../../PRD.md#filtering).
 
 ## Program way
 

@@ -1,6 +1,6 @@
 # Move focus to the next or previous panel
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user moves keyboard focus between panels. Nothing else changes.
 
 Verdict: yes.
 
-- `Tab` and `Shift+Tab`. [keyboard-overlay](../../ui-mocks/keyboard-overlay/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
+- `Tab` and `Shift+Tab`. [keyboard-overlay](../../ui-mocks/keyboard/keyboard-overlay/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
 
 ## Program way
 

@@ -1,6 +1,6 @@
 # Give buckets a meaning (colour)
 
-Group: Meanings and palettes. Back to the [action list](./README.md).
+Group: Meanings and palettes. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user sets the colour meaning of the selected buckets.
 
 Verdict: yes.
 
-- Click the colour chip in the card header, or card menu `Colour 6…`. Pick a meaning. Keys 1 to 9 apply the first nine meanings. [colour-chip](../../ui-mocks/colour-chip/), [colour-menu](../../ui-mocks/colour-menu/), [colour-menu-multi-selection](../../ui-mocks/colour-menu-multi-selection/), [PRD §9.1 The colour picker](../../PRD.md#the-colour-picker).
+- Click the colour chip in the card header, or card menu `Colour 6…`. Pick a meaning. Keys 1 to 9 apply the first nine meanings. [colour-chip](../../ui-mocks/colours/colour-chip/), [colour-menu](../../ui-mocks/colours/colour-menu/), [colour-menu-multi-selection](../../ui-mocks/colours/colour-menu-multi-selection/), [PRD §9.1 The colour picker](../../PRD.md#the-colour-picker).
 
 ## Program way
 

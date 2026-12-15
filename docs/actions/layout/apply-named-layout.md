@@ -1,6 +1,6 @@
 # Apply a named layout
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user switches to a saved arrangement of panels.
 
 Verdict: yes.
 
-- Layouts menu, click a numbered row. [layouts-menu](../../ui-mocks/layouts-menu/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
+- Layouts menu, click a numbered row. [layouts-menu](../../ui-mocks/panels-and-layout/layouts-menu/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
 
 ## Program way
 

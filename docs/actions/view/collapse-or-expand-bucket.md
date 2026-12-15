@@ -1,6 +1,6 @@
 # Collapse or expand a bucket
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user folds or unfolds the children of a bucket in this view.
 
 Verdict: yes.
 
-- The chevron in the card header or Outline row. `Space` toggles the selection's children. `←` and `→`. [card](../../ui-mocks/card/), [outline-panel](../../ui-mocks/outline-panel/), [PRD §9.1 Collapse](../../PRD.md#collapse), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
+- The chevron in the card header or Outline row. `Space` toggles the selection's children. `←` and `→`. [card](../../ui-mocks/cards/card/), [outline-panel](../../ui-mocks/outline/outline-panel/), [PRD §9.1 Collapse](../../PRD.md#collapse), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
 
 ## Program way
 

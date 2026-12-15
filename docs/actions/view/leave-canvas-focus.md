@@ -1,6 +1,6 @@
 # Go back to the whole board
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user ends the focus of a canvas panel.
 
 Verdict: yes.
 
-- Click a crumb, or the board name (the first crumb), or `⋮ › Focus › Whole board`. [canvas-header](../../ui-mocks/canvas-header/), [PRD §9.2 Scoping a canvas](../../PRD.md#scoping-a-canvas-to-a-subtree).
+- Click a crumb, or the board name (the first crumb), or `⋮ › Focus › Whole board`. [canvas-header](../../ui-mocks/canvas/canvas-header/), [PRD §9.2 Scoping a canvas](../../PRD.md#scoping-a-canvas-to-a-subtree).
 
 ## Program way
 

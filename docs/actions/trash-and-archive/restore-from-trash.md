@@ -1,6 +1,6 @@
 # Restore buckets from Trash
 
-Group: Trash and archive. Back to the [action list](./README.md).
+Group: Trash and archive. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,8 +10,8 @@ The user brings a bucket back from Trash to where it came from.
 
 Verdict: yes.
 
-- Drag it out of the Trash rail or panel. A toast offers to bring back unwrapped children. [restore-from-trash](../../ui-mocks/restore-from-trash/), [trash-and-archive-panels](../../ui-mocks/trash-and-archive-panels/), [PRD §9.5 Restoring from Trash](../../PRD.md#restoring-from-trash).
-- Restore dialog for a bucket that had children, with *empty* or *with its former children*. [restore-from-trash](../../ui-mocks/restore-from-trash/).
+- Drag it out of the Trash rail or panel. A toast offers to bring back unwrapped children. [restore-from-trash](../../ui-mocks/dialogs/restore-from-trash/), [trash-and-archive-panels](../../ui-mocks/outline/trash-and-archive-panels/), [PRD §9.5 Restoring from Trash](../../PRD.md#restoring-from-trash).
+- Restore dialog for a bucket that had children, with *empty* or *with its former children*. [restore-from-trash](../../ui-mocks/dialogs/restore-from-trash/).
 
 See also [follow-reference-chip](../references/follow-reference-chip.md): a chip to a trashed bucket offers `Restore`.
 

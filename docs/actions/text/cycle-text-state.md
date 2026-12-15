@@ -1,6 +1,6 @@
 # Cycle the text state of a card
 
-Group: Text. Back to the [action list](./README.md).
+Group: Text. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user chooses how much of a card body shows: none, three lines or full.
 
 Verdict: yes.
 
-- Ribbon button `Text: none`, `Text: 3 lines`, `Text: full`. Click advances, Shift-click reverses. [card](../../ui-mocks/card/), [PRD §9.1 Text state](../../PRD.md#text-state).
+- Ribbon button `Text: none`, `Text: 3 lines`, `Text: full`. Click advances, Shift-click reverses. [card](../../ui-mocks/cards/card/), [PRD §9.1 Text state](../../PRD.md#text-state).
 
 ## Program way
 

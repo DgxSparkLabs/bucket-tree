@@ -1,6 +1,6 @@
 # Open a share link
 
-Group: Saving and sharing. Back to the [action list](./README.md).
+Group: Saving and sharing. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user opens a link someone sent.
 
 Verdict: yes.
 
-- Open the URL. A new board opens without a question. For a board already held, a dialog offers merge, separate board or replace. [same-board-dialog](../../ui-mocks/same-board-dialog/), [link-unreadable-bar](../../ui-mocks/link-unreadable-bar/), [PRD §9.8 Booting with a share link](../../PRD.md#booting-with-a-share-link).
+- Open the URL. A new board opens without a question. For a board already held, a dialog offers merge, separate board or replace. [same-board-dialog](../../ui-mocks/boards/same-board-dialog/), [link-unreadable-bar](../../ui-mocks/boards/link-unreadable-bar/), [PRD §9.8 Booting with a share link](../../PRD.md#booting-with-a-share-link).
 
 ## Program way
 

@@ -1,6 +1,6 @@
 # Rename a board
 
-Group: Boards. Back to the [action list](./README.md).
+Group: Boards. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user changes the title of a board. It is [edit-title](../text/edit-title.md)
 
 Verdict: yes.
 
-- Rename in the switcher, or edit the root bucket's title. They are one field on two surfaces. [board-switcher](../../ui-mocks/board-switcher/), [PRD §9.8 Boards](../../PRD.md#98--boards).
+- Rename in the switcher, or edit the root bucket's title. They are one field on two surfaces. [board-switcher](../../ui-mocks/boards/board-switcher/), [PRD §9.8 Boards](../../PRD.md#98--boards).
 
 ## Program way
 

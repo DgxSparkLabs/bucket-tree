@@ -1,6 +1,6 @@
 # Take a snapshot of the board
 
-Group: History and undo. Back to the [action list](./README.md).
+Group: History and undo. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user saves a named copy of the board that survives a refresh.
 
 Verdict: yes.
 
-- `+ Snapshot now` in the Checkpoints panel, or the *Snapshot the current board first* box in a dialog. [checkpoints-panel](../../ui-mocks/checkpoints-panel/), [PRD §9.6 Checkpoints](../../PRD.md#checkpoints).
+- `+ Snapshot now` in the Checkpoints panel, or the *Snapshot the current board first* box in a dialog. [checkpoints-panel](../../ui-mocks/persistence/checkpoints-panel/), [PRD §9.6 Checkpoints](../../PRD.md#checkpoints).
 
 ## Program way
 

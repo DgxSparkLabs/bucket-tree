@@ -1,6 +1,6 @@
 # Insert a reference to another bucket
 
-Group: References. Back to the [action list](./README.md).
+Group: References. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user writes a link to another bucket inside a body.
 
 Verdict: yes.
 
-- Type `[[` in a body to open the picker, then pick a bucket. `[[a68abe]]` or `[[a68abe|the example]]`. [reference-picker](../../ui-mocks/reference-picker/), [PRD §9.9 References](../../PRD.md#99--references).
+- Type `[[` in a body to open the picker, then pick a bucket. `[[a68abe]]` or `[[a68abe|the example]]`. [reference-picker](../../ui-mocks/references/reference-picker/), [PRD §9.9 References](../../PRD.md#99--references).
 
 ## Program way
 

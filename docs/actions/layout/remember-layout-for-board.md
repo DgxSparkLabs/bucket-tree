@@ -1,6 +1,6 @@
 # Remember a layout for one board
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user keeps a separate layout for one board.
 
 Verdict: yes.
 
-- Layouts menu, checkbox `Remember this layout for "Q3 Rules"`. It is off by default. [layouts-menu](../../ui-mocks/layouts-menu/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
+- Layouts menu, checkbox `Remember this layout for "Q3 Rules"`. It is off by default. [layouts-menu](../../ui-mocks/panels-and-layout/layouts-menu/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
 
 ## Program way
 

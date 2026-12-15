@@ -1,6 +1,6 @@
 # Restore a snapshot
 
-Group: History and undo. Back to the [action list](./README.md).
+Group: History and undo. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user returns the board to a saved snapshot. Newer buckets go to Trash.
 
 Verdict: yes.
 
-- `Restore` on a row of the Checkpoints panel. A dialog asks and offers a snapshot of the current board first. [checkpoints-panel](../../ui-mocks/checkpoints-panel/), [restore-dialog](../../ui-mocks/restore-dialog/), [restore-notices](../../ui-mocks/restore-notices/), [PRD §9.6 Checkpoints](../../PRD.md#checkpoints).
+- `Restore` on a row of the Checkpoints panel. A dialog asks and offers a snapshot of the current board first. [checkpoints-panel](../../ui-mocks/persistence/checkpoints-panel/), [restore-dialog](../../ui-mocks/persistence/restore-dialog/), [restore-notices](../../ui-mocks/persistence/restore-notices/), [PRD §9.6 Checkpoints](../../PRD.md#checkpoints).
 
 ## Program way
 

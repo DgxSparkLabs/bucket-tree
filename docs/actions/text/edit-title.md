@@ -1,6 +1,6 @@
 # Edit a bucket title
 
-Group: Text. Back to the [action list](./README.md).
+Group: Text. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user changes the title of a bucket.
 
 Verdict: yes.
 
-- Click the title, or press `Enter` on the selected bucket. `Escape` commits and leaves, `Tab` moves to the body. [card](../../ui-mocks/card/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
+- Click the title, or press `Enter` on the selected bucket. `Escape` commits and leaves, `Tab` moves to the body. [card](../../ui-mocks/cards/card/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
 
 ## Program way
 

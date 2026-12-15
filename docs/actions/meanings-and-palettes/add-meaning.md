@@ -1,6 +1,6 @@
 # Add a meaning
 
-Group: Meanings and palettes. Back to the [action list](./README.md).
+Group: Meanings and palettes. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user adds a new meaning with a name, an icon and a colour.
 
 Verdict: yes.
 
-- `Add meaning` on the Board meanings screen. The pop-up has Name, Icon and Colour, ends with Cancel and Add. [add-meaning-popup](../../ui-mocks/add-meaning-popup/), [board-meanings](../../ui-mocks/board-meanings/), [PRD §9.5 Board meanings](../../PRD.md#board-meanings).
+- `Add meaning` on the Board meanings screen. The pop-up has Name, Icon and Colour, ends with Cancel and Add. [add-meaning-popup](../../ui-mocks/colours/add-meaning-popup/), [board-meanings](../../ui-mocks/colours/board-meanings/), [PRD §9.5 Board meanings](../../PRD.md#board-meanings).
 
 ## Program way
 

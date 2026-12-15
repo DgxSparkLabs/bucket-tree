@@ -1,6 +1,6 @@
 # Choose what a link or file carries
 
-Group: Saving and sharing. Back to the [action list](./README.md).
+Group: Saving and sharing. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user ticks which parts of the board and the view go with a file or a link.
 
 Verdict: yes.
 
-- The *What travels* toggles in Save and share. They cover Archive, Trash, collapse, filter, density, focus, camera and palette. [save-and-share-panel](../../ui-mocks/save-and-share-panel/), [PRD §9.7 Saving and sharing](../../PRD.md#97--saving-and-sharing).
+- The *What travels* toggles in Save and share. They cover Archive, Trash, collapse, filter, density, focus, camera and palette. [save-and-share-panel](../../ui-mocks/saving-and-sharing/save-and-share-panel/), [PRD §9.7 Saving and sharing](../../PRD.md#97--saving-and-sharing).
 
 ## Program way
 

@@ -1,6 +1,6 @@
 # Zoom the canvas
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user zooms in or out on a canvas.
 
 Verdict: yes.
 
-- `Ctrl` or `Cmd` with the wheel zooms about the cursor. Toolbar zoom buttons disable at both limits. [canvas-navigation](../../ui-mocks/canvas-navigation/), [PRD §9.2 The canvas](../../PRD.md#92--the-canvas).
+- `Ctrl` or `Cmd` with the wheel zooms about the cursor. Toolbar zoom buttons disable at both limits. [canvas-navigation](../../ui-mocks/canvas/canvas-navigation/), [PRD §9.2 The canvas](../../PRD.md#92--the-canvas).
 
 ## Program way
 

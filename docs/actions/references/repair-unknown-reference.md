@@ -1,6 +1,6 @@
 # Repair an unknown or ambiguous reference
 
-Group: References. Back to the [action list](./README.md).
+Group: References. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user fixes a chip whose target is missing or matches two buckets.
 
 Verdict: yes.
 
-- Click the pale dotted chip. Choose create, remap or drop. An ambiguous chip offers both buckets and never picks one. [reference-chips](../../ui-mocks/reference-chips/), [PRD §9.9 References](../../PRD.md#99--references).
+- Click the pale dotted chip. Choose create, remap or drop. An ambiguous chip offers both buckets and never picks one. [reference-chips](../../ui-mocks/references/reference-chips/), [PRD §9.9 References](../../PRD.md#99--references).
 
 ## Program way
 

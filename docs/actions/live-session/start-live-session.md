@@ -1,6 +1,6 @@
 # Start a live session
 
-Group: Live session. Back to the [action list](./README.md).
+Group: Live session. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The board owner opens a session. Others join with a link.
 
 Verdict: yes.
 
-- `Start` in the Live session row of Save and share. It is disabled with a reason when the relay is down. See [retry-relay](./retry-relay.md). [save-and-share-panel](../../ui-mocks/save-and-share-panel/), [live-session-diagram](../../ui-mocks/live-session-diagram/), [PRD §10 The session](../../PRD.md#the-session).
+- `Start` in the Live session row of Save and share. It is disabled with a reason when the relay is down. See [retry-relay](retry-relay.md). [save-and-share-panel](../../ui-mocks/saving-and-sharing/save-and-share-panel/), [live-session-diagram](../../ui-mocks/live-session/live-session-diagram/), [PRD §10 The session](../../PRD.md#the-session).
 
 ## Program way
 

@@ -1,6 +1,6 @@
 # Set the text state of every card
 
-Group: Text. Back to the [action list](./README.md).
+Group: Text. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user sets one text state on every card of the board in one step.
 
 Verdict: yes.
 
-- Toolbar overflow menu, `Set all cards to` then `No text`, `3 lines` or `Full text`. [set-all-cards-menu](../../ui-mocks/set-all-cards-menu/), [PRD §9.1 Setting many cards at once](../../PRD.md#setting-many-cards-at-once).
+- Toolbar overflow menu, `Set all cards to` then `No text`, `3 lines` or `Full text`. [set-all-cards-menu](../../ui-mocks/cards/set-all-cards-menu/), [PRD §9.1 Setting many cards at once](../../PRD.md#setting-many-cards-at-once).
 
 ## Program way
 

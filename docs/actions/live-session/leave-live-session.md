@@ -1,6 +1,6 @@
 # Leave a live session
 
-Group: Live session. Back to the [action list](./README.md).
+Group: Live session. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user stops taking part. Their copy of the board stays complete.
 
 Verdict: partly: control not named.
 
-- No control to leave on purpose is named. Indirect ways: switch or delete the board, close the tab, or lose the network. A bar says *You left the live session… Open its link again to rejoin.* [live-session-notices](../../ui-mocks/live-session-notices/), [PRD §10 The session](../../PRD.md#the-session).
+- No control to leave on purpose is named. Indirect ways: switch or delete the board, close the tab, or lose the network. A bar says *You left the live session… Open its link again to rejoin.* [live-session-notices](../../ui-mocks/live-session/live-session-notices/), [PRD §10 The session](../../PRD.md#the-session).
 
 ## Program way
 

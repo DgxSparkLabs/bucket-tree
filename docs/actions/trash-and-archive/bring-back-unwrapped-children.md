@@ -1,6 +1,6 @@
 # Bring back the children of an unwrapped bucket
 
-Group: Trash and archive. Back to the [action list](./README.md).
+Group: Trash and archive. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user puts the children of a restored bucket back inside it.
 
 Verdict: yes.
 
-- Toast button `Bring them back`, or the *with its former children* choice in the restore dialog. [restore-from-trash](../../ui-mocks/restore-from-trash/), [PRD §9.5 Restoring from Trash](../../PRD.md#restoring-from-trash).
+- Toast button `Bring them back`, or the *with its former children* choice in the restore dialog. [restore-from-trash](../../ui-mocks/dialogs/restore-from-trash/), [PRD §9.5 Restoring from Trash](../../PRD.md#restoring-from-trash).
 
 ## Program way
 

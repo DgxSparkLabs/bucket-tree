@@ -1,6 +1,6 @@
 # Undo
 
-Group: History and undo. Back to the [action list](./README.md).
+Group: History and undo. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user takes back their last change to the board.
 
 Verdict: yes.
 
-- `Ctrl+Z`, or `Undo` on a toast or notice. [PRD §9.11 Keyboard](../../PRD.md#911--keyboard), [system-feedback](../../ui-mocks/system-feedback/).
+- `Ctrl+Z`, or `Undo` on a toast or notice. [PRD §9.11 Keyboard](../../PRD.md#911--keyboard), [system-feedback](../../ui-mocks/feedback/system-feedback/).
 
 ## Program way
 

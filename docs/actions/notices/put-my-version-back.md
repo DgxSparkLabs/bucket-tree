@@ -1,6 +1,6 @@
 # Put my version back after a merge
 
-Group: Notices. Back to the [action list](./README.md).
+Group: Notices. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user puts back one of their own edits that a merge replaced.
 
 Verdict: yes.
 
-- `Restore` on a row of the merge list. [merge-notice](../../ui-mocks/merge-notice/), [PRD §10 After a merge](../../PRD.md#after-a-merge-the-user-is-told-what-it-cost).
+- `Restore` on a row of the merge list. [merge-notice](../../ui-mocks/live-session/merge-notice/), [PRD §10 After a merge](../../PRD.md#after-a-merge-the-user-is-told-what-it-cost).
 
 ## Program way
 
@@ -30,4 +30,4 @@ Category: to be filled from the multiplayer and undo review
 
 ## Open points
 
-- The place of the Restore row is not drawn in the PRD. See [see-what-merge-replaced](./see-what-merge-replaced.md).
+- The place of the Restore row is not drawn in the PRD. See [see-what-merge-replaced](see-what-merge-replaced.md).

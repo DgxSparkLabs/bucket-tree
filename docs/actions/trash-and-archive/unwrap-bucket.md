@@ -1,6 +1,6 @@
 # Unwrap a bucket
 
-Group: Trash and archive. Back to the [action list](./README.md).
+Group: Trash and archive. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user removes one level of grouping. The children move up and the empty bucke
 
 Verdict: yes.
 
-- `Shift+Delete`, or card menu `Unwrap`. One bucket at a time. [card-menu](../../ui-mocks/card-menu/), [remove-versus-unwrap](../../ui-mocks/remove-versus-unwrap/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
+- `Shift+Delete`, or card menu `Unwrap`. One bucket at a time. [card-menu](../../ui-mocks/cards/card-menu/), [remove-versus-unwrap](../../ui-mocks/remove-and-unwrap/remove-versus-unwrap/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
 
 ## Program way
 

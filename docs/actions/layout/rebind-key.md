@@ -1,6 +1,6 @@
 # Rebind a key
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user gives an action a new key chord.
 
 Verdict: yes.
 
-- The keyboard rebind panel: pick an action, record a chord. Open the panel with [open-key-assignment-panel](./open-key-assignment-panel.md). Conflicts and reserved chords: [resolve-key-conflict](./resolve-key-conflict.md). [keyboard-rebind-panel](../../ui-mocks/keyboard-rebind-panel/), [keyboard-overlay](../../ui-mocks/keyboard-overlay/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
+- The keyboard rebind panel: pick an action, record a chord. Open the panel with [open-key-assignment-panel](open-key-assignment-panel.md). Conflicts and reserved chords: [resolve-key-conflict](resolve-key-conflict.md). [keyboard-rebind-panel](../../ui-mocks/keyboard/keyboard-rebind-panel/), [keyboard-overlay](../../ui-mocks/keyboard/keyboard-overlay/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
 
 ## Program way
 

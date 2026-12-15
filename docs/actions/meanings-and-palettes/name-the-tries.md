@@ -1,6 +1,6 @@
 # Name the tries
 
-Group: Meanings and palettes. Back to the [action list](./README.md).
+Group: Meanings and palettes. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user gives names to colours that were tried, so they become real meanings.
 
 Verdict: yes.
 
-- `Name colours…` in the colour menu, shown only when tries exist. Name each row, then `Save`. [name-colours-dialog](../../ui-mocks/name-colours-dialog/), [colour-menu](../../ui-mocks/colour-menu/), [PRD §9.1 The colour picker](../../PRD.md#the-colour-picker).
+- `Name colours…` in the colour menu, shown only when tries exist. Name each row, then `Save`. [name-colours-dialog](../../ui-mocks/colours/name-colours-dialog/), [colour-menu](../../ui-mocks/colours/colour-menu/), [PRD §9.1 The colour picker](../../PRD.md#the-colour-picker).
 
 ## Program way
 

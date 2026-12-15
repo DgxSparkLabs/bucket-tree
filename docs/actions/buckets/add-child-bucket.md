@@ -1,6 +1,6 @@
 # Add a child bucket
 
-Group: Buckets. Back to the [action list](./README.md).
+Group: Buckets. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,8 +10,8 @@ The user makes a new bucket inside a chosen bucket.
 
 Verdict: yes.
 
-- Card menu, `+ child`. It works on one bucket only and is grey, with a reason, when several are selected. [card-menu](../../ui-mocks/card-menu/), [PRD §9.1 The card menu](../../PRD.md#the-card-menu).
-- In a canvas focused on a bucket, a new bucket becomes a child of the focus. [canvas-header](../../ui-mocks/canvas-header/), [PRD §9.2 Scoping a canvas](../../PRD.md#scoping-a-canvas-to-a-subtree).
+- Card menu, `+ child`. It works on one bucket only and is grey, with a reason, when several are selected. [card-menu](../../ui-mocks/cards/card-menu/), [PRD §9.1 The card menu](../../PRD.md#the-card-menu).
+- In a canvas focused on a bucket, a new bucket becomes a child of the focus. [canvas-header](../../ui-mocks/canvas/canvas-header/), [PRD §9.2 Scoping a canvas](../../PRD.md#scoping-a-canvas-to-a-subtree).
 
 ## Program way
 

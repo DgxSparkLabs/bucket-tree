@@ -1,6 +1,6 @@
 # Save the current layout under a name
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user keeps the arrangement of panels as a named layout.
 
 Verdict: yes.
 
-- Layouts menu, `Save current as…`. [layouts-menu](../../ui-mocks/layouts-menu/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
+- Layouts menu, `Save current as…`. [layouts-menu](../../ui-mocks/panels-and-layout/layouts-menu/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
 
 ## Program way
 

@@ -1,6 +1,6 @@
 # Move buckets to Trash
 
-Group: Trash and archive. Back to the [action list](./README.md).
+Group: Trash and archive. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,8 +10,8 @@ The user removes buckets from the board. They go to Trash and can come back.
 
 Verdict: yes.
 
-- `Delete`, or card menu `Move to Trash` with the count, or the delete button in the card header. [card-menu](../../ui-mocks/card-menu/), [destructive-dialogs](../../ui-mocks/destructive-dialogs/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
-- Drag onto the Trash rail. [root-rails-and-panels](../../ui-mocks/root-rails-and-panels/), [PRD §8.3 What roots change](../../PRD.md#83--what-roots-change).
+- `Delete`, or card menu `Move to Trash` with the count, or the delete button in the card header. [card-menu](../../ui-mocks/cards/card-menu/), [destructive-dialogs](../../ui-mocks/dialogs/destructive-dialogs/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
+- Drag onto the Trash rail. [root-rails-and-panels](../../ui-mocks/screen-structure/root-rails-and-panels/), [PRD §8.3 What roots change](../../PRD.md#83--what-roots-change).
 
 ## Program way
 

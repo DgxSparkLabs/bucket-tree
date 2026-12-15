@@ -1,6 +1,6 @@
 # Try the live-session relay again
 
-Group: Live session. Back to the [action list](./README.md).
+Group: Live session. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user asks again after the app could not reach the relay.
 
 Verdict: yes.
 
-- In the Save and share panel the *Start* button is disabled. The row reads *Can't reach the relay right now. Your board is fine; only starting a session needs it.* with *Try again*. [save-and-share-panel](../../ui-mocks/save-and-share-panel/), [PRD §10 The session](../../PRD.md#the-session).
+- In the Save and share panel the *Start* button is disabled. The row reads *Can't reach the relay right now. Your board is fine; only starting a session needs it.* with *Try again*. [save-and-share-panel](../../ui-mocks/saving-and-sharing/save-and-share-panel/), [PRD §10 The session](../../PRD.md#the-session).
 
 ## Program way
 
@@ -30,4 +30,4 @@ Category: to be filled from the multiplayer and undo review
 
 ## Open points
 
-- The PRD text does not name the *Try again* button. The mock README does. See [start-live-session](./start-live-session.md).
+- The PRD text does not name the *Try again* button. The mock README does. See [start-live-session](start-live-session.md).

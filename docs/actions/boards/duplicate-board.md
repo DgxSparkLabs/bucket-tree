@@ -1,6 +1,6 @@
 # Duplicate a board
 
-Group: Boards. Back to the [action list](./README.md).
+Group: Boards. Back to the [action list](README.md).
 
 ## What it does
 

@@ -1,6 +1,6 @@
 # Open a file as a separate board
 
-Group: Saving and sharing. Back to the [action list](./README.md).
+Group: Saving and sharing. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user opens a file as its own board with a new identity.
 
 Verdict: yes.
 
-- Hold `Shift` while dropping, or choose `Open as a separate board`. [file-drop-overlay](../../ui-mocks/file-drop-overlay/), [same-board-dialog](../../ui-mocks/same-board-dialog/), [PRD §9.8 Boards](../../PRD.md#98--boards).
+- Hold `Shift` while dropping, or choose `Open as a separate board`. [file-drop-overlay](../../ui-mocks/saving-and-sharing/file-drop-overlay/), [same-board-dialog](../../ui-mocks/boards/same-board-dialog/), [PRD §9.8 Boards](../../PRD.md#98--boards).
 
 ## Program way
 

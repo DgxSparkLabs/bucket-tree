@@ -1,6 +1,6 @@
 # Clear one render field, or all of them
 
-Group: Buckets. Back to the [action list](./README.md).
+Group: Buckets. Back to the [action list](README.md).
 
 ## What it does
 

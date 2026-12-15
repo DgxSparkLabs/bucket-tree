@@ -1,6 +1,6 @@
 # Duplicate buckets
 
-Group: Buckets. Back to the [action list](./README.md).
+Group: Buckets. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user makes a copy of the selected buckets next to the originals.
 
 Verdict: yes.
 
-- Card menu, `Duplicate` with the count (for example `Duplicate 6`). [card-menu](../../ui-mocks/card-menu/), [PRD §9.1 The card menu](../../PRD.md#the-card-menu).
+- Card menu, `Duplicate` with the count (for example `Duplicate 6`). [card-menu](../../ui-mocks/cards/card-menu/), [PRD §9.1 The card menu](../../PRD.md#the-card-menu).
 - `Ctrl+D`. [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
 
 ## Program way

@@ -1,6 +1,6 @@
 # Resolve a key conflict
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user decides what happens when a new chord is already in use, or the browser
 
 Verdict: yes.
 
-- In the rebind panel, a chord in use shows *Ctrl+D is already 'duplicate' in BOARD.* with *Use it here and unbind duplicate* and *Cancel*. A chord the browser claims is refused with the reason, for example *Ctrl+T opens a browser tab and never reaches the page*. [keyboard-rebind-panel](../../ui-mocks/keyboard-rebind-panel/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
+- In the rebind panel, a chord in use shows *Ctrl+D is already 'duplicate' in BOARD.* with *Use it here and unbind duplicate* and *Cancel*. A chord the browser claims is refused with the reason, for example *Ctrl+T opens a browser tab and never reaches the page*. [keyboard-rebind-panel](../../ui-mocks/keyboard/keyboard-rebind-panel/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
 
 ## Program way
 

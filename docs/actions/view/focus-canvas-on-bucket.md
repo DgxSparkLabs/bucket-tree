@@ -1,6 +1,6 @@
 # Focus a canvas on one bucket
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user makes one canvas panel show only one bucket and its subtree.
 
 Verdict: yes.
 
-- Panel `⋮` menu, `Focus here`. Or double-click a card background. Or drag a bucket onto another canvas panel's header. [canvas-header](../../ui-mocks/canvas-header/), [PRD §9.2 Scoping a canvas](../../PRD.md#scoping-a-canvas-to-a-subtree).
+- Panel `⋮` menu, `Focus here`. Or double-click a card background. Or drag a bucket onto another canvas panel's header. [canvas-header](../../ui-mocks/canvas/canvas-header/), [PRD §9.2 Scoping a canvas](../../PRD.md#scoping-a-canvas-to-a-subtree).
 
 ## Program way
 
@@ -32,4 +32,4 @@ Category: to be filled from the multiplayer and undo review
 
 ## Open points
 
-- Which §11 member sets a panel focus is not stated. `focusNode` has no signature in §11. See also [centre-on-selection](./centre-on-selection.md), which reads it as a centring call.
+- Which §11 member sets a panel focus is not stated. `focusNode` has no signature in §11. See also [centre-on-selection](centre-on-selection.md), which reads it as a centring call.

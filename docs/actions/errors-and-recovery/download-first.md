@@ -1,6 +1,6 @@
 # Download first, before a big or final act
 
-Group: Errors and recovery. Back to the [action list](./README.md).
+Group: Errors and recovery. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user saves a copy of the board before an act that moves many buckets to Tras
 
 Verdict: yes.
 
-- The button `Download first` in the level 2 dialog (*Move all N buckets to Trash?*) and in the level 3 dialog (*Permanently delete N buckets…*). [destructive-dialogs](../../ui-mocks/destructive-dialogs/), [PRD §9.5 Destructive actions](../../PRD.md#destructive-actions).
+- The button `Download first` in the level 2 dialog (*Move all N buckets to Trash?*) and in the level 3 dialog (*Permanently delete N buckets…*). [destructive-dialogs](../../ui-mocks/dialogs/destructive-dialogs/), [PRD §9.5 Destructive actions](../../PRD.md#destructive-actions).
 
 ## Program way
 

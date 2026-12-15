@@ -1,6 +1,6 @@
 # Open a panel in a new window
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user moves a panel into its own window.
 
 Verdict: yes.
 
-- `⋮ › Open in a new window`, or drag the panel past the edge. [popped-out-window-bar](../../ui-mocks/popped-out-window-bar/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
+- `⋮ › Open in a new window`, or drag the panel past the edge. [popped-out-window-bar](../../ui-mocks/live-session/popped-out-window-bar/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
 
 ## Program way
 

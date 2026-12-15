@@ -1,6 +1,6 @@
 # Clear the selection
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 

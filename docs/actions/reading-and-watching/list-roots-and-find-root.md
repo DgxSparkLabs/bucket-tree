@@ -1,6 +1,6 @@
 # List the roots and find the root of a bucket
 
-Group: Reading and watching. Back to the [action list](./README.md).
+Group: Reading and watching. Back to the [action list](README.md).
 
 ## What it does
 

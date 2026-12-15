@@ -1,6 +1,6 @@
 # Rename a meaning
 
-Group: Meanings and palettes. Back to the [action list](./README.md).
+Group: Meanings and palettes. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user changes the name of a meaning. Every palette and every bucket follows.
 
 Verdict: yes.
 
-- `✎` on the row in the Board meanings screen. [board-meanings](../../ui-mocks/board-meanings/), [PRD §9.5 Board meanings](../../PRD.md#board-meanings).
+- `✎` on the row in the Board meanings screen. [board-meanings](../../ui-mocks/colours/board-meanings/), [PRD §9.5 Board meanings](../../PRD.md#board-meanings).
 
 ## Program way
 

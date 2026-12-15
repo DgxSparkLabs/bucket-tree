@@ -1,6 +1,6 @@
 # Fit the whole board in view
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user zooms and pans so the whole board is visible.
 
 Verdict: yes.
 
-- `Fit` in the canvas toolbar. It also fades in by itself when the user is lost. [canvas-navigation](../../ui-mocks/canvas-navigation/), [canvas-empty-states](../../ui-mocks/canvas-empty-states/), [PRD §9.2 The canvas](../../PRD.md#92--the-canvas).
+- `Fit` in the canvas toolbar. It also fades in by itself when the user is lost. [canvas-navigation](../../ui-mocks/canvas/canvas-navigation/), [canvas-empty-states](../../ui-mocks/canvas/canvas-empty-states/), [PRD §9.2 The canvas](../../PRD.md#92--the-canvas).
 
 ## Program way
 

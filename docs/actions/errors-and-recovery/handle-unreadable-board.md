@@ -1,6 +1,6 @@
 # Handle a board that cannot be read
 
-Group: Errors and recovery. Back to the [action list](./README.md).
+Group: Errors and recovery. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user chooses what happens to a stored board that cannot be read.
 
 Verdict: yes.
 
-- A dialog on load. Buttons: `Copy the raw text`, `Start fresh`, `Try again`. [unreadable-board-dialog](../../ui-mocks/unreadable-board-dialog/), [PRD §9.6 A board that cannot be read](../../PRD.md#a-board-that-cannot-be-read).
+- A dialog on load. Buttons: `Copy the raw text`, `Start fresh`, `Try again`. [unreadable-board-dialog](../../ui-mocks/persistence/unreadable-board-dialog/), [PRD §9.6 A board that cannot be read](../../PRD.md#a-board-that-cannot-be-read).
 
 ## Program way
 

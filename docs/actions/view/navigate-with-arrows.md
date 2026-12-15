@@ -1,6 +1,6 @@
 # Walk through the tree with the arrow keys
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user walks through the tree with the keyboard.
 
 Verdict: yes.
 
-- `↑ ↓` previous or next sibling. `← →` collapse or go to parent, expand or go to first child. `Home` and `End`. [keyboard-overlay](../../ui-mocks/keyboard-overlay/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
+- `↑ ↓` previous or next sibling. `← →` collapse or go to parent, expand or go to first child. `Home` and `End`. [keyboard-overlay](../../ui-mocks/keyboard/keyboard-overlay/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
 
 ## Program way
 

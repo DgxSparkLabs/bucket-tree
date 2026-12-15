@@ -1,6 +1,6 @@
 # Take ownership of the board in a popped-out window
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user makes a popped-out window the one that writes, after the main window cl
 
 Verdict: yes.
 
-- The control name `Take ownership` comes from the mock README. The PRD paragraph names no control. `Take ownership` on the strip of the popped-out window, shown when the main window is gone. [popped-out-window-bar](../../ui-mocks/popped-out-window-bar/), [PRD §10, bold paragraph *Within one origin, one window writes at a time*, line 3481 under *After a merge*](../../PRD.md#after-a-merge-the-user-is-told-what-it-cost).
+- The control name `Take ownership` comes from the mock README. The PRD paragraph names no control. `Take ownership` on the strip of the popped-out window, shown when the main window is gone. [popped-out-window-bar](../../ui-mocks/live-session/popped-out-window-bar/), [PRD §10, bold paragraph *Within one origin, one window writes at a time*, line 3481 under *After a merge*](../../PRD.md#after-a-merge-the-user-is-told-what-it-cost).
 
 ## Program way
 

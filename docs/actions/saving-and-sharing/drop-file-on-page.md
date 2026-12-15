@@ -1,6 +1,6 @@
 # Drop a file on the page
 
-Group: Saving and sharing. Back to the [action list](./README.md).
+Group: Saving and sharing. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user drags a .json file onto the page. By default its buckets are added to t
 
 Verdict: yes.
 
-- Drag a file over the page. The overlay names both ways and swaps live when Shift is held. A file that is not JSON is refused with a grey overlay, and several files are refused. [file-drop-overlay](../../ui-mocks/file-drop-overlay/), [PRD §9.5 Opening a file](../../PRD.md#opening-a-file-and-merging).
+- Drag a file over the page. The overlay names both ways and swaps live when Shift is held. A file that is not JSON is refused with a grey overlay, and several files are refused. [file-drop-overlay](../../ui-mocks/saving-and-sharing/file-drop-overlay/), [PRD §9.5 Opening a file](../../PRD.md#opening-a-file-and-merging).
 
 ## Program way
 

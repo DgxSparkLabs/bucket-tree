@@ -1,6 +1,6 @@
 # Drop the view that arrived with a link
 
-Group: Saving and sharing. Back to the [action list](./README.md).
+Group: Saving and sharing. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user returns to their own view after opening a shared one.
 
 Verdict: yes.
 
-- `Show everything` on the arrival bar. [share-view-arrival-bar](../../ui-mocks/share-view-arrival-bar/), [PRD §9.7 Where a sender's view lands](../../PRD.md#where-a-senders-view-lands-on-a-recipients-panels).
+- `Show everything` on the arrival bar. [share-view-arrival-bar](../../ui-mocks/saving-and-sharing/share-view-arrival-bar/), [PRD §9.7 Where a sender's view lands](../../PRD.md#where-a-senders-view-lands-on-a-recipients-panels).
 
 ## Program way
 

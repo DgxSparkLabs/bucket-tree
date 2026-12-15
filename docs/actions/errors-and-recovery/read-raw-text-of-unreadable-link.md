@@ -1,6 +1,6 @@
 # Read the raw text of a link that could not be read
 
-Group: Errors and recovery. Back to the [action list](./README.md).
+Group: Errors and recovery. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user sees the raw text of a share link that the app could not decode. The bo
 
 Verdict: yes.
 
-- A bar offers the raw text. [link-unreadable-bar](../../ui-mocks/link-unreadable-bar/), [PRD §9.8 Booting with a share link](../../PRD.md#booting-with-a-share-link).
+- A bar offers the raw text. [link-unreadable-bar](../../ui-mocks/boards/link-unreadable-bar/), [PRD §9.8 Booting with a share link](../../PRD.md#booting-with-a-share-link).
 
 ## Program way
 

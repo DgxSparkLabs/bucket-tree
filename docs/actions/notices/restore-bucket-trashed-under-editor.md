@@ -1,6 +1,6 @@
 # Restore a bucket that a co-editor trashed under you
 
-Group: Notices. Back to the [action list](./README.md).
+Group: Notices. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user brings back a bucket that another person moved to Trash while the user 
 
 Verdict: yes.
 
-- `Restore it` on the bar *Dana moved this to Trash. Your edits are kept there.* The user's open field stays open. [live-session-notices](../../ui-mocks/live-session-notices/), [PRD §10 Conflicts people can see](../../PRD.md#conflicts-people-can-see).
+- `Restore it` on the bar *Dana moved this to Trash. Your edits are kept there.* The user's open field stays open. [live-session-notices](../../ui-mocks/live-session/live-session-notices/), [PRD §10 Conflicts people can see](../../PRD.md#conflicts-people-can-see).
 
 ## Program way
 

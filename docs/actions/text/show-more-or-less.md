@@ -1,6 +1,6 @@
 # Show more or less of one card body
 
-Group: Text. Back to the [action list](./README.md).
+Group: Text. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user expands or folds one card body with a link under the text.
 
 Verdict: yes.
 
-- The `more` and `less` link under the body. It switches between three lines and full only. [card](../../ui-mocks/card/), [PRD §9.1 Text state](../../PRD.md#text-state).
+- The `more` and `less` link under the body. It switches between three lines and full only. [card](../../ui-mocks/cards/card/), [PRD §9.1 Text state](../../PRD.md#text-state).
 
 ## Program way
 

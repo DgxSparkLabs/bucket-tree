@@ -1,6 +1,6 @@
 # Add a file to the board as new buckets
 
-Group: Saving and sharing. Back to the [action list](./README.md).
+Group: Saving and sharing. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user brings the buckets of a file into the board as copies.
 
 Verdict: yes.
 
-- Open a file by the picker, a drop anywhere on the page, or pasted JSON. Choose `Add as copies`. [open-file-dialog](../../ui-mocks/open-file-dialog/), [file-drop-overlay](../../ui-mocks/file-drop-overlay/), [PRD §9.5 Opening a file, and merging](../../PRD.md#opening-a-file-and-merging), [PRD §9.7 Saving and sharing](../../PRD.md#97--saving-and-sharing).
+- Open a file by the picker, a drop anywhere on the page, or pasted JSON. Choose `Add as copies`. [open-file-dialog](../../ui-mocks/dialogs/open-file-dialog/), [file-drop-overlay](../../ui-mocks/saving-and-sharing/file-drop-overlay/), [PRD §9.5 Opening a file, and merging](../../PRD.md#opening-a-file-and-merging), [PRD §9.7 Saving and sharing](../../PRD.md#97--saving-and-sharing).
 
 ## Program way
 

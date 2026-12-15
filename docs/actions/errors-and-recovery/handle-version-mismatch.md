@@ -1,6 +1,6 @@
 # Handle a board saved by a different version
 
-Group: Errors and recovery. Back to the [action list](./README.md).
+Group: Errors and recovery. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user chooses what happens to a stored board that another version of the app 
 
 Verdict: yes.
 
-- A dialog on load. Buttons: `Download it`, `Open it anyway` (the default), `Start fresh`. [version-mismatch-dialog](../../ui-mocks/version-mismatch-dialog/), [PRD §9.6 A board saved by a different version](../../PRD.md#a-board-saved-by-a-different-version).
+- A dialog on load. Buttons: `Download it`, `Open it anyway` (the default), `Start fresh`. [version-mismatch-dialog](../../ui-mocks/persistence/version-mismatch-dialog/), [PRD §9.6 A board saved by a different version](../../PRD.md#a-board-saved-by-a-different-version).
 
 ## Program way
 

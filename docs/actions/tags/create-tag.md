@@ -1,6 +1,6 @@
 # Create a tag
 
-Group: Tags. Back to the [action list](./README.md).
+Group: Tags. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user makes a new tag, optionally under another tag.
 
 Verdict: yes.
 
-- Type a name in the tag picker and press `Create`. The item reads `+ Create "rev"` and shows only when no tag has that exact name. [tag-picker](../../ui-mocks/tag-picker/), [PRD §9.3 Tags](../../PRD.md#tags).
+- Type a name in the tag picker and press `Create`. The item reads `+ Create "rev"` and shows only when no tag has that exact name. [tag-picker](../../ui-mocks/outline/tag-picker/), [PRD §9.3 Tags](../../PRD.md#tags).
 
 ## Program way
 

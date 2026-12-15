@@ -1,6 +1,6 @@
 # Search Archive and Trash
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user adds Archive or Trash to the places the filter looks in.
 
 Verdict: yes.
 
-- Separate toggles in the search options. Both are off by default. [search-options](../../ui-mocks/search-options/), [PRD §9.3 Filtering](../../PRD.md#filtering).
+- Separate toggles in the search options. Both are off by default. [search-options](../../ui-mocks/outline/search-options/), [PRD §9.3 Filtering](../../PRD.md#filtering).
 
 ## Program way
 

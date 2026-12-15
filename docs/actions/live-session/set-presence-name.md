@@ -1,6 +1,6 @@
 # Set the name shown in a session
 
-Group: Live session. Back to the [action list](./README.md).
+Group: Live session. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user types the name others see beside their cursor.
 
 Verdict: no.
 
-- The PRD names the field and no control. [PRD §10 Presence](../../PRD.md#presence), [presence](../../ui-mocks/presence/).
+- The PRD names the field and no control. [PRD §10 Presence](../../PRD.md#presence), [presence](../../ui-mocks/live-session/presence/).
 
 ## Program way
 

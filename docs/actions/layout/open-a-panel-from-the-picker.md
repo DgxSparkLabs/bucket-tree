@@ -1,6 +1,6 @@
 # Open a panel from the panel picker
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user opens a panel in an empty spot, moves an open panel there, or adds a se
 
 Verdict: yes.
 
-- The panel picker, titled *Open a panel here*, lists every panel. Choosing a closed panel opens it there. Choosing an open panel (*(open →)*) moves it there. Choosing Canvas when one is open adds a second canvas (*(2 open)*, *+ a second*). [panel-picker](../../ui-mocks/panel-picker/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
+- The panel picker, titled *Open a panel here*, lists every panel. Choosing a closed panel opens it there. Choosing an open panel (*(open →)*) moves it there. Choosing Canvas when one is open adds a second canvas (*(2 open)*, *+ a second*). [panel-picker](../../ui-mocks/panels-and-layout/panel-picker/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
 
 ## Program way
 
@@ -33,4 +33,4 @@ Category: to be filled from the multiplayer and undo review
 ## Open points
 
 - The row order, and whether the title shows when all panels are open, are drafts (mock README).
-- See also [hide-or-show-panel](./hide-or-show-panel.md) and [choose-another-panel](./choose-another-panel.md).
+- See also [hide-or-show-panel](hide-or-show-panel.md) and [choose-another-panel](choose-another-panel.md).

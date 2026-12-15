@@ -1,6 +1,6 @@
 # Zoom one panel to fill the space
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user enlarges one panel and returns later.
 
 Verdict: yes.
 
-- Double-click its header, or `⋮ › Zoom`. [panel-interactions](../../ui-mocks/panel-interactions/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
+- Double-click its header, or `⋮ › Zoom`. [panel-interactions](../../ui-mocks/panels-and-layout/panel-interactions/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
 
 ## Program way
 

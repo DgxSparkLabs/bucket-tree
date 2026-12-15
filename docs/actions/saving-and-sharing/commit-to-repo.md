@@ -1,6 +1,6 @@
 # Commit the board to a repo
 
-Group: Saving and sharing. Back to the [action list](./README.md).
+Group: Saving and sharing. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user sends the board to a GitHub repo, as plain or compressed text.
 
 Verdict: yes.
 
-- `Commit to repo` and `Commit compressed` in Save and share, with a size meter. [save-and-share-panel](../../ui-mocks/save-and-share-panel/), [PRD §9.7 Saving and sharing](../../PRD.md#97--saving-and-sharing).
+- `Commit to repo` and `Commit compressed` in Save and share, with a size meter. [save-and-share-panel](../../ui-mocks/saving-and-sharing/save-and-share-panel/), [PRD §9.7 Saving and sharing](../../PRD.md#97--saving-and-sharing).
 
 ## Program way
 

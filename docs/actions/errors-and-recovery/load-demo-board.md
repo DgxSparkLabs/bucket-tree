@@ -1,6 +1,6 @@
 # Load the demo board
 
-Group: Errors and recovery. Back to the [action list](./README.md).
+Group: Errors and recovery. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user replaces the board with the demo board. A dialog first asks for confirm
 
 Verdict: yes.
 
-- The `Demo` button gets the same dialog as moving everything to Trash: *Move all N buckets to Trash?* [destructive-dialogs](../../ui-mocks/destructive-dialogs/), [PRD §9.5 Destructive actions](../../PRD.md#destructive-actions).
+- The `Demo` button gets the same dialog as moving everything to Trash: *Move all N buckets to Trash?* [destructive-dialogs](../../ui-mocks/dialogs/destructive-dialogs/), [PRD §9.5 Destructive actions](../../PRD.md#destructive-actions).
 
 ## Program way
 

@@ -1,6 +1,6 @@
 # Delete a tag
 
-Group: Tags. Back to the [action list](./README.md).
+Group: Tags. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user removes a tag. The product states how many buckets use it and what happ
 
 Verdict: yes.
 
-- Delete from the tag picker. A dialog states the count, including archived and trashed buckets, and offers remove-from-those or remap. A tag with children offers to promote them or delete the subtree. [tag-delete-dialogs](../../ui-mocks/tag-delete-dialogs/), [PRD §9.3 Tags](../../PRD.md#tags).
+- Delete from the tag picker. A dialog states the count, including archived and trashed buckets, and offers remove-from-those or remap. A tag with children offers to promote them or delete the subtree. [tag-delete-dialogs](../../ui-mocks/outline/tag-delete-dialogs/), [PRD §9.3 Tags](../../PRD.md#tags).
 
 ## Program way
 

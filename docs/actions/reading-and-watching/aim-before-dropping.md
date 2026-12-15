@@ -1,6 +1,6 @@
 # Ask what a drop would do
 
-Group: Reading and watching. Back to the [action list](./README.md).
+Group: Reading and watching. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ An agent asks what a drop at a point on the screen would do, before it does anyt
 
 Verdict: no.
 
-None yet — a person sees the drop indicator ([canvas-drop-indicator](../../ui-mocks/canvas-drop-indicator/)).
+None yet — a person sees the drop indicator ([canvas-drop-indicator](../../ui-mocks/canvas/canvas-drop-indicator/)).
 
 ## Program way
 

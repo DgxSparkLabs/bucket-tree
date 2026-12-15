@@ -1,6 +1,6 @@
 # Open a root rail in place
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user opens the Archive or Trash rail at the foot of the Outline to see what 
 
 Verdict: yes.
 
-- Click the rail. It opens in place and lists what it holds. The panel for the root opens beside it and the rail stays. [root-rails-and-panels](../../ui-mocks/root-rails-and-panels/), [PRD §9.0 Roots appear twice](../../PRD.md#roots-appear-twice-and-that-is-the-design).
+- Click the rail. It opens in place and lists what it holds. The panel for the root opens beside it and the rail stays. [root-rails-and-panels](../../ui-mocks/screen-structure/root-rails-and-panels/), [PRD §9.0 Roots appear twice](../../PRD.md#roots-appear-twice-and-that-is-the-design).
 
 ## Program way
 

@@ -1,6 +1,6 @@
 # Cut a bucket
 
-Group: Moving. Back to the [action list](./README.md).
+Group: Moving. Back to the [action list](README.md).
 
 ## What it does
 

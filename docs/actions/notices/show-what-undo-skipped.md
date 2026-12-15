@@ -1,6 +1,6 @@
 # Show what an undo skipped
 
-Group: Notices. Back to the [action list](./README.md).
+Group: Notices. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user sees which parts of their undo did not apply because someone else chang
 
 Verdict: yes.
 
-- `show it` on the notice *Undid colour on Review. Title not undone: Dana changed it after you.* [live-session-notices](../../ui-mocks/live-session-notices/), [PRD §10 Undo with several people](../../PRD.md#undo-with-several-people).
+- `show it` on the notice *Undid colour on Review. Title not undone: Dana changed it after you.* [live-session-notices](../../ui-mocks/live-session/live-session-notices/), [PRD §10 Undo with several people](../../PRD.md#undo-with-several-people).
 
 ## Program way
 

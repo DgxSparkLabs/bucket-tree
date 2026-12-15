@@ -1,6 +1,6 @@
 # Filter by tag
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user shows only buckets with chosen tags.
 
 Verdict: yes.
 
-- The tag picker in the filter. [tag-picker](../../ui-mocks/tag-picker/), [filter-bar](../../ui-mocks/filter-bar/), [PRD §9.3 Filtering](../../PRD.md#filtering).
+- The tag picker in the filter. [tag-picker](../../ui-mocks/outline/tag-picker/), [filter-bar](../../ui-mocks/outline/filter-bar/), [PRD §9.3 Filtering](../../PRD.md#filtering).
 
 ## Program way
 

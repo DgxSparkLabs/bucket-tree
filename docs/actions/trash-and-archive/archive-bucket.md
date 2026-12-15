@@ -1,6 +1,6 @@
 # Archive buckets
 
-Group: Trash and archive. Back to the [action list](./README.md).
+Group: Trash and archive. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user puts finished buckets away to keep them.
 
 Verdict: yes.
 
-- `Ctrl+Shift+A`, or card menu `Archive`, or drag onto the Archive rail. [card-menu](../../ui-mocks/card-menu/), [PRD §8.3 Archive is not Trash](../../PRD.md#archive-is-not-trash), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
+- `Ctrl+Shift+A`, or card menu `Archive`, or drag onto the Archive rail. [card-menu](../../ui-mocks/cards/card-menu/), [PRD §8.3 Archive is not Trash](../../PRD.md#archive-is-not-trash), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
 
 ## Program way
 

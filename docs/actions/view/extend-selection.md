@@ -1,6 +1,6 @@
 # Extend the selection with the keyboard
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user grows the selection one bucket at a time without the mouse.
 
 Verdict: yes.
 
-- `Shift+↑` and `Shift+↓`. [keyboard-overlay](../../ui-mocks/keyboard-overlay/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
+- `Shift+↑` and `Shift+↓`. [keyboard-overlay](../../ui-mocks/keyboard/keyboard-overlay/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
 
 ## Program way
 

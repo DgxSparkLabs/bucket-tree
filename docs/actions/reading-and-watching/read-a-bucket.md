@@ -1,6 +1,6 @@
 # Read a bucket and its place in the tree
 
-Group: Reading and watching. Back to the [action list](./README.md).
+Group: Reading and watching. Back to the [action list](README.md).
 
 ## What it does
 

@@ -1,6 +1,6 @@
 # Try a custom colour on a bucket
 
-Group: Meanings and palettes. Back to the [action list](./README.md).
+Group: Meanings and palettes. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user picks any colour for a bucket. It becomes a try: a meaning with no name
 
 Verdict: yes.
 
-- `Custom…` in the colour menu. A picker and hex field with Cancel and Apply. If a meaning is very close, a blue box offers `Use <name>` or `Keep mine`. [custom-colour-dialog](../../ui-mocks/custom-colour-dialog/), [colour-menu](../../ui-mocks/colour-menu/), [PRD §9.1 The colour picker](../../PRD.md#the-colour-picker).
+- `Custom…` in the colour menu. A picker and hex field with Cancel and Apply. If a meaning is very close, a blue box offers `Use <name>` or `Keep mine`. [custom-colour-dialog](../../ui-mocks/colours/custom-colour-dialog/), [colour-menu](../../ui-mocks/colours/colour-menu/), [PRD §9.1 The colour picker](../../PRD.md#the-colour-picker).
 
 ## Program way
 

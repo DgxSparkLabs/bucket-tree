@@ -1,6 +1,6 @@
 # Download the board as a file
 
-Group: Saving and sharing. Back to the [action list](./README.md).
+Group: Saving and sharing. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user saves the board as a JSON file.
 
 Verdict: yes.
 
-- `Download file` in Save and share. [save-and-share-panel](../../ui-mocks/save-and-share-panel/), [PRD §9.7 Saving and sharing](../../PRD.md#97--saving-and-sharing).
+- `Download file` in Save and share. [save-and-share-panel](../../ui-mocks/saving-and-sharing/save-and-share-panel/), [PRD §9.7 Saving and sharing](../../PRD.md#97--saving-and-sharing).
 
 ## Program way
 

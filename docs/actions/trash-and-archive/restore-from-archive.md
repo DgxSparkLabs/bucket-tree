@@ -1,6 +1,6 @@
 # Restore buckets from Archive
 
-Group: Trash and archive. Back to the [action list](./README.md).
+Group: Trash and archive. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user brings an archived bucket back to the board.
 
 Verdict: yes.
 
-- Drag it out of the Archive rail or panel. [trash-and-archive-panels](../../ui-mocks/trash-and-archive-panels/), [PRD §9.3 Trash, Archive and Checkpoints panels](../../PRD.md#the-trash-archive-and-checkpoints-panels).
+- Drag it out of the Archive rail or panel. [trash-and-archive-panels](../../ui-mocks/outline/trash-and-archive-panels/), [PRD §9.3 Trash, Archive and Checkpoints panels](../../PRD.md#the-trash-archive-and-checkpoints-panels).
 
 ## Program way
 

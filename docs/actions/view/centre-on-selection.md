@@ -1,6 +1,6 @@
 # Centre the view on a bucket
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user brings a bucket to the middle of the canvas.
 
 Verdict: yes.
 
-- Key `F`. Click an Outline row. `centre on card` in the References panel. [PRD §9.11 Keyboard](../../PRD.md#911--keyboard), [PRD §9.3 The Outline panel](../../PRD.md#93--the-outline-panel), [references-panel](../../ui-mocks/references-panel/).
+- Key `F`. Click an Outline row. `centre on card` in the References panel. [PRD §9.11 Keyboard](../../PRD.md#911--keyboard), [PRD §9.3 The Outline panel](../../PRD.md#93--the-outline-panel), [references-panel](../../ui-mocks/references/references-panel/).
 
 ## Program way
 

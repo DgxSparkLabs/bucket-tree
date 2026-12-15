@@ -1,6 +1,6 @@
 # Move a bucket back after a conflict
 
-Group: Live session. Back to the [action list](./README.md).
+Group: Live session. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user undoes the loss of their own move when another person moved the same bu
 
 Verdict: yes.
 
-- `Move it back` on the toast *Sam moved Review to Rejected just after you*. [live-session-notices](../../ui-mocks/live-session-notices/), [PRD §10 Conflicts people can see](../../PRD.md#conflicts-people-can-see).
+- `Move it back` on the toast *Sam moved Review to Rejected just after you*. [live-session-notices](../../ui-mocks/live-session/live-session-notices/), [PRD §10 Conflicts people can see](../../PRD.md#conflicts-people-can-see).
 
 ## Program way
 

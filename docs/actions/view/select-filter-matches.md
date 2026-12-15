@@ -1,6 +1,6 @@
 # Select the filter matches
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user turns the matches of a query into a selection, then works with the set.
 
 Verdict: yes.
 
-- The `Select N` button beside Clear, or `Enter` in the filter box. `Shift+Enter` or `Shift+A` adds to the selection. `A` selects. [select-matches](../../ui-mocks/select-matches/), [PRD §9.3 Filtering](../../PRD.md#filtering), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
+- The `Select N` button beside Clear, or `Enter` in the filter box. `Shift+Enter` or `Shift+A` adds to the selection. `A` selects. [select-matches](../../ui-mocks/outline/select-matches/), [PRD §9.3 Filtering](../../PRD.md#filtering), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
 
 ## Program way
 

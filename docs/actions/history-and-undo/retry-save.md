@@ -1,6 +1,6 @@
 # Retry after a failed save
 
-Group: History and undo. Back to the [action list](./README.md).
+Group: History and undo. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The app retries a save that failed because storage is full. The user can also as
 
 Verdict: yes.
 
-- The red bar retries on the next user action, at most once every thirty seconds. It offers `Download a backup` ([download-backup-from-failed-save](../errors-and-recovery/download-backup-from-failed-save.md)) and `Free up space` ([free-up-space](../errors-and-recovery/free-up-space.md)). The bar cannot be dismissed. [autosave-failed-bar](../../ui-mocks/autosave-failed-bar/), [free-up-space-dialog](../../ui-mocks/free-up-space-dialog/), [PRD §9.6 When a write fails](../../PRD.md#when-a-write-fails).
+- The red bar retries on the next user action, at most once every thirty seconds. It offers `Download a backup` ([download-backup-from-failed-save](../errors-and-recovery/download-backup-from-failed-save.md)) and `Free up space` ([free-up-space](../errors-and-recovery/free-up-space.md)). The bar cannot be dismissed. [autosave-failed-bar](../../ui-mocks/persistence/autosave-failed-bar/), [free-up-space-dialog](../../ui-mocks/persistence/free-up-space-dialog/), [PRD §9.6 When a write fails](../../PRD.md#when-a-write-fails).
 
 ## Program way
 

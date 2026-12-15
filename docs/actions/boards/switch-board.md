@@ -1,6 +1,6 @@
 # Switch to another board
 
-Group: Boards. Back to the [action list](./README.md).
+Group: Boards. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user opens another board from the list.
 
 Verdict: yes.
 
-- Board switcher in the toolbar. Click a board. A board held by another window is focused there. [board-switcher](../../ui-mocks/board-switcher/), [PRD §9.8 Boards](../../PRD.md#98--boards).
+- Board switcher in the toolbar. Click a board. A board held by another window is focused there. [board-switcher](../../ui-mocks/boards/board-switcher/), [PRD §9.8 Boards](../../PRD.md#98--boards).
 
 ## Program way
 

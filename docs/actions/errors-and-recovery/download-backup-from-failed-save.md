@@ -1,6 +1,6 @@
 # Download a backup from the failed-save bar
 
-Group: Errors and recovery. Back to the [action list](./README.md).
+Group: Errors and recovery. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user saves the board as a file while the browser cannot store it.
 
 Verdict: yes.
 
-- *Download a backup* in the red failed-save bar. The bar cannot be dismissed. [autosave-failed-bar](../../ui-mocks/autosave-failed-bar/), [PRD §9.6 When a write fails](../../PRD.md#when-a-write-fails).
+- *Download a backup* in the red failed-save bar. The bar cannot be dismissed. [autosave-failed-bar](../../ui-mocks/persistence/autosave-failed-bar/), [PRD §9.6 When a write fails](../../PRD.md#when-a-write-fails).
 
 ## Program way
 

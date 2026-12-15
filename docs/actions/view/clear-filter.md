@@ -1,6 +1,6 @@
 # Clear the filter
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user removes the query, or one kind of criterion.
 
 Verdict: yes.
 
-- `Clear` in the filter bar. Each kind can be cleared on its own. [filter-bar](../../ui-mocks/filter-bar/), [PRD §9.3 Filtering](../../PRD.md#filtering).
+- `Clear` in the filter bar. Each kind can be cleared on its own. [filter-bar](../../ui-mocks/outline/filter-bar/), [PRD §9.3 Filtering](../../PRD.md#filtering).
 
 ## Program way
 

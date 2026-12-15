@@ -1,6 +1,6 @@
 # Undo a palette switch that a co-editor made
 
-Group: Notices. Back to the [action list](./README.md).
+Group: Notices. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user switches the board back to the palette it had before another person swi
 
 Verdict: yes.
 
-- `Undo` on the notice *<name> switched the board to <palette>*. [palette-switch-notice](../../ui-mocks/palette-switch-notice/), [PRD §9.5 Board meanings](../../PRD.md#board-meanings).
+- `Undo` on the notice *<name> switched the board to <palette>*. [palette-switch-notice](../../ui-mocks/colours/palette-switch-notice/), [PRD §9.5 Board meanings](../../PRD.md#board-meanings).
 
 ## Program way
 

@@ -1,6 +1,6 @@
 # Move several buckets at once
 
-Group: Moving. Back to the [action list](./README.md).
+Group: Moving. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user moves a whole selection to one place in a single drop.
 
 Verdict: yes.
 
-- Select several buckets, then drag one of them. Or press the bulk button *Move 6 to…* (see [move-selection-to-bucket](./move-selection-to-bucket.md)). [canvas-selection](../../ui-mocks/canvas-selection/), [canvas-drop-indicator](../../ui-mocks/canvas-drop-indicator/), [PRD §9.2 Selection and moving](../../PRD.md#building-a-selection-and-moving-it).
+- Select several buckets, then drag one of them. Or press the bulk button *Move 6 to…* (see [move-selection-to-bucket](move-selection-to-bucket.md)). [canvas-selection](../../ui-mocks/canvas/canvas-selection/), [canvas-drop-indicator](../../ui-mocks/canvas/canvas-drop-indicator/), [PRD §9.2 Selection and moving](../../PRD.md#building-a-selection-and-moving-it).
 
 ## Program way
 

@@ -1,6 +1,6 @@
 # Open the key assignment panel
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user opens the panel where keys are recorded.
 
 Verdict: yes.
 
-- *Assign keys…* in the keyboard overlay opens the rebind panel. [keyboard-overlay](../../ui-mocks/keyboard-overlay/), [keyboard-rebind-panel](../../ui-mocks/keyboard-rebind-panel/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
+- *Assign keys…* in the keyboard overlay opens the rebind panel. [keyboard-overlay](../../ui-mocks/keyboard/keyboard-overlay/), [keyboard-rebind-panel](../../ui-mocks/keyboard/keyboard-rebind-panel/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
 
 ## Program way
 
@@ -30,4 +30,4 @@ Category: to be filled from the multiplayer and undo review
 
 ## Open points
 
-- See [rebind-key](./rebind-key.md) for the recording itself and [resolve-key-conflict](./resolve-key-conflict.md).
+- See [rebind-key](rebind-key.md) for the recording itself and [resolve-key-conflict](resolve-key-conflict.md).

@@ -1,6 +1,6 @@
 # Merge a file into the board
 
-Group: Saving and sharing. Back to the [action list](./README.md).
+Group: Saving and sharing. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user updates matching buckets from a file and adds the new ones.
 
 Verdict: yes.
 
-- Open a file, choose `Merge`. It is the default. The dialog also offers `Add as copies` and `Skip existing` (adds the new buckets, leaves the matching ones alone). The mock names `Skip existing`, the PRD text does not (GAPS (c)). [open-file-dialog](../../ui-mocks/open-file-dialog/), [PRD §9.5 Opening a file, and merging](../../PRD.md#opening-a-file-and-merging).
+- Open a file, choose `Merge`. It is the default. The dialog also offers `Add as copies` and `Skip existing` (adds the new buckets, leaves the matching ones alone). The mock names `Skip existing`, the PRD text does not (GAPS (c)). [open-file-dialog](../../ui-mocks/dialogs/open-file-dialog/), [PRD §9.5 Opening a file, and merging](../../PRD.md#opening-a-file-and-merging).
 
 ## Program way
 

@@ -1,6 +1,6 @@
 # Reset the view
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user returns the canvas to zoom 1 at its starting position.
 
 Verdict: yes.
 
-- `Reset view` in the canvas toolbar. [canvas-navigation](../../ui-mocks/canvas-navigation/), [PRD §9.2 The canvas](../../PRD.md#92--the-canvas).
+- `Reset view` in the canvas toolbar. [canvas-navigation](../../ui-mocks/canvas/canvas-navigation/), [PRD §9.2 The canvas](../../PRD.md#92--the-canvas).
 
 ## Program way
 

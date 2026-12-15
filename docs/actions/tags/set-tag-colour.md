@@ -1,6 +1,6 @@
 # Set the colour of a tag chip
 
-Group: Tags. Back to the [action list](./README.md).
+Group: Tags. Back to the [action list](README.md).
 
 ## What it does
 

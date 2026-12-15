@@ -1,6 +1,6 @@
 # Show the keys that work here
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user lists the keys for the focused panel.
 
 Verdict: yes.
 
-- `?`. The overlay opens scoped to the focused panel and lists *Available, not assigned*. [keyboard-overlay](../../ui-mocks/keyboard-overlay/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
+- `?`. The overlay opens scoped to the focused panel and lists *Available, not assigned*. [keyboard-overlay](../../ui-mocks/keyboard/keyboard-overlay/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
 
 ## Program way
 

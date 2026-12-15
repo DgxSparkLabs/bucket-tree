@@ -1,6 +1,6 @@
 # Delete a board
 
-Group: Boards. Back to the [action list](./README.md).
+Group: Boards. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user removes a whole board for good. This cannot be undone.
 
 Verdict: yes.
 
-- Delete in the board switcher. The dialog counts the buckets and, separately, those in the board's Trash. `Download it first` is offered, not required. [delete-board-dialog](../../ui-mocks/delete-board-dialog/), [PRD §9.8 Boards](../../PRD.md#98--boards).
+- Delete in the board switcher. The dialog counts the buckets and, separately, those in the board's Trash. `Download it first` is offered, not required. [delete-board-dialog](../../ui-mocks/boards/delete-board-dialog/), [PRD §9.8 Boards](../../PRD.md#98--boards).
 
 ## Program way
 

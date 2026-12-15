@@ -1,6 +1,6 @@
 # Add a tag to buckets
 
-Group: Tags. Back to the [action list](./README.md).
+Group: Tags. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user puts a tag on the selected buckets.
 
 Verdict: yes.
 
-- Card menu `Tag…`, or the `+` on a card's tag row, or the key `T` (named in the tag-picker mock only; §9.11 does not list it). Tick the tag in the picker. [tag-picker](../../ui-mocks/tag-picker/), [card-menu](../../ui-mocks/card-menu/), [PRD §9.3 Tags](../../PRD.md#tags).
+- Card menu `Tag…`, or the `+` on a card's tag row, or the key `T` (named in the tag-picker mock only; §9.11 does not list it). Tick the tag in the picker. [tag-picker](../../ui-mocks/outline/tag-picker/), [card-menu](../../ui-mocks/cards/card-menu/), [PRD §9.3 Tags](../../PRD.md#tags).
 
 ## Program way
 

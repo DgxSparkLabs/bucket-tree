@@ -1,6 +1,6 @@
 # Move a tag under another tag
 
-Group: Tags. Back to the [action list](./README.md).
+Group: Tags. Back to the [action list](README.md).
 
 ## What it does
 

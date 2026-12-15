@@ -1,6 +1,6 @@
 # Follow a reference chip
 
-Group: References. Back to the [action list](./README.md).
+Group: References. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user acts on a reference chip shown in a body.
 
 Verdict: yes.
 
-- Click a chip. A trashed target offers `Restore`. An archived target jumps to it. [reference-chips](../../ui-mocks/reference-chips/), [PRD §9.9 References](../../PRD.md#99--references).
+- Click a chip. A trashed target offers `Restore`. An archived target jumps to it. [reference-chips](../../ui-mocks/references/reference-chips/), [PRD §9.9 References](../../PRD.md#99--references).
 
 ## Program way
 

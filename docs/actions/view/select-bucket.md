@@ -1,6 +1,6 @@
 # Select buckets
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,8 +10,8 @@ The user selects one bucket, adds to the selection, or selects a range.
 
 Verdict: yes.
 
-- Click a bucket. Toggle-click adds or removes one. Range-click selects everything between the anchor and the click. [canvas-selection](../../ui-mocks/canvas-selection/), [PRD §9.2 Selection and moving](../../PRD.md#building-a-selection-and-moving-it).
-- Click an Outline row. It selects the bucket and moves the canvas to it. [outline-panel](../../ui-mocks/outline-panel/), [PRD §9.3 The Outline panel](../../PRD.md#93--the-outline-panel).
+- Click a bucket. Toggle-click adds or removes one. Range-click selects everything between the anchor and the click. [canvas-selection](../../ui-mocks/canvas/canvas-selection/), [PRD §9.2 Selection and moving](../../PRD.md#building-a-selection-and-moving-it).
+- Click an Outline row. It selects the bucket and moves the canvas to it. [outline-panel](../../ui-mocks/outline/outline-panel/), [PRD §9.3 The Outline panel](../../PRD.md#93--the-outline-panel).
 
 ## Program way
 

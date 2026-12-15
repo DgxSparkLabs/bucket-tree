@@ -1,6 +1,6 @@
 # Repair a tag the library does not have
 
-Group: Tags. Back to the [action list](./README.md).
+Group: Tags. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user fixes a bucket whose tag id has no definition.
 
 Verdict: yes.
 
-- Click the pale chip that shows the raw id. Choose create, remap or drop. [tag-picker](../../ui-mocks/tag-picker/), [PRD §9.3 Tags](../../PRD.md#tags).
+- Click the pale chip that shows the raw id. Choose create, remap or drop. [tag-picker](../../ui-mocks/outline/tag-picker/), [PRD §9.3 Tags](../../PRD.md#tags).
 
 ## Program way
 

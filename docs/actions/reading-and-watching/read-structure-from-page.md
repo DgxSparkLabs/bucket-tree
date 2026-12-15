@@ -1,6 +1,6 @@
 # Read the structure from the page
 
-Group: Reading and watching. Back to the [action list](./README.md).
+Group: Reading and watching. Back to the [action list](README.md).
 
 ## What it does
 

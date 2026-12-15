@@ -1,6 +1,6 @@
 # Replace the board with a file
 
-Group: Saving and sharing. Back to the [action list](./README.md).
+Group: Saving and sharing. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,13 +10,13 @@ The user makes the board equal to the incoming one. Buckets the file lacks go to
 
 Verdict: yes.
 
-- `Replace the board you have` in the same-board dialog. It is never reachable by drag. It is never the default. [same-board-dialog](../../ui-mocks/same-board-dialog/), [PRD §9.8 Boards](../../PRD.md#98--boards).
+- `Replace the board you have` in the same-board dialog. It is never reachable by drag. It is never the default. [same-board-dialog](../../ui-mocks/boards/same-board-dialog/), [PRD §9.8 Boards](../../PRD.md#98--boards).
 
 ## Program way
 
 Verdict: partly (via `setState`).
 
-- `setState` may serve (see [load-saved-state](./load-saved-state.md)). It is listed with no description. [PRD §11 The API](../../PRD.md#11--the-api).
+- `setState` may serve (see [load-saved-state](load-saved-state.md)). It is listed with no description. [PRD §11 The API](../../PRD.md#11--the-api).
 
 ## Rules
 

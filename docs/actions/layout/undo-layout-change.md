@@ -1,6 +1,6 @@
 # Undo a layout change
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user takes back a split, close, resize or move of panels.
 
 Verdict: yes.
 
-- The `Undo` button on the layout toast. No default key. [layout-undo-toast](../../ui-mocks/layout-undo-toast/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
+- The `Undo` button on the layout toast. No default key. [layout-undo-toast](../../ui-mocks/panels-and-layout/layout-undo-toast/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
 
 ## Program way
 

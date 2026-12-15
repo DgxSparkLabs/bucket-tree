@@ -1,6 +1,6 @@
 # Reset all key bindings
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user returns every key to its default.
 
 Verdict: yes.
 
-- `Reset all` in the rebind panel. [keyboard-rebind-panel](../../ui-mocks/keyboard-rebind-panel/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
+- `Reset all` in the rebind panel. [keyboard-rebind-panel](../../ui-mocks/keyboard/keyboard-rebind-panel/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
 
 ## Program way
 

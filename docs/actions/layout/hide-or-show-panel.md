@@ -1,6 +1,6 @@
 # Hide or show a panel
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user closes a panel or brings a closed one back.
 
 Verdict: yes.
 
-- Panel `⋮` menu, or click the collapsed rail. The panel picker lists panels that can open: see [open-a-panel-from-the-picker](./open-a-panel-from-the-picker.md). [panel-picker](../../ui-mocks/panel-picker/), [panel-kinds](../../ui-mocks/panel-kinds/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
+- Panel `⋮` menu, or click the collapsed rail. The panel picker lists panels that can open: see [open-a-panel-from-the-picker](open-a-panel-from-the-picker.md). [panel-picker](../../ui-mocks/panels-and-layout/panel-picker/), [panel-kinds](../../ui-mocks/screen-structure/panel-kinds/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
 
 ## Program way
 

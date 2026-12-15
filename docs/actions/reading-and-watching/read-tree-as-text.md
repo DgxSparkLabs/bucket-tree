@@ -1,6 +1,6 @@
 # Read the tree as indented text
 
-Group: Reading and watching. Back to the [action list](./README.md).
+Group: Reading and watching. Back to the [action list](README.md).
 
 ## What it does
 

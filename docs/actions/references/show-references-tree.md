@@ -1,6 +1,6 @@
 # Show what a bucket links to
 
-Group: References. Back to the [action list](./README.md).
+Group: References. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,8 +10,8 @@ The user sees a tree of the references to and from one bucket.
 
 Verdict: yes.
 
-- References panel: a focus box, `centre on card`, `show` (outgoing, incoming, both), `depth`, `filter`. [references-panel](../../ui-mocks/references-panel/), [PRD §9.9 References](../../PRD.md#99--references).
-- A branch cut off by the depth limit ends in a row "… N more (depth limit)" with an *expand* control. Expand shows that branch one level deeper. [references-panel](../../ui-mocks/references-panel/).
+- References panel: a focus box, `centre on card`, `show` (outgoing, incoming, both), `depth`, `filter`. [references-panel](../../ui-mocks/references/references-panel/), [PRD §9.9 References](../../PRD.md#99--references).
+- A branch cut off by the depth limit ends in a row "… N more (depth limit)" with an *expand* control. Expand shows that branch one level deeper. [references-panel](../../ui-mocks/references/references-panel/).
 
 ## Program way
 

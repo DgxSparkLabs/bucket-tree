@@ -1,6 +1,6 @@
 # Resize a panel
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user changes the size of a panel by dragging its divider.
 
 Verdict: yes.
 
-- Drag the divider. Double-click resets to 50/50. A 2px accent line shows at the minimum. About 40px further the panel snaps to a 24px rail. [panel-interactions](../../ui-mocks/panel-interactions/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
+- Drag the divider. Double-click resets to 50/50. A 2px accent line shows at the minimum. About 40px further the panel snaps to a 24px rail. [panel-interactions](../../ui-mocks/panels-and-layout/panel-interactions/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
 
 ## Program way
 

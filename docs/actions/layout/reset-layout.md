@@ -1,6 +1,6 @@
 # Reset the layout
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user returns the panels to the default arrangement.
 
 Verdict: yes.
 
-- Layouts menu, `Reset layout`. [layouts-menu](../../ui-mocks/layouts-menu/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
+- Layouts menu, `Reset layout`. [layouts-menu](../../ui-mocks/panels-and-layout/layouts-menu/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
 
 ## Program way
 

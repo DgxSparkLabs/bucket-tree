@@ -1,6 +1,6 @@
 # Redo
 
-Group: History and undo. Back to the [action list](./README.md).
+Group: History and undo. Back to the [action list](README.md).
 
 ## What it does
 

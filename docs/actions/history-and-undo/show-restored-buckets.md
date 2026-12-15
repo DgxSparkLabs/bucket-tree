@@ -1,6 +1,6 @@
 # Show the buckets a restore moved
 
-Group: History and undo. Back to the [action list](./README.md).
+Group: History and undo. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user looks at what a restore sent to Trash.
 
 Verdict: yes.
 
-- `Show them` on the restore notice opens Trash filtered to that person's buckets. [restore-notices](../../ui-mocks/restore-notices/), [PRD §9.6 Checkpoints](../../PRD.md#checkpoints).
+- `Show them` on the restore notice opens Trash filtered to that person's buckets. [restore-notices](../../ui-mocks/persistence/restore-notices/), [PRD §9.6 Checkpoints](../../PRD.md#checkpoints).
 
 ## Program way
 

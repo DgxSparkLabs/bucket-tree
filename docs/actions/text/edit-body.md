@@ -1,6 +1,6 @@
 # Edit a bucket body
 
-Group: Text. Back to the [action list](./README.md).
+Group: Text. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user changes the body text of a bucket. A body can hold references to other 
 
 Verdict: yes.
 
-- `Shift+Enter` on the selected bucket, or click the body. While editing, the body shows the raw text. [card](../../ui-mocks/card/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard), [PRD §9.9 References](../../PRD.md#99--references).
+- `Shift+Enter` on the selected bucket, or click the body. While editing, the body shows the raw text. [card](../../ui-mocks/cards/card/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard), [PRD §9.9 References](../../PRD.md#99--references).
 
 ## Program way
 

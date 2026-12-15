@@ -1,6 +1,6 @@
 # Include child tags in the filter
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user chooses whether a ticked tag also matches the tags below it.
 
 Verdict: yes.
 
-- The `include child tags` checkbox in the tag filter. [tag-picker](../../ui-mocks/tag-picker/), [PRD §9.3 Filtering](../../PRD.md#filtering).
+- The `include child tags` checkbox in the tag filter. [tag-picker](../../ui-mocks/outline/tag-picker/), [PRD §9.3 Filtering](../../PRD.md#filtering).
 
 ## Program way
 

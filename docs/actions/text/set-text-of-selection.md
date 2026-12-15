@@ -1,6 +1,6 @@
 # Set the text state of the selected cards
 
-Group: Text. Back to the [action list](./README.md).
+Group: Text. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user sets one text state on the selected cards only.
 
 Verdict: yes.
 
-- Card menu, `Set text of 6…` with the count. [card-menu](../../ui-mocks/card-menu/), [PRD §9.1 Setting many cards at once](../../PRD.md#setting-many-cards-at-once).
+- Card menu, `Set text of 6…` with the count. [card-menu](../../ui-mocks/cards/card-menu/), [PRD §9.1 Setting many cards at once](../../PRD.md#setting-many-cards-at-once).
 
 ## Program way
 

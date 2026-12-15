@@ -1,6 +1,6 @@
 # Select every bucket in a references tree
 
-Group: References. Back to the [action list](./README.md).
+Group: References. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user turns the shown references into a selection to move or act on together.
 
 Verdict: yes.
 
-- `Select all 9` in the References panel footer. [references-panel](../../ui-mocks/references-panel/), [PRD §9.9 References](../../PRD.md#99--references).
+- `Select all 9` in the References panel footer. [references-panel](../../ui-mocks/references/references-panel/), [PRD §9.9 References](../../PRD.md#99--references).
 
 ## Program way
 

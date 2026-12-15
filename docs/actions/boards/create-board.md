@@ -1,6 +1,6 @@
 # Create a new board
 
-Group: Boards. Back to the [action list](./README.md).
+Group: Boards. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user starts a new empty board.
 
 Verdict: yes.
 
-- `+ New board` in the board switcher. [board-switcher](../../ui-mocks/board-switcher/), [PRD §9.8 Boards](../../PRD.md#98--boards).
+- `+ New board` in the board switcher. [board-switcher](../../ui-mocks/boards/board-switcher/), [PRD §9.8 Boards](../../PRD.md#98--boards).
 
 ## Program way
 

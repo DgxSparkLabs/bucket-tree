@@ -1,6 +1,6 @@
 # Move a bucket
 
-Group: Moving. Back to the [action list](./README.md).
+Group: Moving. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,10 +10,10 @@ The user moves a bucket to a new parent, or to a new place among its siblings. C
 
 Verdict: yes.
 
-- On the canvas: drag from the card header. A drag starts after five pixels. The indicator shows the landing place before release. [canvas-drop-indicator](../../ui-mocks/canvas-drop-indicator/), [PRD §9.2 The canvas](../../PRD.md#92--the-canvas).
-- In the Outline: drag a row. The drop lands between two rows. Depth comes from the horizontal position. A hint reads *"→ into Testing, position 2"*. [outline-drop-indicator](../../ui-mocks/outline-drop-indicator/), [PRD §9.3 Dragging between views](../../PRD.md#dragging-between-views).
+- On the canvas: drag from the card header. A drag starts after five pixels. The indicator shows the landing place before release. [canvas-drop-indicator](../../ui-mocks/canvas/canvas-drop-indicator/), [PRD §9.2 The canvas](../../PRD.md#92--the-canvas).
+- In the Outline: drag a row. The drop lands between two rows. Depth comes from the horizontal position. A hint reads *"→ into Testing, position 2"*. [outline-drop-indicator](../../ui-mocks/outline/outline-drop-indicator/), [PRD §9.3 Dragging between views](../../PRD.md#dragging-between-views).
 - To reorder siblings: drag a bucket to a new place inside the same parent, on the canvas or in the Outline. [PRD §9.2 The canvas](../../PRD.md#92--the-canvas), [PRD §9.3 Dragging between views](../../PRD.md#dragging-between-views).
-- Drag a bucket onto another canvas panel's header to focus that panel on it. See [focus-canvas-on-bucket](../view/focus-canvas-on-bucket.md). Cancel a drag with [cancel-drag](./cancel-drag.md).
+- Drag a bucket onto another canvas panel's header to focus that panel on it. See [focus-canvas-on-bucket](../view/focus-canvas-on-bucket.md). Cancel a drag with [cancel-drag](cancel-drag.md).
 
 ## Program way
 

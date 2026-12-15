@@ -1,6 +1,6 @@
 # Move the selection to a chosen bucket from a button
 
-Group: Moving. Back to the [action list](./README.md).
+Group: Moving. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user moves every selected bucket into one bucket with the bulk button, witho
 
 Verdict: yes.
 
-- After a filter select (*Select all 6*), the bulk bar offers *Move 6 to…*. The mock README names it. The PRD text names only the drag. [select-matches](../../ui-mocks/select-matches/), [card-menu](../../ui-mocks/card-menu/), [PRD §9.3 Filtering](../../PRD.md#filtering).
+- After a filter select (*Select all 6*), the bulk bar offers *Move 6 to…*. The mock README names it. The PRD text names only the drag. [select-matches](../../ui-mocks/outline/select-matches/), [card-menu](../../ui-mocks/cards/card-menu/), [PRD §9.3 Filtering](../../PRD.md#filtering).
 
 ## Program way
 
@@ -31,4 +31,4 @@ Category: to be filled from the multiplayer and undo review
 
 ## Open points
 
-- Which control picks the target bucket after *Move 6 to…* is not drawn. The mock README does not name it. See [move-many-buckets](./move-many-buckets.md) for the drag.
+- Which control picks the target bucket after *Move 6 to…* is not drawn. The mock README does not name it. See [move-many-buckets](move-many-buckets.md) for the drag.

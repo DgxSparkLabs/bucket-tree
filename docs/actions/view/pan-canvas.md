@@ -1,6 +1,6 @@
 # Pan the canvas
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user moves the view across the canvas.
 
 Verdict: yes.
 
-- Wheel pans vertically. `Shift` with wheel pans sideways. Middle button drag, or left button on empty background. [canvas-navigation](../../ui-mocks/canvas-navigation/), [PRD §9.2 The canvas](../../PRD.md#92--the-canvas).
+- Wheel pans vertically. `Shift` with wheel pans sideways. Middle button drag, or left button on empty background. [canvas-navigation](../../ui-mocks/canvas/canvas-navigation/), [PRD §9.2 The canvas](../../PRD.md#92--the-canvas).
 
 ## Program way
 

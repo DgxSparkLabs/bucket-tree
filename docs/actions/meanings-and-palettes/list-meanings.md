@@ -1,6 +1,6 @@
 # See the list of meanings
 
-Group: Meanings and palettes. Back to the [action list](./README.md).
+Group: Meanings and palettes. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user sees every meaning of the board with its icon and its colour in the sho
 
 Verdict: yes.
 
-- The legend lists the meanings with counts. `✎` opens the Board meanings screen. [legend](../../ui-mocks/legend/), [board-meanings](../../ui-mocks/board-meanings/), [PRD §9.3 The legend](../../PRD.md#the-legend), [PRD §9.5 Board meanings](../../PRD.md#board-meanings).
+- The legend lists the meanings with counts. `✎` opens the Board meanings screen. [legend](../../ui-mocks/outline/legend/), [board-meanings](../../ui-mocks/colours/board-meanings/), [PRD §9.3 The legend](../../PRD.md#the-legend), [PRD §9.5 Board meanings](../../PRD.md#board-meanings).
 
 ## Program way
 

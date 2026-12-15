@@ -1,6 +1,6 @@
 # Put panels in tabs
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user stacks two panels as tabs in one cell.
 
 Verdict: yes.
 
-- Drag a panel header onto the middle of a leaf. [panel-layout](../../ui-mocks/panel-layout/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
+- Drag a panel header onto the middle of a leaf. [panel-layout](../../ui-mocks/panels-and-layout/panel-layout/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
 
 ## Program way
 

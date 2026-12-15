@@ -1,6 +1,6 @@
 # Remove a meaning
 
-Group: Meanings and palettes. Back to the [action list](./README.md).
+Group: Meanings and palettes. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user deletes a meaning. Buckets that use it move to another meaning or lose 
 
 Verdict: yes.
 
-- The bin on the row. A pop-up reads *"Delete 'Blocked'? 2 buckets use it. All palettes lose it."* with `Move them to` or `Leave them with no colour`. [delete-meaning-popup](../../ui-mocks/delete-meaning-popup/), [PRD §9.5 Board meanings](../../PRD.md#board-meanings).
+- The bin on the row. A pop-up reads *"Delete 'Blocked'? 2 buckets use it. All palettes lose it."* with `Move them to` or `Leave them with no colour`. [delete-meaning-popup](../../ui-mocks/colours/delete-meaning-popup/), [PRD §9.5 Board meanings](../../PRD.md#board-meanings).
 
 ## Program way
 

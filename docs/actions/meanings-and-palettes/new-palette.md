@@ -1,6 +1,6 @@
 # Make a new palette
 
-Group: Meanings and palettes. Back to the [action list](./README.md).
+Group: Meanings and palettes. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user makes a new colour theme, with colours copied from another palette or e
 
 Verdict: yes.
 
-- `+ New palette…` in the palette menu. Name it, then copy another palette or start empty. `Create` switches the board to it. [palette-switcher](../../ui-mocks/palette-switcher/), [PRD §9.5 Board meanings](../../PRD.md#board-meanings).
+- `+ New palette…` in the palette menu. Name it, then copy another palette or start empty. `Create` switches the board to it. [palette-switcher](../../ui-mocks/colours/palette-switcher/), [PRD §9.5 Board meanings](../../PRD.md#board-meanings).
 
 ## Program way
 

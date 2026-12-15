@@ -1,6 +1,6 @@
 # Add a sibling bucket
 
-Group: Buckets. Back to the [action list](./README.md).
+Group: Buckets. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user makes a new bucket next to the selected one and starts typing in it.
 
 Verdict: yes.
 
-- `Ctrl+Enter` on the board, or inside a title or body field. It commits the field first. [keyboard-overlay](../../ui-mocks/keyboard-overlay/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
+- `Ctrl+Enter` on the board, or inside a title or body field. It commits the field first. [keyboard-overlay](../../ui-mocks/keyboard/keyboard-overlay/), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
 
 ## Program way
 

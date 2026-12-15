@@ -1,6 +1,6 @@
 # Remove a tag from buckets
 
-Group: Tags. Back to the [action list](./README.md).
+Group: Tags. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user takes a tag off the selected buckets.
 
 Verdict: yes.
 
-- Untick it in the tag picker. Over a selection, a second click removes it from all. [tag-picker](../../ui-mocks/tag-picker/), [PRD §9.3 Tags](../../PRD.md#tags).
+- Untick it in the tag picker. Over a selection, a second click removes it from all. [tag-picker](../../ui-mocks/outline/tag-picker/), [PRD §9.3 Tags](../../PRD.md#tags).
 
 ## Program way
 

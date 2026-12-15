@@ -1,6 +1,6 @@
 # Search the board list
 
-Group: Boards. Back to the [action list](./README.md).
+Group: Boards. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user finds a board by name.
 
 Verdict: yes.
 
-- The search box in the switcher. It filters boards, not buckets. [board-switcher](../../ui-mocks/board-switcher/), [PRD §9.8 Boards](../../PRD.md#98--boards).
+- The search box in the switcher. It filters boards, not buckets. [board-switcher](../../ui-mocks/boards/board-switcher/), [PRD §9.8 Boards](../../PRD.md#98--boards).
 
 ## Program way
 

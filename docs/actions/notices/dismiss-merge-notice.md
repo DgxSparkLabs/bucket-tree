@@ -1,6 +1,6 @@
 # Dismiss the merge notice
 
-Group: Notices. Back to the [action list](./README.md).
+Group: Notices. Back to the [action list](README.md).
 
 ## What it does
 
@@ -11,7 +11,7 @@ The user closes the merge notice. It stays until the user does.
 Verdict: partly: control not named.
 
 - The PRD says the notice stays until dismissed and names no control that dismisses it. The merge-notice mock does not draw one.
-- The notice persists until dismissed. [merge-notice](../../ui-mocks/merge-notice/), [PRD §10 After a merge](../../PRD.md#after-a-merge-the-user-is-told-what-it-cost).
+- The notice persists until dismissed. [merge-notice](../../ui-mocks/live-session/merge-notice/), [PRD §10 After a merge](../../PRD.md#after-a-merge-the-user-is-told-what-it-cost).
 
 ## Program way
 

@@ -1,6 +1,6 @@
 # Choose another panel when a leaf names one this build lacks
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user picks a panel for a spot whose saved panel does not exist in this build
 
 Verdict: yes.
 
-- The button `Choose another` in that spot. [panel-picker](../../ui-mocks/panel-picker/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
+- The button `Choose another` in that spot. [panel-picker](../../ui-mocks/panels-and-layout/panel-picker/), [PRD §9.4 Panels and layout](../../PRD.md#94--panels-and-layout).
 
 ## Program way
 
@@ -30,4 +30,4 @@ Category: to be filled from the multiplayer and undo review
 
 ## Open points
 
-- See also [open-a-panel-from-the-picker](./open-a-panel-from-the-picker.md).
+- See also [open-a-panel-from-the-picker](open-a-panel-from-the-picker.md).

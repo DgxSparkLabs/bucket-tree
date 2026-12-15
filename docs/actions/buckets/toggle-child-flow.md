@@ -1,6 +1,6 @@
 # Set how children are laid out (row or column)
 
-Group: Buckets. Back to the [action list](./README.md).
+Group: Buckets. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user chooses whether the children of a bucket sit in a row or in a column.
 
 Verdict: yes.
 
-- The ribbon button reads `Flow: row` or `Flow: column`. [card](../../ui-mocks/card/), [PRD §9.1 The card](../../PRD.md#91--the-card).
+- The ribbon button reads `Flow: row` or `Flow: column`. [card](../../ui-mocks/cards/card/), [PRD §9.1 The card](../../PRD.md#91--the-card).
 
 ## Program way
 

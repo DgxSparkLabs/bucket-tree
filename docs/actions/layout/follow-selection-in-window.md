@@ -1,6 +1,6 @@
 # Follow the selection from a popped-out window
 
-Group: Layout. Back to the [action list](./README.md).
+Group: Layout. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user chooses whether selecting a bucket in a popped-out panel moves the canv
 
 Verdict: yes.
 
-- The PRD paragraph names the toggle `follow selection` and no place for it. The mock README names it too. A per-window toggle, `follow selection`. [popped-out-window-bar](../../ui-mocks/popped-out-window-bar/), [PRD §10, bold paragraph *Within one origin, one window writes at a time*, line 3481 under *After a merge*](../../PRD.md#after-a-merge-the-user-is-told-what-it-cost).
+- The PRD paragraph names the toggle `follow selection` and no place for it. The mock README names it too. A per-window toggle, `follow selection`. [popped-out-window-bar](../../ui-mocks/live-session/popped-out-window-bar/), [PRD §10, bold paragraph *Within one origin, one window writes at a time*, line 3481 under *After a merge*](../../PRD.md#after-a-merge-the-user-is-told-what-it-cost).
 
 ## Program way
 

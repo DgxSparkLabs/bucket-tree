@@ -1,6 +1,6 @@
 # Cancel a drag
 
-Group: Moving. Back to the [action list](./README.md).
+Group: Moving. Back to the [action list](README.md).
 
 ## What it does
 

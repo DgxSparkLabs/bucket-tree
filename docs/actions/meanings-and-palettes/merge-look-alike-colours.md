@@ -1,6 +1,6 @@
 # Merge look-alike colours
 
-Group: Meanings and palettes. Back to the [action list](./README.md).
+Group: Meanings and palettes. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user joins tries or meanings that look alike into one meaning. The buckets t
 
 Verdict: yes.
 
-- In `Name colours…`, tick look-alikes in a group, name the row, press `Make the ticked ones one colour`. Each merged row has `Undo merge`. [name-colours-dialog](../../ui-mocks/name-colours-dialog/), [PRD §9.1 The colour picker](../../PRD.md#the-colour-picker).
+- In `Name colours…`, tick look-alikes in a group, name the row, press `Make the ticked ones one colour`. Each merged row has `Undo merge`. [name-colours-dialog](../../ui-mocks/colours/name-colours-dialog/), [PRD §9.1 The colour picker](../../PRD.md#the-colour-picker).
 
 ## Program way
 

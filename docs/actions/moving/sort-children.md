@@ -1,6 +1,6 @@
 # Sort the children of a bucket
 
-Group: Moving. Back to the [action list](./README.md).
+Group: Moving. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user sorts the children of one bucket by a key.
 
 Verdict: yes.
 
-- Sort menu with a key, a direction and a checkbox that applies it to every descendant. Disabled with a reason when there are fewer than two children. [sort-menu](../../ui-mocks/sort-menu/), [PRD §9.5 Sorting](../../PRD.md#sorting).
+- Sort menu with a key, a direction and a checkbox that applies it to every descendant. Disabled with a reason when there are fewer than two children. [sort-menu](../../ui-mocks/dialogs/sort-menu/), [PRD §9.5 Sorting](../../PRD.md#sorting).
 
 ## Program way
 

@@ -1,6 +1,6 @@
 # Set the density of the canvas
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user chooses how much every card shows, as a ceiling over the cards.
 
 Verdict: yes.
 
-- Segmented control in the view cluster of the toolbar. It stays lit with a dot when it is not Comfortable. [density-control](../../ui-mocks/density-control/), [PRD §9.1 Density](../../PRD.md#density).
+- Segmented control in the view cluster of the toolbar. It stays lit with a dot when it is not Comfortable. [density-control](../../ui-mocks/cards/density-control/), [PRD §9.1 Density](../../PRD.md#density).
 
 ## Program way
 

@@ -1,6 +1,6 @@
 # Clear the colour of buckets
 
-Group: Meanings and palettes. Back to the [action list](./README.md).
+Group: Meanings and palettes. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user removes the colour from the selected buckets.
 
 Verdict: yes.
 
-- Key `0`, or `None` in the colour menu. [colour-menu](../../ui-mocks/colour-menu/), [PRD §9.1 The colour picker](../../PRD.md#the-colour-picker), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
+- Key `0`, or `None` in the colour menu. [colour-menu](../../ui-mocks/colours/colour-menu/), [PRD §9.1 The colour picker](../../PRD.md#the-colour-picker), [PRD §9.11 Keyboard](../../PRD.md#911--keyboard).
 
 ## Program way
 

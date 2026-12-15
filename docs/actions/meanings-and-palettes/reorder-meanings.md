@@ -1,6 +1,6 @@
 # Reorder the meanings
 
-Group: Meanings and palettes. Back to the [action list](./README.md).
+Group: Meanings and palettes. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user changes the order of the meanings. The order sets keys 1 to 9.
 
 Verdict: yes.
 
-- Drag `⋮⋮` on a row. [board-meanings](../../ui-mocks/board-meanings/), [PRD §9.5 Board meanings](../../PRD.md#board-meanings).
+- Drag `⋮⋮` on a row. [board-meanings](../../ui-mocks/colours/board-meanings/), [PRD §9.5 Board meanings](../../PRD.md#board-meanings).
 
 ## Program way
 

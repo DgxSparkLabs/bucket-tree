@@ -1,6 +1,6 @@
 # Set how and where the search looks
 
-Group: View. Back to the [action list](./README.md).
+Group: View. Back to the [action list](README.md).
 
 ## What it does
 
@@ -10,7 +10,7 @@ The user chooses where the search looks, how it matches, and in which fields.
 
 Verdict: yes.
 
-- The gear button in the filter bar opens the options. *Search in…* has switches for the board, Archive and Trash. *Match* has *regular expression* and *case sensitive*. *Scope* is *titles and body* (the start), *titles only* or *body only*. [search-options](../../ui-mocks/search-options/), [filter-bar](../../ui-mocks/filter-bar/), [PRD §9.3 Filtering](../../PRD.md#filtering).
+- The gear button in the filter bar opens the options. *Search in…* has switches for the board, Archive and Trash. *Match* has *regular expression* and *case sensitive*. *Scope* is *titles and body* (the start), *titles only* or *body only*. [search-options](../../ui-mocks/outline/search-options/), [filter-bar](../../ui-mocks/outline/filter-bar/), [PRD §9.3 Filtering](../../PRD.md#filtering).
 
 ## Program way
 
@@ -20,7 +20,7 @@ Verdict: partly (via `find`).
 
 ## Rules
 
-- [PRD §9.3 Filtering](../../PRD.md#filtering): Archive and Trash have separate toggles, because finding an old bucket and finding a deleted one are different intents. See [search-archive-and-trash](./search-archive-and-trash.md).
+- [PRD §9.3 Filtering](../../PRD.md#filtering): Archive and Trash have separate toggles, because finding an old bucket and finding a deleted one are different intents. See [search-archive-and-trash](search-archive-and-trash.md).
 - [PRD §9.3 Filtering](../../PRD.md#filtering): a bad regular expression keeps the last valid result and prints the error.
 - Mock search-options: a leading `#` is dropped and the rest is matched against ids, from the start or from the end.
 
