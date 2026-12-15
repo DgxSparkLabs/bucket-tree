@@ -2550,8 +2550,20 @@ inherit or lose them.
 It is written on the same debounce as a board and read once at boot,
 before any board. A board arriving from a file may carry embedded copies
 of tags and palettes; those merge into the workspace library entry by
-entry, by each entry's stamp (§10), rather than replacing it, since one document must not redefine everything else you
-own.
+entry, by each entry's stamp (§10), rather than replacing it, since one
+document must not redefine everything else you own.
+
+**One owner: the library.** In your browser the workspace library is the
+truth for every tag and palette entry. A bucket stores tag **ids** and a
+palette **key**, never a name, so a rename made anywhere is a library
+edit, and every board that uses the id shows the new name at once. The
+board document's `tags` and `palettes` are a **travelling copy** of the
+definitions it uses, rewritten from the library on every save, so a file
+or a link opened in a browser without your library still shows them. On
+open, a definition the library lacks is added to it, and one it already
+has is merged by its stamp, so the newer rename wins on either side. The
+rejected alternative, boards owning their own tags, would make renaming
+*urgent* on one board leave it unchanged on every other.
 
 **There is no success indicator.** A "Saved" mark appearing every half
 second is noise, and an always-green indicator carries no information.
