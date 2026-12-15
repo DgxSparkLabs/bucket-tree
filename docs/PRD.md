@@ -125,7 +125,7 @@ obsolescence.
 | **bucket** | the unit of content: a node with a title, body, tags and children. The data. |
 | **card** | a bucket as rendered on the canvas. Bucket and card are the same thing from two sides — the document has buckets, the screen has cards. |
 | **row** | a bucket as rendered in the outline: one line, indented by depth. |
-| **board** | one document. Its own storage key, its own lock, its own share link. What you export. |
+| **board** | one document. Its own storage key, its own lock, its own share link. What you export. Each browser also keeps a private view document for it under a second key (§8.1). |
 | **root** | a named top-level tree inside a board: `main-board-content`, `trash`, `archive`. Not a bucket — it cannot be dragged, coloured, tagged or deleted. The primary root's title is the board's title and is editable; `trash` and `archive` are named by the product and are not. |
 | **rail** | a collapsed panel or root shown as a 24px named strip. Always the way back to what it hides. |
 | **canvas** | the spatial view. Buckets nest visually; layout is real DOM nesting, not coordinates. |
@@ -342,29 +342,58 @@ document may contain and how it changes must be answerable without it.
 ### 8.1 · Shape
 
 A **board** is one document with its own storage key, its own lock and
-its own share link. Inside a board are named **roots**.
+its own share link. Each browser also keeps a second, private document
+for it, the view document, under a second key (below). Inside a board are
+named **roots**.
 
 ```jsonc
 {
-  "version": 4,
-  "replicaId": "019f8c-a3e1",          // per browser, persisted
+  "version": 5,
   "roots": {
     "main-board-content": { /* node */ },
     "trash":              { /* node */ },
     "archive":            { /* node */ }
   },
-  "palettes": [ /* … */ ], "activePalette": "…",
-  "tags":     [ /* … */ ]
+  "palettes": [ /* … each entry and name stamped */ ],
+  "activePalette": "…",
+  "tags":     [ /* … each definition stamped */ ],
+  "meta":     { "activePalette": [1755400000000, "019f8c-a3e1"] },
+  "deleted":  [ "019f…-e5" ]           // ids emptied from Trash, forever
 }
 ```
 
-View state (`ui`: selection, focus, camera, collapse, panel layout,
-filter) is **not in the board document**. It is a second document per
-board and per browser, stored under its own key, `buckettree.view.<uuid>`:
+**`replicaId` is not in the board document.** It belongs to the browser,
+not to the board, and is stored once per browser under
+`buckettree.replica`. A loader ignores a `replicaId` in any document it
+reads. The rejected alternative kept it in the board, as v4 did: then a
+copy of the board, a file opened in another browser or a duplicated
+board, carried the same `replicaId`, and two browsers writing under one id
+break "one replicaId, one writer", which every stamp rule in §10 assumes.
+
+**`deleted` is how a hard delete survives a merge.** Emptying Trash
+removes the buckets and adds their ids to `deleted`. Every merge takes the
+union of both sides' lists and drops any bucket whose id is in it,
+wherever that bucket sits on either side (§10). Without the list, a copy
+made before the empty would bring every emptied bucket back on the next
+merge. The list only grows; its size lands on the share-link budget, as
+part of the merge metadata overhead that §7.2 says must be measured.
+
+View state (`ui`: selection, focus, camera, collapse, density, filter) is
+**not in the board document**. It is a second document per board and per
+browser, stored under its own key, `buckettree.view.<uuid>`:
 
 ```jsonc
-{ "version": 1, "board": "<uuid>", "ui": { /* view state */ } }
+{
+  "version": 1, "board": "<uuid>",
+  "ui":     { /* view state, schema §8.9 */ },
+  "layout": { /* only if this board overrides the workspace layout */ },
+  "share":  { /* the What travels toggles, §9.7 */ },
+  "live":   { /* the session key while a live session is open, §10 */ }
+}
 ```
+
+The panel layout is not in `ui`: it belongs to the workspace (§9.4), and
+the view document holds only a board's own override of it.
 
 A node carries `id`, `title`, `body`, `children`, `tags`, an optional
 `render`, and `meta`:
@@ -390,6 +419,7 @@ A node carries `id`, `title`, `body`, `children`, `tags`, an optional
   "meta": {                      // NEVER omitted, initialised at birth
     "title":  [1755400000000, "019f8c-a3e1"],
     "body":   [1755400012000, "019f8c-a3e1"],
+    "tags":   [1755400020000, "019f8c-a3e1"],   // the set, as one field
     "render": { "color": [1755400031000, "019f8c-b7f2"] },
     "edge":   { "parent": "…-a1", "counter": 7,
                 "ts": 1755400044000, "replicaId": "019f8c-a3e1",
@@ -402,9 +432,13 @@ A node carries `id`, `title`, `body`, `children`, `tags`, an optional
 field-timestamp merge cannot collide. The edge index is a fractional
 **string**, so ordering cannot be quietly implemented as an integer.
 `ui` lives in its own per-browser document, which makes "view state is
-never merged, never shared and never undone" structural rather than
-conventional: a merge, a share link and the undo test only ever see the
-board document.
+never merged into the board, never sent live and never undone"
+structural rather than conventional: a merge, a live session and the
+undo test only ever see the board document. **A share link is the board
+plus an optional view slice**: the toggles in *What travels* (§9.7) pick
+items of the sender's `ui`, and the recipient applies them to its own
+view document, never to the board. The slice is taken from `ui` alone, so
+`live` and its session key, `share` and `layout` can never travel in one.
 
 ### 8.2 · Why roots
 
@@ -450,10 +484,14 @@ renders a live chip that offers to restore it.
 - **`validate()` gains one error class:** the same id appearing in two
   roots. Distinct from the within-tree duplicate, because the fix
   differs — one is a corrupt import, the other a failed restore.
-- **A snapshot captures every root.** Without it, deleting and then
-  undoing restores a node into the primary root while `trash` still
-  holds it, producing exactly the duplicate the new error class
-  catches.
+- **Undo moves a bucket between roots; it never copies one back.** Undo
+  writes the old state back as new stamped edits (§9.6), so undoing a
+  delete is a new edge from `trash` to where the bucket was. The rejected
+  alternative was an undo that restores a saved copy of the board: a
+  copy that missed a root would put a node back into the primary root
+  while `trash` still holds it, producing exactly the duplicate the new
+  error class catches, and a restored copy carries old stamps that a
+  later merge would treat as stale.
 - **Counts default to the primary root.** `count()`, `stats()` and the
   status bar exclude Archive and Trash. `count('trash')` is explicit. A
   number that silently includes deleted items is the silently-wrong
@@ -508,7 +546,8 @@ root's top level; filing it further is an ordinary move afterwards.
 Every removal is a `move`. `emptyTrash` is one of the product's only two
 irreversible actions; deleting a board is the other, and it is
 irreversible for a different reason — it removes the container the undo
-stack and Trash both live in.
+stack and Trash both live in. Emptying Trash writes every removed id to
+the board's `deleted` list (§8.1), so no merge can bring them back.
 
 ```
  BT.remove(id)       move → [trash]              reversible
@@ -733,15 +772,14 @@ root carries the field and can never be given a value in it.
 ```jsonc
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://dgxsparklabs.github.io/bucket-tree/schema/v4.json",
+  "$id": "https://dgxsparklabs.github.io/bucket-tree/schema/v5.json",
   "title": "Bucket Tree board",
   "type": "object",
-  "required": ["version","replicaId","roots","palettes",
-               "activePalette","tags"],
+  "required": ["version","roots","palettes",
+               "activePalette","tags","meta","deleted"],
   "additionalProperties": false,
   "properties": {
-    "version":       { "const": 4 },
-    "replicaId":     { "$ref": "#/$defs/replicaId" },
+    "version":       { "const": 5 },
     "roots": {
       "type": "object",
       "required": ["main-board-content","trash","archive"],
@@ -749,7 +787,13 @@ root carries the field and can never be given a value in it.
     },
     "palettes":      { "type":"array", "items":{"$ref":"#/$defs/palette"} },
     "activePalette": { "$ref": "#/$defs/uuid" },
-    "tags":          { "type":"array", "items":{"$ref":"#/$defs/tag"} }
+    "tags":          { "type":"array", "items":{"$ref":"#/$defs/tag"} },
+    "meta":          { "type":"object", "required":["activePalette"],
+                       "additionalProperties": false,
+                       "properties": {
+                         "activePalette": { "$ref":"#/$defs/stamp" } } },
+    "deleted":       { "type":"array", "uniqueItems":true,
+                       "items":{"$ref":"#/$defs/uuid"} }
   },
   "$defs": {
     "uuid":      { "type":"string",
@@ -780,7 +824,8 @@ root carries the field and can never be given a value in it.
       "properties": {
         "layout":      { "enum":["row","column"] },
         "text":        { "enum":["none","clamped","full"] },
-        "color":       { "type":"string" },
+        "color":       { "type":"string",
+                         "$comment":"a palette key; Custom… adds an unlabelled custom-<n> entry" },
         "tintSubtree": { "type":"boolean" },
         "trashedFrom": {
           "type":"object",
@@ -801,6 +846,7 @@ root carries the field and can never be given a value in it.
       "properties": {
         "title":  { "$ref":"#/$defs/stamp" },
         "body":   { "$ref":"#/$defs/stamp" },
+        "tags":   { "$ref":"#/$defs/stamp" },
         "render": { "type":"object",
                     "additionalProperties":{ "$ref":"#/$defs/stamp" } },
         "edge": {
@@ -820,28 +866,37 @@ root carries the field and can never be given a value in it.
     },
     "palette": {
       "type":"object",
-      "required":["id","name","entries"], "additionalProperties": false,
+      "required":["id","name","entries","stamp"],
+      "additionalProperties": false,
       "properties": {
         "id":   { "$ref":"#/$defs/uuid" },
         "name": { "type":"string" },
+        "stamp":   { "$ref":"#/$defs/stamp" },   // the name
+        "removed": { "type":"boolean" },
         "entries": { "type":"array", "items": {
           "type":"object",
-          "required":["key","label","hex"], "additionalProperties": false,
+          "required":["key","label","hex","stamp"],
+          "additionalProperties": false,
           "properties": {
             "key":   { "type":"string","minLength":1 },
             "label": { "type":"string" },
             "hex":   { "type":"string","pattern":"^#[0-9a-fA-F]{6}$" },
-            "glyph": { "type":"string","maxLength":8 }
+            "glyph": { "type":"string","maxLength":8 },
+            "stamp":   { "$ref":"#/$defs/stamp" },  // label, hex, glyph
+            "removed": { "type":"boolean" }
           }}}
       }
     },
     "tag": {
       "type":"object",
-      "required":["id","label","parent"], "additionalProperties": false,
+      "required":["id","label","parent","stamp"],
+      "additionalProperties": false,
       "properties": {
         "id":     { "$ref":"#/$defs/uuid" },
         "label":  { "type":"string" },
-        "parent": { "oneOf":[{"$ref":"#/$defs/uuid"},{"type":"null"}] }
+        "parent": { "oneOf":[{"$ref":"#/$defs/uuid"},{"type":"null"}] },
+        "stamp":   { "$ref":"#/$defs/stamp" },     // label and parent
+        "removed": { "type":"boolean" }
       }
     },
     "ui": {
@@ -869,8 +924,7 @@ root carries the field and can never be given a value in it.
           }
         },
         "filter":    { "$ref":"#/$defs/filter" },
-        "selection": { "type":"array", "items":{"$ref":"#/$defs/uuid"} },
-        "layout":    { "$ref":"#/$defs/layoutNode" }
+        "selection": { "type":"array", "items":{"$ref":"#/$defs/uuid"} }
       }
     },
     "filter": {
@@ -922,10 +976,26 @@ can hold two canvas panels focused on different subtrees, and each needs
 its own camera, its own collapse set and its own density. One shared
 camera would make the two-canvas layout pointless.
 
+**`ui`, `filter`, `layoutNode`, `split` and `leaf` are not referenced by
+the board.** The board schema keeps them in `$defs` because the view
+document (§8.1) and the workspace layout use them; the board document
+validates without them.
+
+**A v4 document is read, then written as v5.** v4 kept `ui` and
+`replicaId` in the board, so it fails the v5 schema as it stands. The
+loader moves a v4 `ui` into this browser's view document for that board
+(its `layout`, if present, becomes the board's layout override), drops
+`replicaId`, adds an empty `deleted` list and stamps the palettes, tags and
+`activePalette` as a document written before metadata existed (§10,
+MERGE-FIELD). Only then is the document validated. A loader that
+validated first would refuse every board saved before this version.
+
 `filter` and `activePalette` are deliberately single. One query object
-rendered by several views is the design; classification is a property of
-the document rather than of a view. `selection` is an ordered set shared
-across panels, because it is the keyboard cursor.
+rendered by all of a person's views is the design, and it is that
+person's: the filter is view state, so each viewer has their own.
+Classification is a property of the document rather than of a view, so
+`activePalette` is one per board. `selection` is an ordered set shared
+across one person's panels, because it is the keyboard cursor.
 
 **In the filter, an absent key and an empty one mean the same thing:
 that criterion is not constraining.** They are treated identically
@@ -958,6 +1028,7 @@ most questions about where a control lives.
                     the tag and palette library, key bindings, the
                     layout, the panel roster
    └─ BOARD         one document · one storage key · one lock
+                    (+ this browser's view document, own key)
         └─ LAYOUT   a tree of splits, ending in leaves
              └─ LEAF        one rectangle, one or more panels as tabs
                   └─ PANEL  ONE INSTANCE of one panel kind
@@ -1022,8 +1093,8 @@ where that is recorded — but it is one panel today, deliberately.
 
 **Two Outline panels are legal and each keeps its own scroll, its own
 collapse set and its own rail states.** They share the legend's counts
-and the filter query, because those belong to the board and not to a
-view. This is the same rule that governs two canvases, stated once here
+and the filter query, because the counts belong to the board and the
+query belongs to the viewer, not to one panel. This is the same rule that governs two canvases, stated once here
 rather than twice.
 
 #### Roots appear twice, and that is the design
@@ -1050,8 +1121,9 @@ list. Opening the panel does not remove the rail.
 
 - **It never owns the document.** Two panels showing one bucket show one
   bucket; there is no per-panel copy and no reconciliation between them.
-- **It never owns the selection.** Selection belongs to the board and is
-  shared by every panel showing it, because it is the keyboard's cursor.
+- **It never owns the selection.** Selection belongs to the viewer and is
+  shared by every one of their panels, because it is the keyboard's
+  cursor. Each person in a live session has their own.
 - **It never owns the filter query.** One query object, several
   renderers, and any surface that changes it changes it for all of them.
 - **It does own its camera, its collapse set, its density and its
@@ -1125,12 +1197,16 @@ unlabelled squares asks the user to remember which. The three trailing
 rows are ordered by how often they are wanted, and `Edit palettes…` is
 last because it leaves the task.
 
-`Custom…` writes a one-off colour on that bucket alone. It is offered
-because refusing it sends users to invent a palette entry per exception,
-which is how a six-entry palette becomes forty. A custom colour is
-visibly outside the palette: it carries no label, the legend groups all
+`Custom…` adds an **unlabelled entry** to the board's palette (key `custom-<n>`, label empty, the chosen hex) and sets that key on the bucket. A card's `color` is therefore always a palette key, as §8.1 requires, and a reader never has to guess whether a string is a key or a colour. Choosing a hex
+that already has a custom entry reuses that key. It is offered because
+making users name a palette entry per exception is how a six-entry
+palette becomes forty; an unlabelled entry costs them nothing. A custom
+colour is visibly outside the named palette: it carries no label, the legend groups all
 of them under one *"custom"* row with a count, and that row offers to
-promote them into real entries.
+promote them into real entries. **Promoting is a label edit**: the entry
+gets a name (say *urgent*) and keeps its key, so no bucket is rewritten,
+every card using it is promoted at once, and a merge sees one changed
+palette entry rather than many changed cards.
 
 **Over a multi-selection** the picker is the same popover, opened from
 the card menu's `Colour 6…`. Its title names the count, an entry used by
@@ -1181,6 +1257,16 @@ render and after every edit blur; it does not guess from text length.
 The one-pixel tolerance absorbs sub-pixel line-height rounding. The
 clamp is lifted while the body has focus and restored on blur, because
 you cannot edit text you cannot see.
+
+**A text-state change from someone else never clamps a field you have
+open.** Text state is content (`render.text`), so in a live session
+another person's `less`, `Text: none` or `Set all cards to` reaches your
+copy at once (§10, *Live co-editing*). It is applied to the document, but
+a card whose title or body you are editing keeps its text shown until
+you blur it, and then takes the new state. The rejected alternative was
+to keep text state out of the live stream, as folds are; but text state is
+part of the board and travels in every file, so a live session that
+withheld it would disagree with the file it saves.
 
 All card-scoped CSS uses **child** combinators — `> .body-wrap > .body`,
 `> .body-wrap > .more`. Buckets nest, so a card's body is a descendant
@@ -1302,6 +1388,8 @@ the same reason: reaching it is deliberate.
 It goes on the undo stack as one entry and reports its scope in a toast:
 *"Set 84 cards to No text  [Undo]."* No confirmation dialog; the toast
 plus undo is sufficient and it does not block an agent driving the page.
+In a live session the verb reaches every peer, and a card someone is
+typing in stays open until they blur it (*Text state*, above).
 
 Scope is stated by the surface rather than inferred. The **toolbar**
 verb always means every card in the board. The **card menu** verb always
@@ -1421,8 +1509,10 @@ dims what does not match, exactly as an unfocused canvas does — the
 readout then reads *"2 of 3 shown here · 6 of 84 on the board"*, because
 a filter that appears to match nothing while matching six things
 elsewhere is the "my data is gone" failure again. Undo is not scoped:
-one stack per board, and an undo that reaches outside the focus scrolls
-nothing and is still applied.
+one stack per board. An undo that reaches outside the focus still
+applies, and it shows what it reverts first, as every undo does (§9.6):
+the canvas widens its focus to the nearest ancestor that holds the
+change. The new focus is a view change and never enters the stack.
 
 **If the focused bucket is trashed**, the panel follows it rather than
 clearing, exactly as the References panel does:
@@ -2014,8 +2104,8 @@ leaf holds one or more panels as tabs.
 **Four invariants.** Every leaf holds at least one panel; hiding the
 last one collapses the leaf and its parent split, which is what prevents
 empty rectangles. At least one canvas must remain. Layout is view state,
-kept per workspace, and never travels in a share link — the recipient's
-screen is not yours. Named layouts are user data, editable and
+kept per workspace (not in a board's `ui`), and never travels in a share
+link — the recipient's screen is not yours. Named layouts are user data, editable and
 exportable like palettes.
 
 **Operating it.** Everything is reachable by mouse.
@@ -2188,7 +2278,8 @@ restores focus to whichever panel was the active tab.
 switching boards changes only what the panels contain and the screen
 never rearranges under you. A per-board override exists behind the
 explicit checkbox in the Layouts menu, so a rearrangement is never a
-surprise.
+surprise. The override is saved in that board's view document
+(`layout`, §8.1), so it stays in this browser like the workspace layout.
 
 **Saving a layout while a pane is zoomed** saves the arrangement
 beneath, and says so in the dialog rather than doing it silently. A
@@ -2294,10 +2385,13 @@ compounds on every round trip.
 
 That is why paste and merge are **two entry points with opposite
 collision rules** rather than one function with a mode flag deciding
-between them. `mergeJSON`'s own `onConflict` option is a different axis
-— it decides, within a merge, whether the incoming document or the local
-one wins a field, `'theirs'` by default. It cannot turn a merge back
-into a paste. A parameter
+between them. `mergeJSON`'s own `onConflict` option is a different axis,
+and a narrow one. Stamps decide every field (§10, MERGE-FIELD), so
+`onConflict` decides only what the stamps cannot: a field that neither
+side has stamped, because it was written before metadata existed, and two
+different values under an equal stamp. In those cases it picks the
+incoming document or the local one, `'theirs'` by default. A live session
+always uses the default. It cannot turn a merge back into a paste. A parameter
 makes the dangerous behaviour reachable by a default argument, a
 forwarded options object, or a caller who did not read the contract.
 
@@ -2396,14 +2490,19 @@ Every mutation triggers a save, debounced 500ms trailing. Below about
 second, a refresh after a quick edit loses it. The interval is a named
 constant in one place.
 
-Collapse toggles and camera changes must trigger a save of the view
-document (`buckettree.view.<uuid>`), and text-state changes and model
-mutations a save of the board document, so a refresh restores both. `BT.saveNow()` forces a write and resolves, so a test never
-sleeps for the debounce.
+Any view-state change (collapse, camera, selection, focus, density, the
+filter, the share toggles, a layout override) must trigger a save of the
+view document (`buckettree.view.<uuid>`), and text-state changes and
+model mutations a save of the board document, so a refresh restores both.
+`BT.saveNow()` forces a write and resolves, so a test never sleeps for the
+debounce.
 
 ```
  buckettree.board.<uuid>       the document
- buckettree.view.<uuid>        this browser's view of it — never shared
+ buckettree.view.<uuid>        this browser's view of it — never
+                               merged into the board
+ buckettree.replica            this browser's replicaId — never in a
+                               board, a file or a link
  buckettree.index              one entry per board — below
  buckettree.ckpt.<board>.<n>   checkpoints
  buckettree.workspace          everything that outlives a board
@@ -2437,20 +2536,21 @@ index either; the switcher asks the tab that holds the lock.
 
 **The workspace key holds what is not a board**: the tag library, the
 palette library and which palette is active, the layout tree and any
-named layouts, and the key bindings. It had no key of its own, which
+named layouts, the key bindings, and the name you show in a live session
+(`presenceName`). It had no key of its own, which
 would have forced each of those into one board and made the others
 inherit or lose them.
 
 ```
  buckettree.workspace  { tags, palettes, activePalette,
                          layout, namedLayouts, bindings,
-                         currentBoard }
+                         currentBoard, presenceName }
 ```
 
 It is written on the same debounce as a board and read once at boot,
 before any board. A board arriving from a file may carry embedded copies
-of tags and palettes; those merge into the workspace library rather than
-replacing it, since one document must not redefine everything else you
+of tags and palettes; those merge into the workspace library entry by
+entry, by each entry's stamp (§10), rather than replacing it, since one document must not redefine everything else you
 own.
 
 **There is no success indicator.** A "Saved" mark appearing every half
@@ -2508,11 +2608,26 @@ Typing does not push an entry per keystroke. One entry is pushed on
 blur, holding the field's value as it was when editing began, so a
 paragraph rewritten in one sitting reverts in one press.
 
-**In a live session the stack holds only your own gestures**, and an undo
-reverts a field only if it still holds what you wrote. Other people's edits
-never enter your stack, and your undo never removes their work. The full
-rules are in §10, *Undo with several people*; everything above still holds
-for a person alone.
+**Undo never rewinds; it writes.** An entry records the values and edges
+its gesture replaced. Undo writes them back as **new edits with fresh
+stamps**, and redo does the same with the values the gesture wrote. A
+move back is a new edge with a counter higher than any seen. Undoing a
+create, a paste, a duplicate or an import moves what it made to Trash,
+because every removal is a move (§8.4); redo moves it back. This is one
+rule, alone or in a live session. The rejected alternative was an undo
+that puts back a saved copy of the board. Alone it looks the same, but
+the copy carries old stamps: the next merge would treat the undone state
+as older than an edit it replaced, and in a live session it would undo
+other people's work along with yours.
+
+**Only your own gestures enter the stack.** `import · merge` in the table
+means a file or a link you chose to merge. The merges a live session runs
+when you join and when you reconnect are not gestures, and they never push
+an entry. **Starting or joining a live session clears the stack**, for the
+reason a board switch does (below): the joining merge can change the board
+under every entry. In a session, an undo also reverts a field only if it
+still holds what you wrote, so your undo never removes someone else's
+work. The full rules are in §10, *Undo with several people*.
 
 **A board switch clears the stack.** The alternative — keeping a stack
 per board and restoring it on return — was rejected on a specific
@@ -2525,7 +2640,7 @@ because there is nothing on screen distinguishing the two.
 So the switch is a boundary and says so. Where the outgoing board has
 undoable history, the switcher offers a checkpoint before leaving —
 *"Switching clears undo for 'Q3 Rules'. [ Snapshot it first ]"* — shown
-once per session rather than every switch, because a warning on every
+once per page load rather than every switch, because a warning on every
 switch is one nobody reads. Checkpoints exist precisely to be the thing
 that crosses this boundary; undo is not asked to be durable, and the two
 are not competing for the same job.
@@ -2566,6 +2681,17 @@ chose.
 That checkbox is the whole safety story: restoring is the one action
 that discards everything since, and it offers its own undo in the same
 dialog.
+
+**A restore is written as edits, not as a copy.** Every field and edge
+that differs from the checkpoint gets the checkpoint's value back as a new
+stamped edit, and buckets made since the checkpoint are removed with a
+DELETE (§10, *Live co-editing*), which adds them to `deleted`. Written
+this way, a restore in a live session reaches every peer and they all
+reach the same board; a copy written over the stored board would carry
+old stamps, and the next merge with any peer would undo the restore.
+Buckets emptied from Trash since the checkpoint stay gone, because
+`deleted` only grows (§8.1). In a live session the dialog adds one line:
+*"This changes the board for everyone in the session."*
 
 Exporting a file is a multi-step act producing an artifact to name, file
 and find again; a checkpoint is one click and lives where you work.
@@ -2646,7 +2772,7 @@ gains rows as things to reclaim appear, and it is never a dead button.
 ```
  ┌──────────────────────────────────────────────────────────┐
  │ This board was saved by a different version of the app   │
- │ (v3, this is v4).                                        │
+ │ (v4, this is v5).                                        │
  │  [ Download it ]   [ Open it anyway ]   [ Start fresh ]  │
  └──────────────────────────────────────────────────────────┘
 ```
@@ -2657,8 +2783,9 @@ the time it returns the incoming value is gone. The version exists as
 one exported constant rather than being written in three places.
 
 *Download it* yields the stored bytes untouched. *Open it anyway* is the
-default, because the change is additive and the legacy input aliases
-already exist. *Start fresh* seeds a new board and **does not delete the
+default, because the legacy input aliases already exist and the v4 rule
+in §8.9 moves what v5 took out of the board, rather than dropping it.
+*Start fresh* seeds a new board and **does not delete the
 stored value**, which stays until the next write — the difference
 between a guard and a trap.
 
@@ -2672,6 +2799,8 @@ board keys rather than offering to discard anything.
  JSON.parse throws            → corrupt
  parses, not an object        → corrupt
  an object with no version    → treat as v1, run the legacy aliases
+ version 4                    → move ui and drop replicaId (§8.9),
+                                then validate as v5
  valid shape, fails validate  → structurally broken
 
  ┌──────────────────────────────────────────────────────────┐
@@ -2720,6 +2849,8 @@ cause a write.
 │  Live session                             [ Start ▸ ]    │
 │  Edit together, now. People join through a link. Needs   │
 │  the relay to start; the board never passes through it.  │
+│  Everyone who joins gets the whole board, Trash and      │
+│  Archive included.                                       │
 │                                                          │
 │  Open a file                              [ Choose… ]    │
 │  …or drop a .json anywhere on the page.                  │
@@ -2757,8 +2888,8 @@ be made conditional.
 > far end where the failure is someone else's error page.
 
 **What travels is a set of toggles, not a decision made for you**, and
-the choices are remembered per board in local storage rather than in the
-document. They describe the act of sharing, not the board; if they
+the choices are remembered per board in this browser's view document
+(`share`, §8.1) rather than in the board. They describe the act of sharing, not the board; if they
 travelled, a recipient would inherit your sharing preferences.
 
 **Camera means a stored world-space rectangle refitted to the
@@ -2783,7 +2914,7 @@ the kind that owns it, and to that panel only.**
  item          owned by      applied to
  ────────────────────────────────────────────────────────────
  collapse      the viewer    every one of the recipient's panels
- filter        the board     the one query object, so every view
+ filter        the viewer    the one query object, so every view
  density       a panel       the recipient's focused canvas
  focus         a panel       the recipient's focused canvas
  camera        a panel       the recipient's focused canvas
@@ -2807,18 +2938,21 @@ origin". A recipient reading a shared link keeps their own zoom.
 
 Collapse is the one item applied to every panel. It is still view state:
 a fold belongs to the person who made it, is saved in their view document
-(§8.1) and is never merged, never sent live and never undone. A link
+(§8.1) and is never merged into the board, never sent live and never
+undone. A link
 carries the sender's folds as a suggestion, applied to all of the
 recipient's panels, because a fold says "this part is not the point"
 about the board rather than about one canvas. `[ Show everything ]`
-takes it back.
+takes it back. The arrival bar counts it, because twelve collapsed
+containers on a board you have never seen is indistinguishable from a
+board with twelve fewer buckets.
 
 **Why a fold is never shared live.** In a live session (§10, *Live
 co-editing*), a fold that travelled would hide a card from someone while
 they type in it. Each person folds their own view. Presence shows where
-the others are, not what they folded. The arrival bar counts it, because twelve collapsed containers on a
-board you have never seen is indistinguishable from a board with twelve
-fewer buckets.
+the others are, not what they folded. Text state is different: it is
+content, so it does travel live, and the clamp rule in §9.1 (*Text state*)
+keeps it from hiding a field someone has open.
 
 `[ Show everything ]` clears every arrived item at once — filter,
 collapse, density — and restores the recipient's own values rather than
@@ -2829,8 +2963,12 @@ that moment asks them to understand a system they have not yet seen.
 **States.** Meters update live. Rows that cannot apply to a destination
 are shown greyed with a one-line reason rather than removed, because a
 panel whose rows move between destinations is two panels wearing one
-name: camera and focus grey out for files and commits — *"not saved in
-files — it changes on every save and makes noisy diffs."* Copying reads
+name: every view row (collapse, filter, density, focus, camera) greys
+out for files and commits — *"not saved in files — a file carries the
+board; how you look at it stays in your browser."* A file is the board
+document alone (§8.1), so a view slice has nowhere to go in one. The
+Archive and Trash rows stay live for every destination, because they
+choose what of the board is sent. Copying reads
 *"Copied ✓"* in place for two seconds. In an insecure context the copy
 falls back to selecting the text and telling you to press Ctrl+C.
 
@@ -2938,6 +3076,13 @@ Opening as a separate board mints a new root uuid, so the two are
 genuinely different documents from then on. The option says so, because
 a user choosing it is forking.
 
+**Replace is written as edits, as a checkpoint restore is** (§9.6): every
+field and edge takes the incoming value as a new stamped edit, and buckets
+the incoming board lacks are removed with a DELETE. The result on screen
+is the same as overwriting the stored board. The difference shows in a
+live session, where the replace reaches every peer, and on the next merge
+with any older copy, which cannot bring the replaced values back.
+
 #### Booting with a share link
 
 A share link carries a whole board in the URL, so it arrives **before
@@ -2954,8 +3099,9 @@ to it. It is resolved in a fixed order, and the order is the design.
  3  IS THAT BOARD ALREADY IN THE INDEX?
       no  → open it as a NEW BOARD, without asking
       yes → ASK, with the same three options the file path uses
- 4  APPLY the link's travelling view state to the panels, by the
-    rule above.
+ 4  APPLY the link's view slice to the recipient's own view
+    document and panels, by the rule above. It never reaches
+    the board.
  5  DO NOT WRITE the fragment's board over the stored one until
     step 3 has been answered.
 ```
@@ -3518,18 +3664,39 @@ replica whose clock is far ahead wins more ties than it should, which
 costs edits and never costs structure. Structure is protected by the
 counter below, which does not read the clock at all.
 
-**Fields merge independently.** Each of `title`, `body` and each key of
-`render` carries its own stamp, so two people editing different fields
-of one bucket both keep their edit.
+**Fields merge independently.** Each of `title`, `body`, `tags` and each
+key of `render` carries its own stamp, so two people editing different
+fields of one bucket both keep their edit. `tags` is one field: the set
+of tags on a bucket is written and merged whole, so tagging and untagging
+the same bucket at once keeps one person's set.
 
 ```
  MERGE-FIELD(mine, theirs, field)
    if only one side has the field  → that one
    if neither has a stamp          → theirs, and stamp it now
                                      (a document written before
-                                      metadata existed)
+                                      metadata existed; onConflict,
+                                      §9.5, can pick mine)
+   equal stamps, values differ     → theirs (onConflict can pick
+                                     mine)
    otherwise                       → the side whose stamp LATER
 ```
+
+**Definitions merge the same way.** Each palette, each palette entry
+(by its `key`) and each tag definition (by its `id`) carries one stamp,
+and `activePalette` carries one in the board's top-level `meta`. Each is
+merged by MERGE-FIELD as one unit. Removing an entry or a tag writes
+`removed: true` under a new stamp rather than dropping it, so a copy that
+still has it cannot bring it back on the next merge.
+
+**Deleted ids win over everything.** The merged `deleted` is the union
+of both sides' lists. Any bucket whose id is in it is dropped from the
+result, on whichever side and in whichever root it sits, before edges
+are merged. A bucket whose parent was dropped this way, because someone
+moved or created it under a bucket that was emptied from Trash
+meanwhile, reattaches to the primary root's top level, and the merge
+notice below names it. That keeps the property that no bucket is ever
+unreachable.
 
 **Edges merge as a unit, and they do not use the stamp rule.** A bucket's
 parent and its position among siblings are one fact — moving a bucket to
@@ -3545,7 +3712,10 @@ merge invent a placement neither person made.
    otherwise                → the greater replicaId, as bytes
 ```
 
-`counter` leads because it is causal where the clock is not. A replica
+`counter` leads because it is causal where the clock is not. **Rank is
+therefore not time**: an edge with a higher counter can be older by the
+clock, and "the higher-ranked edge" below never means "the newer one".
+A replica
 sets a moved bucket's counter to **one more than the highest counter it
 has ever seen on that bucket**, so a move made after seeing someone
 else's move always outranks it, whatever the two clocks say. `ts` and
@@ -3591,7 +3761,8 @@ move was legal where it was made.
  2  Walk from each root. Any bucket not reached is in a cycle or
     hangs off one.
  3  For each cycle, take the edge whose LATER-EDGE rank is
-    HIGHEST — the most recent move — and do not follow it.
+    HIGHEST and do not follow it. Usually that is the most
+    recent move, but rank is counter first, not time.
  4  The bucket that edge points FROM reattaches to the nearest
     ancestor named by the SUPPRESSED edge that is itself
     reachable; if the walk finds none, it reattaches to the root
@@ -3600,9 +3771,9 @@ move was legal where it was made.
     by the same (index, id) rule as everyone else.
 ```
 
-Step 3 suppresses the newest edge rather than the oldest so that the
-**older, established structure survives** and one person's recent move
-is the one discarded — which matches the honest limit already stated and
+Step 3 suppresses the highest-ranked edge rather than the lowest so that
+the **established structure survives** and one person's move, usually
+the most recent, is the one discarded — which matches the honest limit already stated and
 is the outcome a user can reason about. Step 4's fallback to a root is
 what guarantees the property that matters most: **no bucket is ever
 unreachable.** A node hidden inside a cycle is a node the board does not
@@ -3771,6 +3942,17 @@ ceiling is not measured and is an open question below.
 it has no special role after the start. When the owner leaves, the others
 go on.
 
+**A session is one board, so switching boards leaves it.** Opening another
+board in the writer tab, or deleting the board in the session, first
+leaves the session, then switches. The next board shows a bar: *"You left
+the live session on 'Q3 Rules'. Open its link again to rejoin."*
+Leaving removes the session key (*What is sent*, below), so a rejoin
+needs the link, as for anyone else. Deleting the board removes only your
+copy; the others keep theirs and go on. The rejected alternative was to
+stay connected in the background. The page would then keep merging edits
+into a board you cannot see, and an undo stack is per board, so nothing
+on screen would show what changed.
+
 **When the relay is down, a session cannot start, and nobody new can join.**
 Peers already connected stay connected, because their channels do not go
 through the relay. A peer that drops cannot reconnect until the relay is
@@ -3801,15 +3983,23 @@ about the board:
 ```
  FIELD   { bucket, field, value, stamp: [ts, replicaId] }
          title, body (see the text merge below for typing),
-         each key of render, tags
+         each key of render, tags (the whole set)
  EDGE    { bucket, edge: { parent, counter, ts, replicaId, index } }
          create · move · reorder · trash · restore · archive
+ DEF     { list, id, value, stamp: [ts, replicaId] }
+         one palette (its name), one palette entry, one tag
+         definition, or activePalette; removal is removed: true
+ DELETE  { ids: [ … ] }
+         emptying Trash, and the removals of a checkpoint restore
+         or a Replace; adds the ids to deleted
  TEXT    character inserts and deletes inside title or body,
          while someone is typing (below)
 ```
 
-A receiving peer applies each one with MERGE-FIELD or LATER-EDGE, exactly
-as if it had come inside a file. Those rules are already order-free and
+A receiving peer applies each one with MERGE-FIELD or LATER-EDGE, or for
+DELETE by adding the ids to `deleted` and dropping those buckets
+(*Deleted ids win over everything*, above), exactly as if it had come inside a
+file. Those rules are already order-free and
 repeat-safe: an operation that arrives twice, or after a newer one, changes
 nothing. So the channel needs no ordering guarantee and no
 acknowledgement. **Live editing is the existing merge, run continuously.**
@@ -3824,12 +4014,28 @@ clock only when they are truly at the same moment.
 
 **A late joiner gets a full snapshot, then the stream.** The joiner asks
 any one peer for its whole board document, the same document a file
-would carry. The joiner buffers operations from the other peers until the
-snapshot is merged, then applies the buffer. Order does not matter, for the
-reason above. If the joiner already has this board (the same root uuid),
-the snapshot is merged into its copy by the normal rules. Anything that
-merge replaces raises the normal *what the merge replaced* notice,
-because those are edits the joiner did not see happen.
+would carry, Trash and Archive included: a peer needs the whole board to
+merge into, so the root toggles of *What travels* (§9.7) do not apply.
+The *Start* row says so. With the document come the **live character
+sequences** of every field that has character data in this session
+(*Text typed by two people at once*, below), tombstones included. Without
+them, a buffered TEXT operation names a character id that the joiner's
+plain string does not have, and it could not be placed. The joiner
+buffers operations from the other peers until the snapshot is merged,
+then applies the buffer. Order does not matter, for the reason above.
+
+**A joiner who already has this board is asked first** (the same root
+uuid). The dialog is the three-option one a share link uses for a board
+you have (§9.8), worded for a session: *Merge into the board you have*
+(the default), *Keep mine as a separate board, and join with theirs*, and
+*Replace mine with theirs*. Nothing is written until you choose. The
+rejected alternative was a silent merge on joining. It would treat a
+session link differently from a share link for the same board, and the
+three outcomes are just as different here. After a merge, anything that
+merge replaced raises the normal *what the merge replaced* notice,
+because those are edits the joiner did not see happen. **The joiner then
+sends its merged document back** to the session, so the others receive
+whatever the joiner edited alone; they merge it by the same rules.
 
 **One tab per browser takes part, and peers are other browsers.** The tab
 that holds the board's lock (`navigator.locks`, above) is the browser's
@@ -3847,9 +4053,10 @@ nothing to break on. Keeping one writer per browser keeps "one replicaId,
 one writer" true, which every stamp rule above assumes.
 
 The session key is kept in this browser's view document for the board
-while the session is open, so a refresh rejoins without the link. It is
-removed when you leave. The view document is never shared (§8.1), so the
-key does not travel with a share link or a file.
+(`live`, §8.1) while the session is open, so a refresh rejoins without the
+link. It is removed when you leave. A file carries only the board, and a
+share link's view slice is taken from `ui` alone (§8.1), so the key never
+travels with a share link or a file.
 
 #### Presence
 
@@ -3865,9 +4072,22 @@ selection inside that field, and the panel it is working in.
  └─────────────────────────────────────────────────────┘
 ```
 
-**Presence is drawn from the same view state that the view document
-holds** (§8.1): selection, focus, the editing field and the panel. A peer
-sends a live slice of its own view state. A receiver holds other people's
+**Presence is one message, and it says where the editing field is.**
+
+```
+ PRESENCE { name, colour,
+            selection: [ bucket ids ],      from ui.selection
+            panel:     its kind and its focus bucket, from ui.panels
+            editing:   { bucket, field: title | body,
+                         caret: <char id>, anchor: <char id> }
+                       or absent when nothing is open }
+```
+
+Selection and panel are read from the sender's view state (§8.1).
+`editing` is not view state and is not in the view document: it is the
+field the sender has open right now, and it exists only in this message.
+`ui.focus` is a different thing, the bucket a canvas is focused on. A
+receiver holds other people's
 presence in memory only. Presence is **never saved**: it is not written to
 the board document or to the receiver's view document. It is **never
 merged**, because it is not board state. It is **never undone**: it is not
@@ -3883,7 +4103,8 @@ as soon as someone types earlier in the field. A character id (below)
 keeps the caret in place while text around it changes.
 
 **Names and colours belong to people, not to the board.** You type your
-name once, and the workspace keeps it for every session. Each peer gets a
+name once, and the workspace keeps it for every session (`presenceName`,
+§9.6). Each peer gets a
 colour from a separate presence palette, never from the board's palette,
 because a board colour carries a meaning (a palette key such as `reject`).
 A person in the colour of "rejected" would read as a statement about the
@@ -3901,11 +4122,14 @@ last-writer-wins: a colour, a tag or a layout has no "both at once".
 ```
  CHAR    { id: [replicaId, counter], after: <char id | START>,
            ch, deleted: false }
+         every insert and erase is sent with its ts, the
+         typist's clock, as a field stamp is
 
  INSERT  new char with a fresh id, placed after its left neighbour
          as the typist saw it
- DELETE  set deleted: true. The char stays as a TOMBSTONE, so an
+ ERASE   set deleted: true. The char stays as a TOMBSTONE, so an
          insert that names it as a neighbour still finds its place.
+         (Not the DELETE operation above, which removes buckets.)
  ORDER   chars with the same `after` are sorted by id, HIGHER
          counter first, then the greater replicaId as bytes. Then
          read the result depth-first from START.
@@ -3920,12 +4144,24 @@ with the same stamp derives the same ids without sending them. Only
 characters typed during the session carry metadata.
 
 **The stored JSON stays readable.** A save writes the field as a plain
-string, as it does today, with a new field stamp, so a file exported in
-the middle of a session merges normally elsewhere. The per-character data
-lives in memory for the session only. When the last person stops editing a
-field, or the session ends, its characters are compacted back to a plain
-string and the tombstones are dropped. Nothing about characters ever
-reaches `board.<uuid>`, a share link or a file. The rejected alternative
+string, as it does today, so a file exported in the middle of a session
+merges normally elsewhere. The stamp it writes is **the same on every
+peer**: `[ts, replicaId]` of the LATER of all the field's character
+operations. Two peers that have applied the same operations therefore hold
+the same value under the same stamp, which is what the derived ids above
+need in the next session. The rejected alternative, a fresh stamp from
+each saving peer, gives every peer a different stamp for one text.
+
+The per-character data lives in memory for the session only. **It is
+compacted only when this browser leaves the session**, never while it
+is in it. Then each field's characters become a plain string, the
+tombstones are dropped, and the stamp is the one above. The rejected
+alternative compacted a field when the last person stopped editing it.
+That drops tombstones that are still needed: an insert from a peer whose
+operation is late still names one as its neighbour, a peer that is
+offline still sends operations that do, and text undo names the
+characters it erased. Nothing about characters ever reaches
+`board.<uuid>`, a share link or a file. The rejected alternative
 was to store character metadata in the document. That would cost the
 readable export, which is the reason §6 rejects a CRDT library.
 
@@ -3972,15 +4208,20 @@ silence.
 
 #### Undo with several people
 
-Undo in §9.6 assumes one author. With several people, undo must never
-remove someone else's work. The rules:
+Undo in §9.6 already writes new stamped edits rather than rewinding, so
+it needs no second mechanism here. With several people it adds one
+promise: undo must never remove someone else's work. The rules:
 
 ```
  OWN STACK     each person's stack holds only that person's own
                gestures. Others' edits never enter it.
  REVERT        undo writes the old value back as a NEW edit with a
-               fresh stamp. It is an ordinary operation and is sent
-               to everyone. History is never rewound.
+               fresh stamp, as alone (§9.6). It is an ordinary
+               operation and is sent to everyone. History is never
+               rewound.
+ CLEARED       starting or joining a session clears the stack, and
+               the merges on joining and on reconnecting never push
+               an entry (§9.6).
  STILL YOURS?  a field is reverted only if it still holds the value
                this person wrote. Otherwise it is SKIPPED, and the
                person is told who changed it.
@@ -4016,12 +4257,25 @@ that sitting. Undo deletes your inserted characters that still exist, and
 puts back the characters you deleted as new inserts in the same place.
 Other people's characters in between are untouched. A revive of a
 tombstone was rejected: if two people deleted the same word, one person's
-undo must not cancel the other person's delete.
+undo must not cancel the other person's delete. **After this browser leaves
+the session**, the characters are compacted (above) and the entry can no
+longer name them. Text undo then falls back to the value test: the entry
+reverts the whole field only if it still holds the value you left, and is
+otherwise skipped and named, like any other field.
 
-**Emptying Trash by any peer empties the matching part of every stack.** It
-removes buckets on every copy. On each peer, entries that name those
+**Emptying Trash by any peer empties the matching part of every stack.**
+It is sent as one DELETE operation (*What is sent*, above), which removes
+the buckets on every copy and adds their ids to `deleted`, so no peer and
+no later merge brings them back. On each peer, entries that name those
 buckets are dropped, and their owner is told once. This is the rule in
 §9.6, applied to several stacks.
+
+**The Empty Trash dialog names other people's work in Trash.** In a
+session, a bucket in Trash can hold edits someone made after it was
+trashed (*Trash under an editor*, below). Before the hard delete, the
+dialog adds one line per person who edited a bucket in Trash during this
+session: *"Sam edited 'Review' in Trash during this session."* The
+dialog is the tier-3 one in §9.5; only this line is added.
 
 #### Conflicts people can see
 
@@ -4047,8 +4301,9 @@ overruled while they watch:
 
  A CYCLE         Dana moves A into B while Sam moves B into A. Each
                  move was legal where it was made. The render-time
-                 rule above suppresses the newer edge, so no bucket
-                 becomes unreachable. The person whose move was
+                 rule above suppresses the higher-ranked edge (by
+                 counter, not by time), so no bucket becomes
+                 unreachable. The person whose move was
                  suppressed is told, as for two moves of one bucket.
 ```
 
@@ -4162,8 +4417,10 @@ it is resolved, so an explicit `null` means the root. Creating, moving
 or importing into a collapsed bucket expands it, or the thing you just
 made lands inside a folded card and appears to have vanished.
 
-`remove` purges deleted ids from the collapse and text-state sets and
-clears the selection only if the selected node was among them.
+`remove` purges deleted ids from the collapse sets in this browser's
+view document and clears the selection only if the selected node was
+among them. Text state needs no purge: it is `render.text` on the node
+itself.
 `insertAt` clamps rather than validating: out-of-range appends,
 fractions floor.
 
