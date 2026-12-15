@@ -4,12 +4,12 @@ Saving in the browser, checkpoints and what the user sees when saving or loading
 
 | Element | What it is |
 |---|---|
-| [checkpoints-panel](checkpoints-panel/) | The panel that lists the named snapshots of one board |
-| [restore-dialog](restore-dialog/) | The question the user answers before a checkpoint is restored |
-| [restore-notices](restore-notices/) | Two short messages that say what a restore did |
-| [autosave-failed-bar](autosave-failed-bar/) | The warning that the browser could not save the board |
-| [free-up-space-dialog](free-up-space-dialog/) | The list of what the user can free when storage is full |
-| [version-mismatch-dialog](version-mismatch-dialog/) | A box that appears when a stored board was saved by another version of the app |
-| [unreadable-board-dialog](unreadable-board-dialog/) | A box that appears when the stored board cannot be read |
+| [panel-checkpoints](panel-checkpoints/) | The panel that lists the named snapshots of one board |
+| [dialog-restore](dialog-restore/) | The question the user answers before a checkpoint is restored |
+| [notice-restore](notice-restore/) | Two short messages that say what a restore did |
+| [bar-autosave-failed](bar-autosave-failed/) | The warning that the browser could not save the board |
+| [dialog-free-up-space](dialog-free-up-space/) | The list of what the user can free when storage is full |
+| [dialog-version-mismatch](dialog-version-mismatch/) | A box that appears when a stored board was saved by another version of the app |
+| [dialog-unreadable-board](dialog-unreadable-board/) | A box that appears when the stored board cannot be read |
 
 Back to [all UI mocks](../README.md).

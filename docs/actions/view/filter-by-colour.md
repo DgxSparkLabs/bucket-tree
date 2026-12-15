@@ -10,7 +10,7 @@ The user shows only buckets with chosen meanings.
 
 Verdict: yes.
 
-- Click chips in the legend. Several chips combine with OR. [legend](../../ui-mocks/outline/legend/), [PRD §9.3 Filtering](../../PRD.md#filtering), [PRD §9.3 The legend](../../PRD.md#the-legend).
+- Click chips in the legend. Several chips combine with OR. [list-legend](../../ui-mocks/outline/list-legend/), [PRD §9.3 Filtering](../../PRD.md#filtering), [PRD §9.3 The legend](../../PRD.md#the-legend).
 
 ## Program way
 

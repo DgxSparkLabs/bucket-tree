@@ -4,6 +4,6 @@ What Trash and Unwrap do to a bucket and its children.
 
 | Element | What it is |
 |---|---|
-| [remove-versus-unwrap](remove-versus-unwrap/) | What Trash and Unwrap each do to a bucket and its children |
+| [diagram-remove-versus-unwrap](diagram-remove-versus-unwrap/) | What Trash and Unwrap each do to a bucket and its children |
 
 Back to [all UI mocks](../README.md).

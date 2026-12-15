@@ -10,7 +10,7 @@ The user shows only buckets with chosen tags.
 
 Verdict: yes.
 
-- The tag picker in the filter. [tag-picker](../../ui-mocks/outline/tag-picker/), [filter-bar](../../ui-mocks/outline/filter-bar/), [PRD §9.3 Filtering](../../PRD.md#filtering).
+- The tag picker in the filter. [picker-tag](../../ui-mocks/outline/picker-tag/), [bar-filter](../../ui-mocks/outline/bar-filter/), [PRD §9.3 Filtering](../../PRD.md#filtering).
 
 ## Program way
 

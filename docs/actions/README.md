@@ -8,6 +8,10 @@ Pull from this folder when you need every possible action. A missing way shows a
 
 There are 156 action files, in 16 groups. Each group has its own folder and its own index.
 
+## Naming
+
+Every action file starts with the thing it acts on, then the verb, then any detail: `bucket-add-child`, `palette-switch`, `trash-empty`. The things are full words: bucket, text, tag, meaning, palette, colour, reference, board, panel, layout, view, selection, trash, archive, checkpoint, file, link, session, undo, notice, key. No short forms. Sorting by name then groups the actions on one thing together.
+
 ## One rule for the two ways
 
 One action is one file. When an action has several surfaces (the canvas and the Outline, for example), the surfaces are listed as human ways inside that one file.
@@ -23,7 +27,7 @@ Names that look alike: *layout* in `setLayout` and `toggleLayout` means how the 
 
 The answer to *Several people and undo* is not filled yet. Each file carries a fixed line for the multiplayer and undo review to fill. Where the undo rule differs by kind of act (field edit, move, make), the file says which.
 
-Where two files route to one member (for example `load-saved-state` and `replace-board-with-file` both use `setState`, and `wipe-board` and `clear-root` both use `clear`), they stay two files because the dialog or modal that starts them is different. The question of whether the two are one act is in GAPS (c).
+Where two files route to one member (for example `state-load-saved` and `board-replace-with-file` both use `setState`, and `board-wipe` and `root-clear` both use `clear`), they stay two files because the dialog or modal that starts them is different. The question of whether the two are one act is in GAPS (c).
 ## The groups
 
 - [Buckets](buckets/README.md): 5 actions.

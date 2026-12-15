@@ -9,6 +9,10 @@ A reader should not have to guess how an element looks. Each folder holds:
 
 The pictures show the element alone. They have no call notes and no question text. A version in this folder is stable. When a rule changes, the picture changes in the same commit.
 
+## Naming
+
+Every element folder starts with its kind, then what it is: `dialog-open-file`, `panel-checkpoints`, `toast-layout-undo`. The kinds are full words: dialog, panel, popup, menu, toast, bar, notice, chip, button, box, overlay, picker, list, card, header, indicator, diagram, layout. No short forms. Sorting by name then groups the elements of one kind together.
+
 ## How the PRD links here
 
 Each place in the PRD that defines an element has one line, `Picture: [name](ui-mocks/area/name/)`. A requirement that needs a look points to the folder and names the situation file.

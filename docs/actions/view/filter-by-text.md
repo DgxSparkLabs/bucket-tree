@@ -10,7 +10,7 @@ The user types a query. Buckets that do not match dim and keep their place.
 
 Verdict: yes.
 
-- The search box in the filter bar. `/` focuses it. Options are behind the gear button: see [set-search-options](set-search-options.md). [filter-bar](../../ui-mocks/outline/filter-bar/), [search-options](../../ui-mocks/outline/search-options/), [PRD §9.3 Filtering](../../PRD.md#filtering).
+- The search box in the filter bar. `/` focuses it. Options are behind the gear button: see [search-set-options](search-set-options.md). [bar-filter](../../ui-mocks/outline/bar-filter/), [popup-search-options](../../ui-mocks/outline/popup-search-options/), [PRD §9.3 Filtering](../../PRD.md#filtering).
 
 ## Program way
 
