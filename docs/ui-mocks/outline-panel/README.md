@@ -18,7 +18,7 @@ Rows are one line each, indented 4 px plus 14 px for each level. A row has a che
 
 ![First run](first-run.svg)
 
-The legend is there and reads *no colours used yet*. The rails show at zero and are grey. Their place is learned before it is needed.
+The legend is there and lists the ready meanings Inbox, Rejected and Accepted, each at 0. The rails show at zero and are grey. Their place is learned before it is needed.
 
 ### With a filter
 

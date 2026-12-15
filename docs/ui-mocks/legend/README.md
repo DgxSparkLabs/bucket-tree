@@ -1,6 +1,6 @@
 # Legend
 
-The strip at the top of the Outline panel. It names the colours that the board uses, shows how many buckets have each, and filters by colour when the user clicks a chip.
+The strip at the top of the Outline panel. It lists the meanings of the board, shows how many buckets have each, and filters by colour when the user clicks a chip.
 
 ## When it shows
 
@@ -12,7 +12,7 @@ Always at the top of the Outline panel, before the tree. The pencil opens the [b
 
 ![1. Idle](1-idle.svg)
 
-Chips are plain and the counts are live. There is one chip for each colour in the board, and a chip for buckets with no colour.
+Chips are plain and the counts are live. There is one chip for each meaning (its name and icon, in the shown palette's colour), and a chip for buckets with no colour.
 
 ### 2. One colour
 
@@ -48,7 +48,7 @@ A colour filter set anywhere else lights the chip too. There is one query for th
 
 ![7. First run](7-first-run.svg)
 
-The legend shows and reads *no colours used yet*.
+The legend lists the ready meanings Inbox, Rejected and Accepted, each with 0 buckets.
 
 ## Rules in the document
 

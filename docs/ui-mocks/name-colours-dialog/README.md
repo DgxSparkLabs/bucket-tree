@@ -4,7 +4,7 @@ One dialog, with no steps. The user ticks look-alike tries, names each row, merg
 
 ## When it shows
 
-When the user chooses *Name colours…* or *Name it…* in the [colour menu](../colour-menu/), or *Name colours…* in the legend.
+When the user chooses *Name colours…* or *Name it…* in the [colour menu](../colour-menu/).
 
 ## Situations
 
@@ -32,7 +32,7 @@ Each merged row reads *2 greens → 1*, shows the bucket count and has *Undo mer
 
 ![The board after Save](after-save-board.svg)
 
-The dialog closes. The board shows the named meanings and the merged buckets. Changed buckets carry a *new* tag. A bar reads *Named 4 meanings, merged 2 groups* with *Undo*, and one Undo takes back the whole Save. The legend gains the new meanings.
+The dialog closes. The board shows the named meanings and the merged buckets. The legend gains the new meanings. Draft, not fixed by the document: a *new* tag on changed buckets, and a bar reading *Named 4 meanings, merged 2 groups* with *Undo*.
 
 ## Rules in the document
 
@@ -40,9 +40,11 @@ The dialog closes. The board shows the named meanings and the merged buckets. Ch
 - The merged meaning keeps the colour the user picks. The most-used colour is listed first and selected.
 - Merge suggestions use CIEDE2000 below 3 by default. They are suggestions only.
 - A named meaning gets its colour in the shown palette only. Other palettes show grey for it.
-- Every colour action is one undo step.
+- Every colour action is one undo step: each naming, merge and delete undoes with one Ctrl+Z (PRD section 9.1).
 
 ## Still to be decided
+
+- Open question: whether one Undo after Save takes back the whole Save or one naming, merge or delete at a time. The document says each is one undo step.
 
 - The layout of the board after Save has issues and will be refined (PRD section 12). The flow is agreed. The picture is for the flow only.
 - Where the keep-colour choice sits inside a group is drawn as one option. The choice itself is agreed.

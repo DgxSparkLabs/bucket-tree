@@ -34,7 +34,7 @@ The list reads *No meanings yet.*
 - PRD section 9.5, *Board meanings*: one list of meanings; a palette is a colour theme; every action on the screen is one undo step.
 - Every pop-up on this screen opens next to the button that was clicked: [add meaning](../add-meaning-popup/) and [delete meaning](../delete-meaning-popup/).
 - A new board starts with the ready meanings *Inbox*, *Rejected* and *Accepted*, and one starter palette.
-- At most twelve named meanings. The last palette cannot be deleted.
+- At most twelve named meanings (PRD section 9.1, line 1234). The last palette cannot be deleted.
 
 ## Still to be decided
 

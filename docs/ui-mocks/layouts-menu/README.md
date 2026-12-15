@@ -4,7 +4,7 @@ The menu of named layouts, with save, reset and the per-board checkbox.
 
 ## When it shows
 
-When the user opens *Layouts*. A layout is user data: it can be edited and exported like a palette.
+When the user opens *Layouts*. A layout is user data: it can be edited and exported.
 
 ## Situations
 

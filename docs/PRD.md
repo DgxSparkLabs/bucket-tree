@@ -684,7 +684,7 @@ validation never reports success on a document that lost a field.
 **`update()`'s render patch is a merge, not a replacement.**
 
 ```
- update(id, { render: { color: 'accept' } })
+ update(id, { render: { color: 'm_7f3a' } })   // the id of the meaning Accepted
    MERGE. Only `color` changes; everything else survives.
  update(id, { render: { color: null } })
    clears ONE field. Others survive.
@@ -972,7 +972,7 @@ root carries the field and can never be given a value in it.
       "type":"object", "additionalProperties": false,
       "properties": {
         "text":   { "type":"string" },
-        "colour": { "type":"array", "uniqueItems":true,
+        "colour": { "type":"array", "uniqueItems":true, "$comment":"meaning ids",
                     "items":{"type":"string"} },
         "tag":    { "type":"array", "uniqueItems":true,
                     "items":{"$ref":"#/$defs/uuid"} },
@@ -1066,6 +1066,8 @@ most questions about where a control lives.
 
 Picture: [screen hierarchy](ui-mocks/screen-hierarchy/)
 
+![screen hierarchy, The five levels](ui-mocks/screen-hierarchy/nesting.svg)
+
 ```
  WORKSPACE          your boards, and what outlives any one of them:
                     the tag library, key bindings, the
@@ -1096,6 +1098,8 @@ root.
 ```
 
 Picture: [panel kinds](ui-mocks/panel-kinds/)
+
+![panel kinds, The roster](ui-mocks/panel-kinds/roster.svg)
 
 Only Canvas is required, and only because a layout with nothing in it
 showing the document is not a layout. Everything else may be closed, and
@@ -1130,6 +1134,10 @@ order is the design:
 
 Picture: [panel ownership](ui-mocks/panel-ownership/), [Outline panel structure](ui-mocks/outline-panel-structure/)
 
+![panel ownership, Two canvases on one board](ui-mocks/panel-ownership/two-canvases-one-board.svg)
+
+![Outline panel structure, Three parts in a fixed order](ui-mocks/outline-panel-structure/three-parts.svg)
+
 They are bundled rather than made independently dockable because they
 are read together: the legend is the key to the colours in the tree
 beneath it, and the filter is the thing that changes what that tree
@@ -1160,6 +1168,8 @@ the difference is scope:
 ```
 
 Picture: [root rails and panels](ui-mocks/root-rails-and-panels/)
+
+![root rails and panels, The rails, folded](ui-mocks/root-rails-and-panels/rails-collapsed.svg)
 
 A rail is a doorway; a panel is the room. Removing the rail would hide
 the roots until a user knew to go looking, and removing the panel would
@@ -1200,6 +1210,8 @@ list. Opening the panel does not remove the rail.
 
 Picture: [card](ui-mocks/card/)
 
+![card, The whole card](ui-mocks/card/whole-card.svg)
+
 The header carries the grip, the colour chip, the short id, the title,
 the child count, the collapse chevron and delete. The ribbon underneath
 carries the per-card actions.
@@ -1218,6 +1230,8 @@ shows six.
 
 Picture: [colour chip](ui-mocks/colour-chip/)
 
+![colour chip, Named meaning](ui-mocks/colour-chip/named-meaning.svg)
+
 An uncoloured card renders an **empty slot of the same width**, so
 titles stay aligned down a column. Emoji are variable width and render
 differently per platform, so the glyph sits in a fixed-width slot,
@@ -1227,6 +1241,8 @@ alignment breaks and the cause looks like a styling accident.
 #### The colour picker
 
 Picture: [colour menu](ui-mocks/colour-menu/)
+
+![colour menu, With tries](ui-mocks/colour-menu/with-tries.svg)
 
 The chip opens a popover next to the colour dot that was clicked
 (confirmed on the review call 2026-12-15, turn 177). It shows the **meanings of the
@@ -1273,15 +1289,21 @@ colour box. The box holds a clickable `+`, not a *Pick a colour* button (confirm
 
 Picture: [empty colour box](ui-mocks/empty-colour-box/)
 
+![empty colour box, The box](ui-mocks/empty-colour-box/box.svg)
+
 **After Save,** the dialog closes and the board shows the named meanings and the merged buckets. The flow is agreed (confirmed on the review call 2026-12-15, turn 225). The layout of the screen is still to be refined (§12).
 
 Picture: [board after Save](ui-mocks/name-colours-dialog/after-save-board.svg)
+
+![board after Save, after save board](ui-mocks/name-colours-dialog/after-save-board.svg)
 
 **The custom colour dialog** has a picker, a hex field, a preview and
 *Recent colours*, with *Cancel* and *Apply*
 (confirmed on the review call 2026-12-15, turns 177 and 190). The preview is the bucket card.
 
 Picture: [custom colour dialog](ui-mocks/custom-colour-dialog/)
+
+![custom colour dialog, No match](ui-mocks/custom-colour-dialog/no-match.svg)
 
 ```
 ┌── Custom colour on bucket: Hotfix ──────── ✕ ──┐
@@ -1344,6 +1366,8 @@ show grey for it until someone gives it a colour there (confirmed on the review 
 
 Picture: [Name colours dialog](ui-mocks/name-colours-dialog/)
 
+![Name colours dialog, Groups, nothing ticked](ui-mocks/name-colours-dialog/groups-unticked.svg)
+
 ```
 ┌── Name colours ─────────────────────────── ✕ ──┐
 │ ⬛ #8e44ad  on 1 bucket   Name [ experiment ]    │
@@ -1385,6 +1409,8 @@ removed.
 
 Picture: [colour menu for several cards](ui-mocks/colour-menu-multi-selection/)
 
+![colour menu for several cards, Six buckets selected](ui-mocks/colour-menu-multi-selection/several-buckets.svg)
+
 #### Text state
 
 `render.text` is one of `none`, `clamped` or `full`, defaulting to
@@ -1395,6 +1421,8 @@ other stateful label in the product. Clicking advances; shift-clicking
 reverses.
 
 Picture: [card text states](ui-mocks/card/)
+
+![card text states, The whole card](ui-mocks/card/whole-card.svg)
 
 ```
   Text: none            Text: 3 lines          Text: full
@@ -1502,6 +1530,8 @@ and ribbon obey `render.text` and the density lens independently.
 
 Picture: [collapsed card](ui-mocks/card/)
 
+![collapsed card, The whole card](ui-mocks/card/whole-card.svg)
+
 A collapsed card therefore keeps its header, ribbon and three lines of
 body, about 135px against a title bar's 34px. Collapsing twenty cards
 buys roughly 2,700px rather than 680px. This is accepted deliberately:
@@ -1514,6 +1544,8 @@ ideas, neither overloaded.
 A segmented control in the view cluster sets a ceiling over every card.
 
 Picture: [density control](ui-mocks/density-control/)
+
+![density control, Comfortable](ui-mocks/density-control/comfortable.svg)
 
 ```
  │ … │ ⊖ 100% ⊕ │ Fit │ View: [Comfortable|Compact|Titles] │
@@ -1539,6 +1571,8 @@ same impression as data loss.
 not a toolbar control.
 
 Picture: [set all cards menu](ui-mocks/set-all-cards-menu/)
+
+![set all cards menu, The menu open](ui-mocks/set-all-cards-menu/menu-open.svg)
 
 ```
  THE VERB — in the toolbar's ⋯ menu, stating its scope
@@ -1593,6 +1627,8 @@ changed-count would under-report the work the undo entry reverses.
 
 Picture: [card menu](ui-mocks/card-menu/)
 
+![card menu, One card selected](ui-mocks/card-menu/one-card.svg)
+
 Every verb carries its count, so an action cannot be taken without its
 scale under the cursor. `+ child` and `Unwrap` are single-target verbs
 and grey with "one bucket at a time" rather than disappearing.
@@ -1605,6 +1641,8 @@ wrapper.
 
 Picture: [canvas header](ui-mocks/canvas-header/)
 
+![canvas header, Whole board](ui-mocks/canvas-header/whole-board.svg)
+
 **Navigation.** Plain wheel pans vertically. Shift with the wheel maps
 vertical movement to horizontal pan. Ctrl or Cmd with the wheel zooms
 about the cursor, re-solving pan so the point under the pointer stays
@@ -1614,6 +1652,8 @@ the toolbar buttons **disable** at both limits rather than silently
 doing nothing.
 
 Picture: [canvas navigation](ui-mocks/canvas-navigation/)
+
+![canvas navigation, Toolbar at the start](ui-mocks/canvas-navigation/default.svg)
 
 Panning starts on the middle button anywhere, or the left button on
 empty background, never on a card. "Reset view" means zoom 1 at pan
@@ -1745,6 +1785,8 @@ alone says which container; the question is always both at once.
 
 Picture: [canvas drop indicator](ui-mocks/canvas-drop-indicator/)
 
+![canvas drop indicator, The landing place](ui-mocks/canvas-drop-indicator/bar-and-outline.svg)
+
 Within 60px of a viewport edge a drag pans the board 14px per pointer
 move, and hovering a collapsed card for 600ms expands it. Both exist for
 the same reason: without them, a target that is off-screen or folded
@@ -1759,6 +1801,8 @@ them in six gestures. Three pointer gestures build a selection, and they
 are named by intent because every platform spells them differently.
 
 Picture: [canvas selection](ui-mocks/canvas-selection/)
+
+![canvas selection, The four gestures](ui-mocks/canvas-selection/gestures.svg)
 
 ```
  PLAIN CLICK        replaces the selection with this bucket, and
@@ -1834,6 +1878,8 @@ that empties on a typo reads as data loss.
 
 Picture: [canvas empty states](ui-mocks/canvas-empty-states/)
 
+![canvas empty states, Empty board](ui-mocks/canvas-empty-states/empty-board.svg)
+
 **Content off-screen.** Pan is unclamped, so it is possible to pan into
 emptiness with the whole board off to one side and nothing on screen
 saying so. A Fit affordance fades in when the viewport intersects no
@@ -1876,6 +1922,8 @@ to drop onto, so a card can never be returned to the top level.
 
 Picture: [Outline panel](ui-mocks/outline-panel/)
 
+![Outline panel, The panel](ui-mocks/outline-panel/default.svg)
+
 The outline is a flat list of absolutely-indented rows, indented
 `4 + depth × 14` pixels, not nested elements. A collapsed row omits its
 descendants from the DOM entirely, unlike a collapsed card, which stays
@@ -1896,6 +1944,8 @@ These three were named in the panel roster before they were designed, so
 they are specified here rather than left as entries in a picker.
 
 Picture: [Trash and Archive panels](ui-mocks/trash-and-archive-panels/)
+
+![Trash and Archive panels, Trash](ui-mocks/trash-and-archive-panels/trash.svg)
 
 **Trash and Archive are the Outline renderer bound to one root.** They
 are the same rows, the same chevrons, the same drag behaviour — which is
@@ -1946,6 +1996,8 @@ which is why it sits at the top, where it is read before the tree.
 
 Picture: [legend](ui-mocks/legend/)
 
+![legend, Idle](ui-mocks/legend/1-idle.svg)
+
 ```
  ① IDLE            chips neutral, counts live
  ② CLICK 🚫        chip lights; the query gains colour is 🚫
@@ -1972,6 +2024,12 @@ OR.** The active query renders as a plain sentence generated from the
 query object, so it cannot drift from what is applied.
 
 Picture: [filter bar](ui-mocks/filter-bar/), [search options](ui-mocks/search-options/), [select matches](ui-mocks/select-matches/)
+
+![filter bar, Nothing typed](ui-mocks/filter-bar/1-nothing-typed.svg)
+
+![search options, The options](ui-mocks/search-options/default.svg)
+
+![select matches, Nothing typed](ui-mocks/select-matches/1-nothing-typed.svg)
 
 ```
  ┌────────────────────────────────┐
@@ -2109,6 +2167,10 @@ tree walk.
 
 Picture: [tag picker](ui-mocks/tag-picker/), [tag delete dialogs](ui-mocks/tag-delete-dialogs/)
 
+![tag picker, Default](ui-mocks/tag-picker/1-default.svg)
+
+![tag delete dialogs, A tag in use](ui-mocks/tag-delete-dialogs/tag-in-use.svg)
+
 ```
  THE PICKER — T on a selection, or + on the card's tag row
  ┌────────────────────────────────────┐
@@ -2155,7 +2217,8 @@ mistake and genuinely confusing, because a user cannot predict what a
 third click will produce.
 
 A tag chip may carry a small colour so a long list stays scannable. The
-card's colour still comes from the palette and remains single-valued,
+card's colour comes from the meaning of its bucket, shown in the colour
+of the shown palette, and remains single-valued,
 and the picker says so, or people will reasonably expect tagging to
 recolour cards.
 
@@ -2170,14 +2233,14 @@ With no tags yet the picker reads *"No tags. Type a name and press
 Create."* Searching a deep tree flattens it, scrolls, and shows each hit
 with its parent path — *"Design ← Review"*.
 
-**First run.** The legend renders empty rather than vanishing, so its
-position is learned before it holds anything, and the rails are present
-at zero.
+**First run.** The legend lists the three ready meanings Inbox, Rejected
+and Accepted, each with 0 buckets, so its position is learned before it
+holds anything, and the rails are present at zero.
 
 ```
 ┌────────────────────────────────────┐
 │ LEGEND — Working palette      ✎    │
-│  no colours used yet               │
+│ [Inbox 0] [Rejected 0] [Accepted 0]│
 ├────────────────────────────────────┤
 │ 🔍 [                     ]  ⚙      │
 │ 8 buckets                          │
@@ -2197,6 +2260,8 @@ The outline and the canvas are two renderers of one document and they
 feel connected: every surface is both a drag source and a drop target.
 
 Picture: [Outline drop indicator](ui-mocks/outline-drop-indicator/)
+
+![Outline drop indicator, The line and the hint](ui-mocks/outline-drop-indicator/1-gap-line-and-hint.svg)
 
 ```
  ┌──────────────┬───────────────────────┐
@@ -2265,6 +2330,8 @@ leaf holds one or more panels as tabs.
 
 Picture: [panel layout](ui-mocks/panel-layout/)
 
+![panel layout, Default layout](ui-mocks/panel-layout/default.svg)
+
 ```
  SPLIT = { dir:'v'|'h', ratio:0..1, children:[node,node] }
  LEAF  = { panels:['pnl-04'], active:0, detached:false }
@@ -2308,6 +2375,8 @@ exportable like palettes.
 **Operating it.** Everything is reachable by mouse.
 
 Picture: [panel picker](ui-mocks/panel-picker/)
+
+![panel picker, Some panels closed](ui-mocks/panel-picker/some-closed.svg)
 
 ```
  RESIZE       drag the divider · double-click resets to 50/50
@@ -2379,6 +2448,8 @@ a pane by accident costs you the cards to get the pane back.
 
 Picture: [layout undo toast](ui-mocks/layout-undo-toast/)
 
+![layout undo toast, Undo toast](ui-mocks/layout-undo-toast/toast.svg)
+
 ```
  ┌──────────────────────────────────────────────┐
  │ Closed "References"              [ Undo ]    │
@@ -2403,6 +2474,8 @@ out of the way; no minimum at all was rejected because a 2px pane is
 unrecoverable except by resetting.
 
 Picture: [panel interactions](ui-mocks/panel-interactions/)
+
+![panel interactions, Focus](ui-mocks/panel-interactions/focus.svg)
 
 **Responsive behaviour is a strategy, not a set of constants.**
 
@@ -2486,6 +2559,8 @@ surprise. The override is saved in that board's view document
 
 Picture: [layouts menu](ui-mocks/layouts-menu/)
 
+![layouts menu, Layouts menu](ui-mocks/layouts-menu/menu.svg)
+
 **Saving a layout while a pane is zoomed** saves the arrangement
 beneath, and says so in the dialog rather than doing it silently. A
 layout with one visible pane is not a layout, and refusing to save until
@@ -2512,6 +2587,8 @@ It opens from the legend's `✎` and from the colour picker. It has add a meanin
 Switching is from the *Board palette* button on the board header, with new palette screens (confirmed on the review call 2026-12-15, turn 211).
 
 Picture: [board meanings](ui-mocks/board-meanings/)
+
+![board meanings, The list](ui-mocks/board-meanings/list.svg)
 
 ```
 ┌── Board meanings ───────────────────────────── ✕ ──┐
@@ -2547,6 +2624,8 @@ button that was clicked.
 
 Picture: [add meaning pop-up](ui-mocks/add-meaning-popup/)
 
+![add meaning pop-up, Open](ui-mocks/add-meaning-popup/open.svg)
+
 **A meaning's id is random, never made from its name or its colour.**
 Adding a meaning mints an id once. A rename or a recolour never changes
 it. Two people who add *Reject* at the same moment get two meanings,
@@ -2568,9 +2647,13 @@ The person switches from the *Board palette* button on the board header (confirm
 
 Picture: [palette switcher](ui-mocks/palette-switcher/)
 
+![palette switcher, The button](ui-mocks/palette-switcher/button.svg)
+
 **Co-editors see no special screens.** Palettes and tries are shared state. When someone switches the board palette, a notice appears with *Undo*. This is agreed "for now" (confirmed on the review call 2026-12-15, turn 219). Where notices appear and what they say is still open (§12).
 
 Picture: [palette switch notice](ui-mocks/palette-switch-notice/)
+
+![palette switch notice, Notice](ui-mocks/palette-switch-notice/notice.svg)
 
 **Same colour on two meanings in one palette.** The screen warns with a
 mark on both rows. It never blocks the change
@@ -2584,6 +2667,8 @@ root of this board, Trash and Archive included. An unused meaning deletes withou
 confirmation.
 
 Picture: [delete meaning pop-up](ui-mocks/delete-meaning-popup/)
+
+![delete meaning pop-up, Move them to another meaning](ui-mocks/delete-meaning-popup/move-to-meaning.svg)
 
 **Every action on this screen is one undo step**, and Ctrl+Z covers it
 (confirmed on the review call 2026-12-15, turn 189).
@@ -2618,6 +2703,8 @@ is never the only signal: the name and the icon carry it too.
 ```
 
 Picture: [open file dialog](ui-mocks/open-file-dialog/)
+
+![open file dialog, Merge choices](ui-mocks/open-file-dialog/merge-choices.svg)
 
 The collision count is shown **before** you choose. Regenerating ids on
 collision is right for pasting a foreign subtree and exactly wrong for a
@@ -2676,6 +2763,8 @@ what was expected: a node, an array of nodes, or a board.
 
 Picture: [destructive action dialogs](ui-mocks/destructive-dialogs/)
 
+![destructive action dialogs, Level 1 toast](ui-mocks/destructive-dialogs/tier1-toast.svg)
+
 #### Sorting
 
 ```
@@ -2691,6 +2780,8 @@ Picture: [destructive action dialogs](ui-mocks/destructive-dialogs/)
 ```
 
 Picture: [sort menu](ui-mocks/sort-menu/)
+
+![sort menu, Sort menu open](ui-mocks/sort-menu/open.svg)
 
 Sorting by creation is a plain string sort over ids, which is why the id
 generator's monotonic counter matters. `sortChildren` sorts ascending
@@ -2721,6 +2812,8 @@ rather than absent, so its position stays learnable.
 ```
 
 Picture: [restore from Trash](ui-mocks/restore-from-trash/)
+
+![restore from Trash, Restore dialog](ui-mocks/restore-from-trash/dialog.svg)
 
 Dragging a bucket out of the Trash rail is a plain move, and the offer
 arrives afterwards as a toast — *"Restored Testing. 2 buckets were
@@ -2928,6 +3021,8 @@ chose.
 
 Picture: [Checkpoints panel](ui-mocks/checkpoints-panel/)
 
+![Checkpoints panel, List](ui-mocks/checkpoints-panel/list.svg)
+
 ```
 ┌─ ⠿ CHECKPOINTS — Q3 Rules ───────────────────── ⋮ ──┐
 │  [ + Snapshot now ]              3 of 10 · 640 KB    │
@@ -2952,6 +3047,8 @@ Picture: [Checkpoints panel](ui-mocks/checkpoints-panel/)
 
 Picture: [restore dialog](ui-mocks/restore-dialog/)
 
+![restore dialog, Alone](ui-mocks/restore-dialog/alone.svg)
+
 **A restore deletes nothing.** Buckets made since the checkpoint move to
 Trash, and the restore is one undo entry, so Ctrl+Z puts the board back.
 The snapshot checkbox is the second way back, and the only one after a
@@ -2970,6 +3067,8 @@ danger styling.
 ```
 
 Picture: [restore notices](ui-mocks/restore-notices/)
+
+![restore notices, To the person who restored](ui-mocks/restore-notices/to-the-person-who-restored.svg)
 
 *[ Undo ]* applies the restore's undo entry, as Ctrl+Z does. *[ Show
 them ]* opens the Trash panel filtered to the buckets of that person
@@ -3018,6 +3117,8 @@ the standard dangling-reference banner.
 
 Picture: [autosave failed bar](ui-mocks/autosave-failed-bar/)
 
+![autosave failed bar, Failed](ui-mocks/autosave-failed-bar/failed.svg)
+
 Persistent, not a toast, and **not dismissible** — dismissing a warning
 about unsaved work is a way to lose work quietly. In-memory state is
 never discarded: the write failed, the document did not.
@@ -3056,6 +3157,8 @@ the moment a write succeeds.
 
 Picture: [free up space dialog](ui-mocks/free-up-space-dialog/)
 
+![free up space dialog, All rows](ui-mocks/free-up-space-dialog/all-rows.svg)
+
 The dialog lists whatever is reclaimable at the time. Where checkpoints
 or other boards do not yet exist it offers Trash and a download; it
 gains rows as things to reclaim appear, and it is never a dead button.
@@ -3083,6 +3186,8 @@ gains rows as things to reclaim appear, and it is never a dead button.
 ```
 
 Picture: [different version dialog](ui-mocks/version-mismatch-dialog/)
+
+![different version dialog, Dialog](ui-mocks/version-mismatch-dialog/dialog.svg)
 
 The comparison reads the **raw stored JSON's version before the loader
 touches it** — the loader normalises the version on the way in, so by
@@ -3118,6 +3223,8 @@ board keys rather than offering to discard anything.
 ```
 
 Picture: [unreadable board dialog](ui-mocks/unreadable-board-dialog/)
+
+![unreadable board dialog, Dialog](ui-mocks/unreadable-board-dialog/dialog.svg)
 
 **Autosave is disarmed until the user chooses.** Without that rule the
 application boots a demo, autosave fires half a second later, and a
@@ -3167,6 +3274,8 @@ cause a write.
 ```
 
 Picture: [save and share panel](ui-mocks/save-and-share-panel/)
+
+![save and share panel, Default](ui-mocks/save-and-share-panel/default.svg)
 
 All the save paths ship together, presented with their trade-offs at the
 point of choice. Where several options are legitimate, the product shows
@@ -3222,6 +3331,8 @@ sentence: **each travelling item is applied to the recipient's panel of
 the kind that owns it, and to that panel only.**
 
 Picture: [shared view bar](ui-mocks/share-view-arrival-bar/)
+
+![shared view bar, Default](ui-mocks/share-view-arrival-bar/default.svg)
 
 ```
  item          owned by      applied to
@@ -3317,6 +3428,8 @@ explicit action with its own confirmation.
 
 Picture: [file drop overlay](ui-mocks/file-drop-overlay/)
 
+![file drop overlay, Add to this board](ui-mocks/file-drop-overlay/add-to-this-board.svg)
+
 A file that is not JSON turns the overlay neutral and refuses the drop,
 naming the file so it is clear which one was refused.
 Multiple files read *"One file at a time."* A drop while a modal is open
@@ -3343,6 +3456,8 @@ is refused and the modal keeps focus.
 
 Picture: [board switcher](ui-mocks/board-switcher/)
 
+![board switcher, Toolbar](ui-mocks/board-switcher/bar.svg)
+
 Sorted by last touched. The search filters **boards**, not buckets — a
 different scope, so a different box.
 
@@ -3365,6 +3480,8 @@ the thing being removed.
 ```
 
 Picture: [delete board dialog](ui-mocks/delete-board-dialog/)
+
+![delete board dialog, Dialog](ui-mocks/delete-board-dialog/dialog.svg)
 
 The dialog states the reason rather than only the consequence, and
 counts what is in the board's own Trash separately, because a user who
@@ -3393,6 +3510,8 @@ rather than an edit, and says so.
 
 Picture: [same board dialog](ui-mocks/same-board-dialog/)
 
+![same board dialog, File](ui-mocks/same-board-dialog/file-opened.svg)
+
 Opening as a separate board mints a new root uuid, so the two are
 genuinely different documents from then on. The option says so, because
 a user choosing it is forking.
@@ -3415,6 +3534,8 @@ the only one that can decide what you are looking at rather than adding
 to it. It is resolved in a fixed order, and the order is the design.
 
 Picture: [link could not be read bar](ui-mocks/link-unreadable-bar/)
+
+![link could not be read bar, Bar](ui-mocks/link-unreadable-bar/bar.svg)
 
 ```
  1  DECODE. Unreadable, truncated or a version we cannot read →
@@ -3490,7 +3611,7 @@ because each peer edits its own copy.
     BT.outline() and BT.getState().
 
  ② WHAT YOU SEE
-    the legend renders empty rather than vanishing; the rails are
+    the legend lists the ready meanings Inbox, Rejected and Accepted at 0; the rails are
     present at zero; the layout is one split of outline and canvas;
     density is Comfortable, the identity value, with no dot.
 
@@ -3527,6 +3648,8 @@ A bucket's body can reference another bucket by its short id, written
 
 Picture: [reference picker](ui-mocks/reference-picker/)
 
+![reference picker, After two brackets](ui-mocks/reference-picker/after-two-brackets.svg)
+
 ```
  you type "[["      ┌──────────────────────────────┐
                     │ 🚫 Rejected           a68abe │
@@ -3552,8 +3675,10 @@ chips. The source is always reachable without a mode.
 
 Picture: [reference chips](ui-mocks/reference-chips/)
 
+![reference chips, All kinds](ui-mocks/reference-chips/all-kinds.svg)
+
 ```
- live       [🚫 Rejected]     glyph plus the LIVE title
+ live       [🚫 Rejected]     the meaning's optional icon plus the LIVE title
  no colour  [Rejected]        no glyph, no reserved slot — inline
                               text, not a column
  trashed    [🗑 Rejected]     muted; clicking offers RESTORE
@@ -3638,6 +3763,8 @@ which a graph view can never do.
 
 Picture: [references panel](ui-mocks/references-panel/)
 
+![references panel, Tree](ui-mocks/references-panel/tree.svg)
+
 The empty incoming section stays rather than collapsing, because a
 missing section and a section with nothing in it are different claims.
 The panel **follows** a focus into Trash rather than clearing it —
@@ -3650,6 +3777,8 @@ Seven surfaces, and a rule for which to use. Without one, every author
 picks whichever is nearest to hand and the product drifts.
 
 Picture: [system feedback surfaces](ui-mocks/system-feedback/)
+
+![system feedback surfaces, Toast](ui-mocks/system-feedback/toast.svg)
 
 ```
  ┌──────────────┬─────────────┬──────────────┬───────────────┐
@@ -3734,6 +3863,8 @@ Three contexts, resolved in order: **text field**, then the **focused
 panel**, then **global**.
 
 Picture: [keyboard overlay](ui-mocks/keyboard-overlay/)
+
+![keyboard overlay, Scoped to the Outline](ui-mocks/keyboard-overlay/scoped-to-outline.svg)
 
 A text field always wins and owns everything except three keys —
 `Escape` to commit and leave, `Tab` to move from title to body, and
@@ -3864,6 +3995,8 @@ bucket, which is how a keyboard-only user gets a first selection at all.
 ```
 
 Picture: [keyboard rebind panel](ui-mocks/keyboard-rebind-panel/)
+
+![keyboard rebind panel, List](ui-mocks/keyboard-rebind-panel/list.svg)
 
 The overlay is generated from the same binding map that registers the
 handlers, so it cannot go stale, and it opens **scoped to the focused
@@ -4058,9 +4191,10 @@ the same bucket at once keeps one person's set.
    otherwise                       → the side whose stamp LATER
 ```
 
-**Definitions merge the same way.** Each palette (its name and each of its colours), each meaning
-(by its `id`) and each tag definition (by its `id`) carries one stamp,
-and `activePalette` carries one in the board's top-level `meta`. Each is
+**Definitions merge the same way.** Each palette's name carries one stamp
+and each colour of a palette carries its own, each meaning (by its `id`)
+and each tag definition (by its `id`) carries one stamp, and
+`activePalette` carries one in the board's top-level `meta`. Each is
 merged by MERGE-FIELD as one unit. Removing a meaning or a tag writes
 `removed: true` under a new stamp rather than dropping it, so a copy that
 still has it cannot bring it back on the next merge.
@@ -4204,6 +4338,8 @@ one that lost it. Every merge that discarded anything raises a notice.
 
 Picture: [merge notice](ui-mocks/merge-notice/)
 
+![merge notice, Notice](ui-mocks/merge-notice/notice.svg)
+
 ```
  ┌──────────────────────────────────────────────────────────┐
  │ 2 edits from another copy replaced yours   [ see them ]  │
@@ -4254,6 +4390,8 @@ is a view, not a replica. In a live session that writer is also the
 browser's only peer (*Live co-editing*, below).
 
 Picture: [popped-out window bar](ui-mocks/popped-out-window-bar/)
+
+![popped-out window bar, Connected](ui-mocks/popped-out-window-bar/connected.svg)
 
 ```
  ┌─ WINDOW A  ★ writer ─────────┐   ┌─ WINDOW B  follower ────┐
@@ -4546,6 +4684,8 @@ selection inside that field, and the panel it is working in.
 
 Picture: [presence](ui-mocks/presence/)
 
+![presence, Field and header](ui-mocks/presence/field-and-header.svg)
+
 ```
  ┌─ Review ─────────────────────────────── ●Dana ●Sam ─┐
  │ All changes land through a pull re▌quest            │
@@ -4791,6 +4931,8 @@ overruled while they watch:
 
 Picture: [live session notices](ui-mocks/live-session-notices/)
 
+![live session notices, Left the session](ui-mocks/live-session-notices/left-session-bar.svg)
+
 The toast and the bar follow the surface rule in §9.10. A toast is for
 something that happened and may need undoing; a bar is for a condition
 that is still true, such as editing a bucket that is now in Trash.
@@ -4971,6 +5113,14 @@ path a live drag uses, so an agent can aim before it acts.
   ships, because it lands directly on the share-link budget.
 - **Live co-editing** has its own open questions, listed at the end of
   its section in §10.
+
+### From the consistency review
+
+- **Dimming.** §9.2 (L2040) dims non-matches while §9.3 (L2087) does not dim on zero results; which applies when a filter has a text part and no match is not stated.
+- **Live edits.** A meaning removed while someone sets it on a bucket; a try removed just after it was used; an unknown meaning id after a paste, a file open or a share link (tags have a repair chip, meanings have none).
+- **Co-editor notice.** Whose gesture the Undo on the notice reverts, given that a stack holds only your own gestures (L2893).
+- **Share link and restore.** Whether a share link and a checkpoint restore carry the meanings, the palettes, the tries and the shown palette.
+- **API.** §11 members for meanings and palettes; L795 still names a colour verb.
 
 ### Open questions (colour round)
 
