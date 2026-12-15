@@ -311,7 +311,9 @@ The application's contract is with a browser, so it is tested in one.
  MODEL      plain Node, no DOM. create · move · remove · validate ·
             resolve · sortChildren · settleIds · shape · roots · the
             clipboard rule · merge · the text merge, fed operations in
-            every order. Milliseconds, no browser.
+            every order, and with any wall clock, even days off,
+            set on any replica: no edit a replica had seen is lost
+            and no winner changes. Milliseconds, no browser.
  CONTRACT   a real headless browser. Every window.BT member —
             arguments, defaults, return shapes, throw conditions —
             driven exactly as an agent drives it.
@@ -356,7 +358,7 @@ named **roots**.
   "palettes": [ /* … each entry and name stamped */ ],
   "activePalette": "…",
   "tags":     [ /* … each definition stamped */ ],
-  "meta":     { "activePalette": [1755400000000, "019f8c-a3e1"] },
+  "meta":     { "activePalette": [1, "019f8c-a3e1"] },
   "deleted":  [ "019f…-e5" ]           // ids emptied from Trash, forever
 }
 ```
@@ -411,24 +413,24 @@ A node carries `id`, `title`, `body`, `children`, `tags`, an optional
     "color":       "reject",     // a PALETTE KEY, never a hex
     "tintSubtree": true,
     "trashedFrom": { "parentId": "…-a1", "index": 3,
-                     "at": 1755400000000,
+                     "at": 1755400000000,   // wall time, shown only
                      "promotedChildren": ["…-c3","…-d4"] }
   },
 
   "meta": {                      // NEVER omitted, initialised at birth
-    "title":  [1755400000000, "019f8c-a3e1"],
-    "body":   [1755400012000, "019f8c-a3e1"],
-    "tags":   [1755400020000, "019f8c-a3e1"],   // the set, as one field
-    "render": { "color": [1755400031000, "019f8c-b7f2"] },
+    "title":  [1, "019f8c-a3e1"],
+    "body":   [3, "019f8c-a3e1"],
+    "tags":   [4, "019f8c-a3e1"],   // the set, as one field
+    "render": { "color": [6, "019f8c-b7f2"] },
     "edge":   { "parent": "…-a1", "counter": 7,
-                "ts": 1755400044000, "replicaId": "019f8c-a3e1",
+                "tick": 9, "replicaId": "019f8c-a3e1",
                 "index": "a0V" }   // FRACTIONAL, a string
   }
 }
 ```
 
 `meta` is a sibling of `render`, not inside it, so a render merge and a
-field-timestamp merge cannot collide. The edge index is a fractional
+field-stamp merge cannot collide. The edge index is a fractional
 **string**, so ordering cannot be quietly implemented as an integer.
 `ui` lives in its own per-browser document, which makes "view state is
 never merged into the board, never sent live and never undone"
@@ -849,13 +851,13 @@ root carries the field and can never be given a value in it.
                     "additionalProperties":{ "$ref":"#/$defs/stamp" } },
         "edge": {
           "type":"object",
-          "required":["parent","counter","ts","replicaId","index"],
+          "required":["parent","counter","tick","replicaId","index"],
           "additionalProperties": false,
           "properties": {
             "parent":    { "oneOf":[{"$ref":"#/$defs/uuid"},
                                     {"type":"null"}] },
             "counter":   { "type":"integer","minimum":0 },
-            "ts":        { "type":"integer","minimum":0 },
+            "tick":      { "type":"integer","minimum":0 },
             "replicaId": { "$ref":"#/$defs/replicaId" },
             "index":     { "type":"string","minLength":1 }
           }
@@ -3675,13 +3677,45 @@ the part of the document that is a specification rather than a
 description. It reads only the two documents. No log, no base, no clock
 sync.
 
-**A stamp is `[ts, replicaId]`.** `ts` is milliseconds since the epoch
-as the writing replica saw them; `replicaId` is that replica's id.
+**A stamp is `[tick, replicaId]`.** `tick` is a whole number that only
+counts; `replicaId` is the writing replica's id. A replica makes every new
+stamp with one rule: each edit's stamp is one more than the highest tick
+this browser has seen.
+
+```
+ STAMP()                         -- a new stamp for a local write
+   seen ← the highest tick in any stamp this replica has read or
+          written: loaded, merged, received live, or its own
+   tick ← seen + 1
+   return [tick, this replicaId]
+```
+
+This is a counter-only stamp, the same approach as Automerge and Yjs
+([Automerge, *Conflicts*](https://automerge.org/docs/reference/documents/conflicts/):
+the winner is decided by the operation's id, "not a wall clock time";
+[Yjs internals](https://github.com/yjs/yjs/blob/main/INTERNALS.md): ids are a
+client and a counter). It has the one property this merge needs: **a write
+made after seeing another write always outranks it, and the time on any
+computer never changes who wins.** The merge only needs some total order
+that every replica computes the same way
+([Kleppmann et al., *A highly-available move operation for replicated trees*](https://martin.kleppmann.com/papers/move-op.pdf)).
+`seen` lives in memory and is rebuilt on load from the highest `tick` in
+the workspace and in every document this tab has loaded, so it needs no
+storage of its own. The workspace counts because a tag or palette edit is
+a library edit: a rename made on a board with high ticks must still
+outrank the library's last rename. Every stamp in the product comes from
+STAMP(): fields, definitions, `activePalette`, edges and the characters of
+the text merge.
+
+**Wall time is for display only.** The words "edited 2 min ago" use the
+time on the computer that shows them. No rule in this document reads a
+wall-clock time to choose a winner, to refuse an operation or to refuse
+a person.
 
 ```
  LATER(a, b)                       -- total order over stamps
-   if a.ts   ≠ b.ts   → the greater ts
-   if a.ts   = b.ts   → the greater replicaId, compared as a
+   if a.tick ≠ b.tick → the greater tick
+   if a.tick = b.tick → the greater replicaId, compared as a
                         byte string, not as a number
 ```
 
@@ -3692,10 +3726,15 @@ as bytes rather than numerically matters because a replicaId is a
 string; numeric comparison would order `"10"` before `"9"` on one side
 and not the other if either ever coerced.
 
-Clocks are not trusted to be synchronised, only to be roughly right. A
-replica whose clock is far ahead wins more ties than it should, which
-costs edits and never costs structure. Structure is protected by the
-counter below, which does not read the clock at all.
+Clocks are not read at all. The rejected alternative used the raw wall
+clock. Then a computer whose clock is far ahead wins every conflict it
+touches until real time catches up: Dana's clock is three days fast, she
+sets a colour, Sam changes it a minute later after seeing hers, and
+Dana's value wins on every peer with no notice. With a counter, Sam's
+edit carries a higher tick than anything he had seen, so it wins.
+Between two writes that did not see each other, the higher tick wins, and
+a tie goes to the greater replicaId. That costs at most one edit, and the
+merge notice names it. Structure is protected by the counter below.
 
 **Fields merge independently.** Each of `title`, `body`, `tags` and each
 key of `render` carries its own stamp, so two people editing different
@@ -3737,21 +3776,21 @@ a new parent at a new position is one act, and splitting it would let a
 merge invent a placement neither person made.
 
 ```
- edge = { parent, counter, ts, replicaId, index }
+ edge = { parent, counter, tick, replicaId, index }
 
  LATER-EDGE(a, b)
    if a.counter ≠ b.counter → the greater counter
-   if a.ts      ≠ b.ts      → the greater ts
+   if a.tick    ≠ b.tick    → the greater tick
    otherwise                → the greater replicaId, as bytes
 ```
 
-`counter` leads because it is causal where the clock is not. **Rank is
-therefore not time**: an edge with a higher counter can be older by the
-clock, and "the higher-ranked edge" below never means "the newer one".
-A replica
+`counter` leads because it is causal. Neither it nor `tick` is a time.
+**Rank is therefore not time**: an edge with a higher counter can be older
+by the wall clock, and "the higher-ranked edge" below never means "the
+newer one". A replica
 sets a moved bucket's counter to **one more than the highest counter it
 has ever seen on that bucket**, so a move made after seeing someone
-else's move always outranks it, whatever the two clocks say. `ts` and
+else's move always outranks it, whatever the two clocks say. `tick` and
 `replicaId` only ever break a tie between two genuinely concurrent
 moves.
 
@@ -4014,12 +4053,12 @@ save panel does for a path that cannot carry a board:
 about the board:
 
 ```
- FIELD   { bucket, field, value, stamp: [ts, replicaId] }
+ FIELD   { bucket, field, value, stamp: [tick, replicaId] }
          title, body (see the text merge below for typing),
          each key of render, tags (the whole set)
- EDGE    { bucket, edge: { parent, counter, ts, replicaId, index } }
+ EDGE    { bucket, edge: { parent, counter, tick, replicaId, index } }
          create · move · reorder · trash · restore · archive
- DEF     { list, id, value, stamp: [ts, replicaId] }
+ DEF     { list, id, value, stamp: [tick, replicaId] }
          one palette (its name), one palette entry, one tag
          definition, or activePalette; removal is removed: true
  DELETE  { ids: [ … ] }
@@ -4042,7 +4081,7 @@ could disagree with the first.
 Edge counters behave better live than on exchange. A peer sees the other
 moves as they happen, so "one more than the highest counter seen" almost
 always outranks the move just made by someone else. Two moves rank by
-clock only when they are truly at the same moment.
+tick only when neither person had seen the other's move.
 
 **A late joiner gets a full snapshot, then the stream.** The joiner asks
 any one peer for its whole board document, the same document a file
@@ -4154,8 +4193,8 @@ last-writer-wins: a colour, a tag or a layout has no "both at once".
 ```
  CHAR    { id: [replicaId, counter], after: <char id | START>,
            ch, deleted: false }
-         every insert and erase is sent with its ts, the
-         typist's clock, as a field stamp is
+         every insert and erase is sent with a tick from
+         STAMP(), as a field stamp is
 
  INSERT  new char with a fresh id, placed after its left neighbour
          as the typist saw it
@@ -4178,7 +4217,7 @@ characters typed during the session carry metadata.
 **The stored JSON stays readable.** A save writes the field as a plain
 string, as outside a session, so a file exported in the middle of a session
 merges normally elsewhere. The stamp it writes is **the same on every
-peer**: `[ts, replicaId]` of the LATER of all the field's character
+peer**: `[tick, replicaId]` of the LATER of all the field's character
 operations. Two peers that have applied the same operations therefore hold
 the same value under the same stamp, which is what the derived ids above
 need in the next session. The rejected alternative, a fresh stamp from
