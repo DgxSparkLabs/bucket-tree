@@ -545,8 +545,10 @@ root's top level; filing it further is an ordinary move afterwards.
 Every removal is a `move`. `emptyTrash` is one of the product's only two
 irreversible actions; deleting a board is the other, and it is
 irreversible for a different reason — it removes the container the undo
-stack and Trash both live in. Emptying Trash writes every removed id to
-the board's `deleted` list (§8.1), so no merge can bring them back.
+stack and Trash both live in. **Nothing else hard-deletes**: a checkpoint
+restore, a Replace and a merge move buckets to Trash and never write
+`deleted`. Emptying Trash writes every removed id to the board's
+`deleted` list (§8.1), so no merge can bring them back.
 
 ```
  BT.remove(id)       move → [trash]              reversible
@@ -2671,29 +2673,38 @@ chose.
 │                            [ Restore ]  [ ✕ ]        │
 └──────────────────────────────────────────────────────┘
 
- RESTORE — destructive, so it snapshots first
+ RESTORE — a dialog because of scale; nothing is deleted
  ┌────────────────────────────────────────────────┐
  │ Restore "before the big reorg"?                │
  │ The board becomes 84 buckets as of 2 hours ago.│
+ │ 7 buckets made since then will move to Trash.  │
  │ ☑ Snapshot the current board first             │
  │              [ Cancel ]  [ Restore ]           │
  └────────────────────────────────────────────────┘
 ```
 
-That checkbox is the whole safety story: restoring is the one action
-that discards everything since, and it offers its own undo in the same
-dialog.
+**A restore deletes nothing.** Buckets made since the checkpoint move to
+Trash, and the restore is one undo entry, so Ctrl+Z puts the board back.
+The snapshot checkbox is the second way back, and the only one after a
+refresh, because undo does not survive one. Restore is therefore a
+tier-2 action (§9.5): a dialog because of scale, an ordinary button, no
+danger styling.
 
 **A restore is written as edits, not as a copy.** Every field and edge
 that differs from the checkpoint gets the checkpoint's value back as a new
-stamped edit, and buckets made since the checkpoint are removed with a
-DELETE (§10, *Live co-editing*), which adds them to `deleted`. Written
-this way, a restore in a live session reaches every peer and they all
-reach the same board; a copy written over the stored board would carry
-old stamps, and the next merge with any peer would undo the restore.
-Buckets emptied from Trash since the checkpoint stay gone, because
-`deleted` only grows (§8.1). In a live session the dialog adds one line:
-*"This changes the board for everyone in the session."*
+stamped edit. Buckets made since the checkpoint move to Trash as ordinary
+moves, with `trashedFrom` set, so restoring one from Trash puts it back
+where it was. A bucket that was in Trash in the checkpoint goes back to
+Trash. Written this way, a restore in a live session reaches every peer
+and they all reach the same board; a copy written over the stored board
+would carry old stamps, and the next merge with any peer would undo the
+restore. Buckets emptied from Trash since the checkpoint stay gone,
+because `deleted` only grows (§8.1). In a live session the dialog adds
+one line: *"This changes the board for everyone in the session. Buckets
+others made since then will move to Trash."* The rejected alternative
+removed the newer buckets with a hard delete. Then the snapshot taken
+first could not bring them back, because their ids were deleted for good,
+and restore became a third irreversible action.
 
 Exporting a file is a multi-step act producing an artifact to name, file
 and find again; a checkpoint is one click and lives where you work.
@@ -3080,8 +3091,11 @@ a user choosing it is forking.
 
 **Replace is written as edits, as a checkpoint restore is** (§9.6): every
 field and edge takes the incoming value as a new stamped edit, and buckets
-the incoming board lacks are removed with a DELETE. The result on screen
-is the same as overwriting the stored board. The difference shows in a
+the incoming board lacks move to Trash. A bucket already in Trash stays
+there. Replace deletes nothing, and it is one undo entry. The dialog
+names the count that moves to Trash: *"6 buckets will move to Trash."*
+The result on screen is the same as overwriting the stored board. The
+difference shows in a
 live session, where the replace reaches every peer, and on the next merge
 with any older copy, which cannot bring the replaced values back.
 
@@ -3992,8 +4006,7 @@ about the board:
          one palette (its name), one palette entry, one tag
          definition, or activePalette; removal is removed: true
  DELETE  { ids: [ … ] }
-         emptying Trash, and the removals of a checkpoint restore
-         or a Replace; adds the ids to deleted
+         emptying Trash, and nothing else; adds the ids to deleted
  TEXT    character inserts and deletes inside title or body,
          while someone is typing (below)
 ```
