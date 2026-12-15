@@ -22,6 +22,8 @@ Agents get a scripted API and structured JSON. Neither is a translation
 of the other; they are two renderings of the same thing, and either can
 drive it.
 
+Every action the user or a program can take is defined once in [docs/actions/](actions/README.md): what it does, how a person does it (with its picture), how a program does it (§11), and the rules. [GAPS](actions/GAPS.md) lists actions with no program way, program actions with no control, and actions still undefined.
+
 ---
 
 ## 2 · Who it is for
