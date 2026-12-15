@@ -597,16 +597,7 @@ restore, a Replace and a merge move buckets to Trash and never write
 **Unwrap** removes one level of grouping. It was a mode of `remove`, and
 the rename is the point: it was never a delete.
 
-```
- BEFORE                 TRASH (default)        UNWRAP
- Accepted               Accepted               Accepted
- ├─ Testing             └─ Review              ├─ Rule A  ← lifted
- │  ├─ Rule A                                  ├─ Rule B  ← lifted
- │  └─ Rule B           [trash]                └─ Review
- └─ Review              └─ Testing
-                           ├─ Rule A           [trash]
-                           └─ Rule B           └─ Testing ← EMPTY
-```
+![Move to Trash and Unwrap, before and after](ui-mocks/remove-versus-unwrap/trash-and-unwrap.svg)
 
 `render.trashedFrom` records `{parentId, index, at}` so restore returns
 a bucket to where it came from — clamped if the parent shrank, appended
@@ -1068,34 +1059,11 @@ Picture: [screen hierarchy](ui-mocks/screen-hierarchy/)
 
 ![screen hierarchy, The five levels](ui-mocks/screen-hierarchy/nesting.svg)
 
-```
- WORKSPACE          your boards, and what outlives any one of them:
-                    the tag library, key bindings, the
-                    layout, the panel roster
-   └─ BOARD         one document · one storage key · one lock
-                    (+ this browser's view document, own key)
-        └─ LAYOUT   a tree of splits, ending in leaves
-             └─ LEAF        one rectangle, one or more panels as tabs
-                  └─ PANEL  ONE INSTANCE of one panel kind
-                       └─ the surfaces in 9.1 … 9.11
-```
-
 **A panel is a renderer bound to a root or to a focus inside one.** That
 single sentence is what makes the roster coherent: a second canvas is
 not a special case, it is a second renderer over the same root with its
 own focus, and a Trash panel is the same renderer bound to a different
 root.
-
-```
- kind          renders                          how many
- ─────────────────────────────────────────────────────────────
- Canvas        a root, spatially, from a focus   ≥ 1, always
- Outline       the whole document as rows        0 or more
- References    one bucket's link neighbourhood   0 or more
- Trash         the trash root alone              0 or more
- Archive       the archive root alone            0 or more
- Checkpoints   the board's saved checkpoints     0 or more
-```
 
 Picture: [panel kinds](ui-mocks/panel-kinds/)
 
@@ -1117,20 +1085,6 @@ that nobody later "fixes" it into a root it is not.
 What earlier drafts called "the sidebar" is the Outline panel, and there
 is no second concept. It stacks three things in a fixed order, and that
 order is the design:
-
-```
- ┌────────────────────────────────┐
- │ ⠿ OUTLINE                  ⋮   │  panel header, like any other
- ├────────────────────────────────┤
- │ LEGEND — Working palette   ✎   │  ① what the colours mean
- ├────────────────────────────────┤
- │ 🔍 [                    ]  ⚙   │  ② the query, and its readout
- ├────────────────────────────────┤
- │ ▾ 📥 Inbox                12   │  ③ the tree, and below a
- │ …                              │     visual break, the rails
- │ ▸ 🗑 Trash                  2   │     for the non-primary roots
- └────────────────────────────────┘
-```
 
 Picture: [panel ownership](ui-mocks/panel-ownership/), [Outline panel structure](ui-mocks/outline-panel-structure/)
 
@@ -1158,15 +1112,6 @@ The Outline shows Archive and Trash as **rails** at its foot. The panel
 roster also offers Archive and Trash as **panels**. Both are true, and
 the difference is scope:
 
-```
- AS A RAIL IN THE OUTLINE     one line, a count, expand in place.
-                              Answers "is there anything in there".
-                              Always present, even at zero.
- AS ITS OWN PANEL             the root rendered alone, with room to
-                              sort, select and restore in bulk.
-                              Opened when you are working IN it.
-```
-
 Picture: [root rails and panels](ui-mocks/root-rails-and-panels/)
 
 ![root rails and panels, The rails, folded](ui-mocks/root-rails-and-panels/rails-collapsed.svg)
@@ -1190,23 +1135,6 @@ list. Opening the panel does not remove the rail.
   on one board worth having.
 
 ### 9.1 · The card
-
-```
-┌──────────────────────────────────────────────────────────────┐
-│ ⋮⋮ [🚫] a68abe  Rejected                     4    ▾    ✕     │
-├──────────────────────────────────────────────────────────────┤
-│ ＋child │ ⧉ dup │ Sort ▾ │ Flow: row │ Text: 3 lines         │
-├──────────────────────────────────────────────────────────────┤
-│ Rules that were considered and turned down. Kept for…        │
-│ more                                                         │
-├──────────────────────────────────────────────────────────────┤
-│  ┌────────────────────────┐  ┌────────────────────────┐      │
-│  │ ⋮⋮[⚠️] 3f9c11 Needs ex.│  │ ⋮⋮[ ] 77aa02 No ration.│      │
-│  ├────────────────────────┤  ├────────────────────────┤      │
-│  │ Rejected until someone │  │ No reason was given …  │      │
-│  └────────────────────────┘  └────────────────────────┘      │
-└──────────────────────────────────────────────────────────────┘
-```
 
 Picture: [card](ui-mocks/card/)
 
@@ -1252,23 +1180,6 @@ board holds 12 named meanings at most."* Keys 1–9 apply the first nine
 meanings in list order. Key 0 clears the colour. The popover does not switch palettes.
 That is done from the *Board palette* button on the board header (§9.5).
 
-```
- ┌─────────────────────────────────────────┐
- │  Inbox        key 1                     │  the board's meanings, with
- │  ✕ Rejected   key 2                     │  keys 1-9, each with its
- │  ✓ Accepted   key 3                     │  name — the name is not
- │  ■ Blocked    key 4                     │  a tooltip
- ├─────────────────────────────────────────┤
- │  Not saved yet        Name colours…     │  tries in use now
- │  ⬛ no name · used on bucket Hotfix  Name it… │
- │  ⬛ no name · used on 3 buckets      Name it… │
- ├─────────────────────────────────────────┤
- │  + Custom…                              │  try any colour
- │  None                         key 0     │  clears the colour
- └─────────────────────────────────────────┘
-   ↑↓ move · Enter apply · Esc close
-```
-
 Names are shown rather than hovered. A colour *means* something, and a
 grid of unlabelled squares asks the user to remember which. The section name *Not saved
 yet* and the row wording *no name · used on bucket Hotfix* are rules (confirmed on the review call 2026-12-15, turn 223). *Name colours…* shows only when tries exist.
@@ -1304,26 +1215,6 @@ Picture: [board after Save](ui-mocks/name-colours-dialog/after-save-board.svg)
 Picture: [custom colour dialog](ui-mocks/custom-colour-dialog/)
 
 ![custom colour dialog, No match](ui-mocks/custom-colour-dialog/no-match.svg)
-
-```
-┌── Custom colour on bucket: Hotfix ──────── ✕ ──┐
-│  [ colour picker ]        Hex  [ #31a253 ]      │
-│                           Preview  [ card: Hotfix ] │
-│  Recent colours  ⬛ ⬛ ⬛ ⬛                       │
-│ ┌─ blue box ────────────────────────────────┐   │
-│ │ ⬛ yours        ⬛ meaning: Accepted       │   │
-│ │ Almost the same as 'Accepted'.            │   │
-│ │ [ Use Accepted ]   [ Keep mine ]          │   │
-│ └───────────────────────────────────────────┘   │
-│                           [ Cancel ]  [ Apply ] │
-└─────────────────────────────────────────────────┘
-
- When the pick is exactly a saved colour, the blue box reads instead:
- │ ⬛ This is exactly 'Accepted'.                  │
- │ Same colour code as the saved meaning           │
- │ (palette: Working).                             │
- │ [ Use Accepted ]   [ Keep mine ]                │
-```
 
 The blue box sits inside the dialog under *Recent colours*. It shows for both
 cases, exact and very close, and **always asks**
@@ -1368,23 +1259,6 @@ Picture: [Name colours dialog](ui-mocks/name-colours-dialog/)
 
 ![Name colours dialog, Groups, nothing ticked](ui-mocks/name-colours-dialog/groups-unticked.svg)
 
-```
-┌── Name colours ─────────────────────────── ✕ ──┐
-│ ⬛ #8e44ad  on 1 bucket   Name [ experiment ]    │
-│ ┌─ These 3 greens look alike ─────────────────┐ │
-│ │ ☑ ⬛ #2e9e4f  on 3 buckets                   │ │
-│ │ ☑ ⬛ #31a253  on 1 bucket                    │ │
-│ │ ☐ ⬛ #3fb86a  on 2 buckets                   │ │
-│ │ [ Make the ticked ones one colour ]         │ │
-│ └─────────────────────────────────────────────┘ │
-│ Result after the merge:                          │
-│ ⬛ 2 greens → 1  on 4 buckets   Name [ done ]    │
-│    Undo merge                                    │
-│ ⬛ #3fb86a  on 2 buckets        Name [ review ]  │
-│                              [ Back ]  [ Save ]  │
-└──────────────────────────────────────────────────┘
-```
-
 The kept colour is #2e9e4f, the one on the most buckets. The lighter green, #3fb86a, was
 not ticked, so it stays its own meaning, here *review*.
 
@@ -1424,19 +1298,6 @@ Picture: [card text states](ui-mocks/card/)
 
 ![card text states, The whole card](ui-mocks/card/whole-card.svg)
 
-```
-  Text: none            Text: 3 lines          Text: full
-  ┌──────────────┐      ┌──────────────┐       ┌──────────────┐
-  │ ⋮⋮[🚫] Ttl ▾ │      │ ⋮⋮[🚫] Ttl ▾ │       │ ⋮⋮[🚫] Ttl ▾ │
-  └──────────────┘      ├──────────────┤       ├──────────────┤
-                        │ ribbon…      │       │ ribbon…      │
-   ribbon hidden;       ├──────────────┤       ├──────────────┤
-   HOVER reveals it     │ three lines  │       │ all of it,   │
-                        │ of body, cl… │       │ however long │
-                        │ more         │       │ less         │
-                        └──────────────┘       └──────────────┘
-```
-
 An inline shortcut sits under the body and toggles only between
 `clamped` and `full`, reading **`more`** and **`less`** as words. It
 cannot reach `none`; only the ribbon control and the density lens can.
@@ -1472,15 +1333,6 @@ All card-scoped CSS uses **child** combinators — `> .body-wrap > .body`,
 of every ancestor card: a descendant combinator lets an unexpanded
 parent re-clamp its expanded child, and lets a clamped parent reveal a
 stray `more` on every card beneath it.
-
-```
- ┌─ Accepted (not expanded) ────────────┐
- │ ┌─ Rule A (EXPANDED by the user) ──┐ │  a descendant rule
- │ │ still clamped, because Accepted's │ │  makes the parent win
- │ │ rule reaches down into it         │ │  by proximity
- │ └──────────────────────────────────┘ │
- └──────────────────────────────────────┘
-```
 
 **Acceptance.** Expanding a card shows `less`, and it returns the card
 to clamped. Expanding a nested card while its parent is clamped leaves
@@ -1547,14 +1399,6 @@ Picture: [density control](ui-mocks/density-control/)
 
 ![density control, Comfortable](ui-mocks/density-control/comfortable.svg)
 
-```
- │ … │ ⊖ 100% ⊕ │ Fit │ View: [Comfortable|Compact|Titles] │
-
- Comfortable → ceiling `full`      each card draws
- Compact     → ceiling `clamped`   min(its own setting, the ceiling)
- Titles      → ceiling `none`
-```
-
 Because it is a minimum over an ordered scale, three card values against
 three ceilings produce three outcomes rather than nine; multiplied by
 collapse, the entire rendered space is six forms. Comfortable is the
@@ -1573,17 +1417,6 @@ not a toolbar control.
 Picture: [set all cards menu](ui-mocks/set-all-cards-menu/)
 
 ![set all cards menu, The menu open](ui-mocks/set-all-cards-menu/menu-open.svg)
-
-```
- THE VERB — in the toolbar's ⋯ menu, stating its scope
- ┌────────────────────────────┐
- │ Set all cards to      ▸    │──┬─ Full text
- │ ────────────────────       │  ├─ 3 lines
- │ Keyboard…             ?    │  └─ No text
- └────────────────────────────┘
-   the submenu names STATES, never "toggle" or "cycle" —
-   a verb that overwrites 84 cards says which value it writes
-```
 
 A control that sits in a toolbar and shows a current value reads as a
 mode — reversible, costless, try it and see. A single click that
@@ -1609,21 +1442,6 @@ everything to `clamped` deletes the key rather than writing it, so a
 changed-count would under-report the work the undo entry reverses.
 
 #### The card menu
-
-```
- SINGLE SELECTION           MULTI-SELECTION
- ┌──────────────────────┐   ┌──────────────────────┐
- │ + child              │   │ + child          ✕   │
- │ Duplicate            │   │ Duplicate 6          │
- │ ──────────────────   │   │ ──────────────────   │
- │ Unwrap        ⇧⌦     │   │ Unwrap           ✕   │
- │ Colour…              │   │ Colour 6…            │
- │ Tag…                 │   │ Tag 6…               │
- │ Archive       ⌃⇧A    │   │ Archive 6            │
- │ ──────────────────   │   │ ──────────────────   │
- │ Move to Trash  ⌦     │   │ Move 6 to Trash      │
- └──────────────────────┘   └──────────────────────┘
-```
 
 Picture: [card menu](ui-mocks/card-menu/)
 
@@ -1662,17 +1480,6 @@ does nothing when the canvas measures zero.
 
 **Panning never changes the selection.**
 
-```
- GESTURE                          SELECTION
- click empty background           → cleared
- drag empty background < 5px      → cleared (it was a click)
- drag empty background ≥ 5px      → PRESERVED — pan is a camera
- middle-drag anywhere             → preserved
- click a card                     → that card
- drag a card < 5px                → that card
- drag a card ≥ 5px                → a move
-```
-
 One threshold, five pixels, governs both surfaces. A camera gesture must
 not change what is selected; otherwise scrolling to look at something
 costs you your work.
@@ -1707,14 +1514,6 @@ verbs.
 The header states the scope, because a canvas showing a subtree and a
 canvas showing a small board are otherwise identical:
 
-```
- ┌──────────────────────────────────────────────────────┐
- │ ⠿ CANVAS · Q3 Rules › Accepted › Testing         ⋮   │
- │            └─ crumbs: click any level to go there     │
- ├──────────────────────────────────────────────────────┤
- │   3 of 84 buckets shown                              │
-```
-
 The crumb trail is the way back rather than a separate Back control: a
 back button would need a history, and a history of camera positions is
 a thing users cannot predict. Crumbs state where you are and where you
@@ -1734,14 +1533,6 @@ change. The new focus is a view change and never enters the stack.
 
 **If the focused bucket is trashed**, the panel follows it rather than
 clearing, exactly as the References panel does:
-
-```
- ┌──────────────────────────────────────────────────────┐
- │ ⠿ CANVAS · 🗑 Trash › Testing                     ⋮  │
- │ ⚠ This bucket is in Trash. Its 3 buckets are here    │
- │   with it.  [ Restore it ]  [ Whole board ]          │
- └──────────────────────────────────────────────────────┘
-```
 
 Clearing the focus instead would silently swap a three-bucket view for
 an eighty-four-bucket one at the moment the user is least expecting it,
@@ -1804,17 +1595,6 @@ Picture: [canvas selection](ui-mocks/canvas-selection/)
 
 ![canvas selection, The four gestures](ui-mocks/canvas-selection/gestures.svg)
 
-```
- PLAIN CLICK        replaces the selection with this bucket, and
-                    sets the anchor here
- TOGGLE-CLICK       adds this bucket, or removes it if already in;
-                    the rest of the selection is untouched, and
-                    the anchor moves here
- RANGE-CLICK        extends from the anchor to this bucket, along
-                    the visible reading order; the anchor stays
- DRAG ANY MEMBER    moves the whole selection in one gesture
-```
-
 The anchor is the last bucket a plain or toggle click landed on, so a
 range can be re-extended repeatedly from one end without rebuilding it.
 Reading order is the flattened visible order — the same order the arrow
@@ -1860,15 +1640,6 @@ cleared, nothing moves and the selection is untouched.
 
 **States.**
 
-```
- EMPTY BOARD
- ┌──────────────────────────────────────────────────────┐
- │            No buckets yet.                           │
- │            [ + Bucket ]   or press N                 │
- │      ⓘ 12 buckets are in 🗑 Trash                     │ ← only when
- └──────────────────────────────────────────────────────┘   non-empty
-```
-
 The Trash line is the difference between "empty" and "you emptied it",
 and it is one click from recovery.
 
@@ -1895,30 +1666,6 @@ shrink-to-fit, and without the gutter a full board leaves no background
 to drop onto, so a card can never be returned to the top level.
 
 ### 9.3 · The Outline panel
-
-```
-┌────────────────────────────────────┐
-│ LEGEND — Working palette      ✎    │
-├────────────────────────────────────┤
-│  [📥 Inbox 12] [✅ Accepted 8]     │
-│  [🚫 Rejected 4] [⚠️ Needs ex. 3]  │
-│  [🧪 Testing 3]  [⬜ none 57]      │
-├────────────────────────────────────┤
-│ 🔍 [ push              ]  ⚙        │
-│ text "push" AND colour (🚫)        │
-│ 84 → 6 match      [Select 6][Clear]│
-├────────────────────────────────────┤
-│ ▾ 📥  Inbox                   12   │
-│    •  ⬜ Rule A                    │
-│ ▾ ✅  Accepted                 8   │
-│    ▾ 🧪  Testing               3   │
-│       • ✅ Rule: fail first        │
-│ ▾ 🚫  Rejected                 4   │
-├────────────────────────────────────┤
-│ ▸ 📦  Archive                 41   │
-│ ▸ 🗑  Trash                    2   │
-└────────────────────────────────────┘
-```
 
 Picture: [Outline panel](ui-mocks/outline-panel/)
 
@@ -1951,19 +1698,6 @@ Picture: [Trash and Archive panels](ui-mocks/trash-and-archive-panels/)
 are the same rows, the same chevrons, the same drag behaviour — which is
 the reason they are cheap enough to exist. What differs is the header
 and one column.
-
-```
- ┌─ ⠿ TRASH ──────────────────────────────── ⋮ ─┐
- │ 2 buckets · 210 KB      [ Empty Trash ]      │
- ├──────────────────────────────────────────────┤
- │ ▾ 🗑 Testing              3    12 Aug 14:20  │
- │      • Rule A                                │
- │      • Rule B                                │
- │ ▾ 🗑 Old rationale        0    11 Aug 09:04  │
- └──────────────────────────────────────────────┘
-   the extra column is WHEN IT WAS REMOVED — the only
-   question anyone opens this panel to answer
-```
 
 Archive is the same panel with `[ Empty Trash ]` absent, because
 **Archive has no bulk destruction**: it is where things go to be kept.
@@ -1998,20 +1732,6 @@ Picture: [legend](ui-mocks/legend/)
 
 ![legend, Idle](ui-mocks/legend/1-idle.svg)
 
-```
- ① IDLE            chips neutral, counts live
- ② CLICK 🚫        chip lights; the query gains colour is 🚫
-                   84 → 4 match
- ③ CLICK ⚠️ TOO    OR within one criterion kind
-                   colour (🚫 OR ⚠️) · 84 → 7 match
- ④ TYPE "push"     AND across kinds
-                   text "push" AND colour (🚫 OR ⚠️) · 84 → 2
- ⑤ CLICK 🚫 AGAIN  toggles off; the query updates live
- ⑥ REACTIVE        filtering by colour from any other surface
-                   lights the chip too — one query object,
-                   one truth
-```
-
 The `✎` opens the board meanings screen (§9.5). Counts are per bucket, and because a
 bucket carries one colour they sum to the board's total.
 
@@ -2030,23 +1750,6 @@ Picture: [filter bar](ui-mocks/filter-bar/), [search options](ui-mocks/search-op
 ![search options, The options](ui-mocks/search-options/default.svg)
 
 ![select matches, Nothing typed](ui-mocks/select-matches/1-nothing-typed.svg)
-
-```
- ┌────────────────────────────────┐
- │ Search in…                     │
- │  ☑ the board                   │
- │  ☐ 📦 Archive                  │
- │  ☐ 🗑 Trash                    │
- ├────────────────────────────────┤
- │ Match                          │
- │  ☐ regular expression          │
- │  ☐ case sensitive              │
- │ Scope                          │
- │  ◉ titles and body             │
- │  ○ titles only                 │
- │  ○ body only                   │
- └────────────────────────────────┘
-```
 
 Archive and Trash have separate toggles because "find that old thing"
 and "find that deleted thing" are different intents. Matches from a
@@ -2120,32 +1823,6 @@ makes a user think their data is gone.
 position can be learned, disabled with a stated reason when no filter is
 active.
 
-```
- ① NOTHING TYPED
- │ 🔍 [                    ]  ⚙  84 buckets              │
- │                            ( Select — filter first )  │
-
- ② TYPING
- │ 84 buckets → 6 match, in 3 categories                 │
- │                             [ Select 6 ]  [ Clear ]   │
-
- ③ CLICKED
- │ 6 selected           [ Deselect ]  [ Clear filter ]   │
-
- ④ ACT — drag any one, all 6 move. Bulk verbs read
-    "Tag 6…", "Colour 6…", "Move 6 to…"
-
- ⑤ CLEAR THE FILTER — THE SELECTION SURVIVES
- │ 🔍 [                    ]  ⚙  84 buckets              │
- │ 6 selected                        [ Deselect ]        │
-
- ZERO RESULTS
- │ 84 buckets → no matches            [ Clear ]          │
- │                          ( Select — no matches )      │
-    the canvas does not dim; dimming 84 cards for a typo
-    is punishment
-```
-
 Step ⑤ is the point of the feature: query, select, drop the query, then
 work with the set in full context. The count lives in the button's own
 label, so the number is under the cursor before the click — the rule
@@ -2171,25 +1848,6 @@ Picture: [tag picker](ui-mocks/tag-picker/), [tag delete dialogs](ui-mocks/tag-d
 
 ![tag delete dialogs, A tag in use](ui-mocks/tag-delete-dialogs/tag-in-use.svg)
 
-```
- THE PICKER — T on a selection, or + on the card's tag row
- ┌────────────────────────────────────┐
- │ 🔍 [ rev                        ]  │
- ├────────────────────────────────────┤
- │ ☑ Review                           │
- │    ☑ Design                        │
- │    ☐ Code                          │
- │ ☐ security                         │
- ├────────────────────────────────────┤
- │ + Create "rev"                     │ ← only when nothing
- └────────────────────────────────────┘   matches exactly
-
- OVER A MULTI-SELECTION — tri-state across the set
- │ ☑ Review          on all 6         │
- │ ▣ security        on 4 of 6        │ ← click applies to all 6,
- │ ☐ needs-example   on none          │   again removes from all 6
-```
-
 Over a multi-selection this is exactly Gmail's label menu, which is why
 it needs no explaining: the behaviour is already learned.
 
@@ -2197,18 +1855,6 @@ Ticking a parent is a **selection shortcut**: it ticks the children and
 you can untick one. Matching reach is a **separate axis**, an "include
 child tags" checkbox in the filter, and the two modes look different so
 you can always tell which one is active.
-
-```
- include child tags: ☐ OFF     include child tags: ☑ ON
- │ ☑ Review          │         │ ☑ Review          │
- │    ☑ Design       │         │    ◦ Design       │
- │    ☑ Code         │         │    ◦ Code         │
-  ticking Review TICKED         ticking Review COVERS them.
-  its children; untick one:     ◦ is not a tick and cannot be
- │ ▣ Review          │          unticked — the match reaches
- │    ☐ Design       │          down by meaning, not by
- │    ☑ Code         │          selection
-```
 
 `▣` is indeterminate and is a **readout, not a control**. It means
 "something below me is ticked and I am not", and it is reached by
@@ -2237,23 +1883,6 @@ with its parent path — *"Design ← Review"*.
 and Accepted, each with 0 buckets, so its position is learned before it
 holds anything, and the rails are present at zero.
 
-```
-┌────────────────────────────────────┐
-│ LEGEND — Working palette      ✎    │
-│ [Inbox 0] [Rejected 0] [Accepted 0]│
-├────────────────────────────────────┤
-│ 🔍 [                     ]  ⚙      │
-│ 8 buckets                          │
-├────────────────────────────────────┤
-│ ▾ 📥  Inbox — unsorted        3    │
-│ ▾ ✅  Accepted                 3    │
-│ ▾ 🚫  Rejected                 2    │
-├────────────────────────────────────┤
-│ ▸ 📦  Archive                  0    │
-│ ▸ 🗑  Trash                    0    │
-└────────────────────────────────────┘
-```
-
 #### Dragging between views
 
 The outline and the canvas are two renderers of one document and they
@@ -2263,48 +1892,9 @@ Picture: [Outline drop indicator](ui-mocks/outline-drop-indicator/)
 
 ![Outline drop indicator, The line and the hint](ui-mocks/outline-drop-indicator/1-gap-line-and-hint.svg)
 
-```
- ┌──────────────┬───────────────────────┐
- │  OUTLINE  ◄──┼──►    CANVAS          │
- │      ▲       │        ▲              │
- │      └───────┼────────┘              │
- ├──────────────┤                       │
- │ ▸ 📦 Archive │  drag INTO and OUT OF │
- │ ▸ 🗑 Trash   │◄─ the rails            │
- └──────────────┴───────────────────────┘
-
- One drag controller, four resolvers:
-   canvas   → spatial, the midpoint of siblings
-   outline  → indent-only, depth from pointer x
-   rails    → append to that root
-   detached → the same three, in another window
- All four funnel into one apply-drop calling BT.move.
- Neither view gets its own move logic.
-```
-
 The outline's drop model is **indent-only**: every drop lands between
 two rows, and depth comes from horizontal position, clamped to the legal
 range for that gap. There is no drop-onto-a-row.
-
-```
- ┌───────────────────────────────────────────────┐
- │ ▾ Inbox                                       │
- │───────────────────────────────────────────────│  gap
- │   • Rule A                                    │
- │───────────────────────────────────────────────│  gap
- │ ▾ Accepted                                    │
- └───────────────────────────────────────────────┘
-
-   To put X inside Inbox, drop in the gap below it and
-   push right until the line indents.
-
- legal depths in the gap after a row at depth 3: 1 to 4
-   pointer x    depth   resulting parent
-      8px         1       root
-     22px         2       Accepted
-     36px         3       Testing
-     50px         4       Rule C  (becomes its first child)
-```
 
 A three-band model — before, into, after — was considered and rejected:
 it matches the canvas gesture, but it spends 40% of every row on "into",
@@ -2347,24 +1937,6 @@ Picture: [panel layout](ui-mocks/panel-layout/)
          └── leaf [ Trash | Archive ]     ← two panels, tabbed
 ```
 
-```
- ┌────────┬───────────────────────┬─────────────┐
- │Outline │        Canvas         │ References  │
- │        │                       ├─────────────┤
- │        │                       │Trash│Archive│
- └────────┴───────────────────────┴─────────────┘
-
- ┌────────┬───────────────────────────────────────┐
- │Outline │            Canvas  (A)                │
- │        ├───────────────────────────────────────┤
- │        │            Canvas  (B)                │
- └────────┴───────────────────────────────────────┘
-   two canvases of one board, focused on different
-   subtrees — what a fixed layout can never give you,
-   and what "drag this from over there to over here"
-   needs
-```
-
 **Four invariants.** Every leaf holds at least one panel; hiding the
 last one collapses the leaf and its parent split, which is what prevents
 empty rectangles. At least one canvas must remain. Layout is view state,
@@ -2388,57 +1960,6 @@ Picture: [panel picker](ui-mocks/panel-picker/)
  POPOUT       ⋮ → Open in a new window · or drag past the edge
 ```
 
-```
- ① FOCUS IS VISIBLE
- ┌────────┬───────────────────────┬═════════════┐
- │Outline │        Canvas         ║ References  ║ ← 2px accent
- └────────┴───────────────────────┴═════════════┘
-
- ② DIVIDERS ANNOUNCE THEMSELVES
- ┌────────┬┃──────────────────────┬─────────────┐
-            ▲ 4px hit area, col-resize cursor, the line
-              thickens; double-click resets this split
-
- ③ DRAGGING A PANEL HEADER LIGHTS THE TARGETS
- │        │  ┌───────────────┐    │ ▒▒▒▒▒▒▒▒▒▒▒ │ ← whole leaf
- │        │  │ ⠿ References  │    │ ▒▒ drop ▒▒▒ │   = TAB with it
-   an EDGE instead SPLITS:
-   ┌─────────────┐        ┌─────────────┐
-   │▒▒▒▒│        │        │▒▒▒▒▒▒▒▒▒▒▒▒▒│
-   │left│  Canvas│        ├─────────────┤
-   └─────────────┘        └─────────────┘
-
- ④ ZOOM SAYS IT IS TEMPORARY
- ┌───────────────────────────────────────────────┐
- │ ⤢ References — zoomed · double-click to       │ a maximised
- │   restore                                     │ pane can never
- ├───────────────────────────────────────────────┤ be mistaken for
- │              References                       │ a lost layout
- └───────────────────────────────────────────────┘
-
- ⑤ THE PANEL PICKER
- ┌────────────────────────────┐  ┌────────────────────────────┐
- │ Open a panel here          │  │  ▸ Outline     (open →)    │
- │  ▸ Outline        (open →) │  │  ▸ References  (open →)    │
- │  ▸ References              │  │  ▸ Canvas      + a second  │
- │  ▸ Trash                   │  │  ⓘ All panels are open.    │
- │  ▸ Archive                 │  │    Choosing one moves it   │
- │  ▸ Checkpoints             │  │    here.                   │
- │  ▸ Canvas         (2 open) │  └────────────────────────────┘
- └────────────────────────────┘   nothing is ever hidden
-
- ⑥ NAMED LAYOUTS
- ┌────────────────────────────────────────┐
- │ Layouts                          ✎     │
- │  1  Sorting              ●             │
- │  2  Reviewing                          │
- │  3  Wide (2 canvases)                  │
- │  ────────────────────────────          │
- │  Save current as…                      │
- │  ☐ Remember this layout for "Q3 Rules" │
- └────────────────────────────────────────┘
-```
-
 **Layout undo is a separate stack** of twenty, against the document
 stack's hundred and twenty, holding splits, closes,
 resizes, panel moves, tabbing, zoom and named-layout application. It
@@ -2449,13 +1970,6 @@ a pane by accident costs you the cards to get the pane back.
 Picture: [layout undo toast](ui-mocks/layout-undo-toast/)
 
 ![layout undo toast, Undo toast](ui-mocks/layout-undo-toast/toast.svg)
-
-```
- ┌──────────────────────────────────────────────┐
- │ Closed "References"              [ Undo ]    │
- └──────────────────────────────────────────────┘
-   six seconds, the same toast system as delete
-```
 
 Layout undo is among the layout actions that ship unassigned, so this
 toast is **the** route to it rather than a convenience beside a chord —
@@ -2519,18 +2033,6 @@ rejected as backwards: it squeezes the product to protect the furniture.
 
 Below 640px the tiling is replaced by a single tabbed panel.
 
-```
- TABBED MODE — one panel visible, the rest as tabs
- ┌──────────────────────────────────────┐
- │ Canvas │ Outline │ Refs │ Trash      │ ← tab bar, one tab
- ├──────────────────────────────────────┤   per panel INSTANCE
- │                                      │   in the split tree
- │              Canvas                  │
- │                                      │
- └──────────────────────────────────────┘
-   the tab bar is the ONLY chrome tabbed mode adds
-```
-
 This is a **presentation mode, not a different layout**: the split tree
 is untouched, so widening restores exactly what you had. Every panel
 instance in the tree gets a tab, including a second canvas, which is why
@@ -2589,31 +2091,6 @@ Switching is from the *Board palette* button on the board header, with new palet
 Picture: [board meanings](ui-mocks/board-meanings/)
 
 ![board meanings, The list](ui-mocks/board-meanings/list.svg)
-
-```
-┌── Board meanings ───────────────────────────── ✕ ──┐
-│  icon   meaning              colour in Working  used │
-│  ⋮⋮ ·   Inbox            ✎   ⬛                 12  🗑│
-│  ⋮⋮ ✕   Rejected         ✎   ⬛                  4  🗑│
-│  ⋮⋮ ✓   Accepted         ✎   ⬛                  8  🗑│
-│  ⋮⋮ ■   Blocked          ✎   ⬛                  2  🗑│
-│  ⋮⋮ !   Urgent           ✎   ⬛                  1  🗑│
-│  [ + Add meaning ]                                  │
-│  ⓘ Colour is never the only signal — the name      │
-│    and icon carry it too.                           │
-└─────────────────────────────────────────────────────┘
-
- + ADD MEANING, NEXT TO THE BUTTON      THE BIN, NEXT TO THE BIN
- ┌─────────────────────────────────┐    ┌───────────────────────────────┐
- │ Add meaning                  ✕  │    │ Delete 'Blocked'?          ✕  │
- │ Name [ Waiting ]  Icon [ ○ ]    │    │ 2 buckets use it.             │
- │ Colour [ ⬚ ]                    │    │ All palettes lose it.         │
- │ Colour goes into palette:       │    │ ◉ Move them to [ Rejected ▾ ] │
- │ Working. Others: grey until     │    │ ○ Leave them with no colour   │
- │ picked.                         │    │        [ Cancel ] [ Delete ]  │
- │            [ Cancel ]  [ Add ]  │    └───────────────────────────────┘
- └─────────────────────────────────┘
-```
 
 On this screen `✎` renames a meaning, and every palette follows. `⋮⋮` drags a row to reorder it,
 and the order sets keys 1–9. The swatch edits the colour in the shown palette.
@@ -2682,26 +2159,6 @@ is never the only signal: the name and the icon carry it too.
 
 #### Opening a file, and merging
 
-```
-┌── Open "rules-export.json" ──────────────────── ✕ ──┐
-│  41 buckets in this file.                           │
-│  38 of them are already on this board.              │
-│                                                     │
-│   ◉ Merge — update those 38, add the 3 new ones     │
-│   ○ Add as copies — 41 new buckets with new ids     │
-│   ○ Skip existing — add the 3, leave the 38 alone   │
-│                                                     │
-│  ▾ What merge would change (38)                     │
-│     Rule: fail first        title differs           │
-│     No direct pushes        body differs            │
-│     Review                  moved to Accepted       │
-│     … 35 more                                       │
-│                                                     │
-│  ☑ Snapshot the board first                         │
-│                       [ Cancel ]   [ Merge ]        │
-└─────────────────────────────────────────────────────┘
-```
-
 Picture: [open file dialog](ui-mocks/open-file-dialog/)
 
 ![open file dialog, Merge choices](ui-mocks/open-file-dialog/merge-choices.svg)
@@ -2733,51 +2190,11 @@ what was expected: a node, an array of nodes, or a board.
 
 #### Destructive actions
 
-```
- TIER 1 · REVERSIBLE, SMALL — no dialog at all
-   delete a bucket · unwrap · archive · cut
-   → a toast with [ Undo ], and it is also in Trash, so it
-     survives a refresh. A dialog here guards nothing.
-
- TIER 2 · REVERSIBLE, LARGE — a dialog because of SCALE
- ┌──────────────────────────────────────────────────────┐
- │ Move all 84 buckets to Trash?                        │
- │ You can restore them from 🗑 Trash. They are not      │
- │ deleted until you empty it.                          │
- │        [ Download first ]  [ Cancel ]  [ Move ]      │
- └──────────────────────────────────────────────────────┘
-   The confirm button is an ORDINARY button, because the
-   action is ordinary now. The Demo button gets the same
-   dialog, for the same reason.
-
- TIER 3 · IRREVERSIBLE — the only two in the product
- ┌──────────────────────────────────────────────────────┐
- │ ⚠ Permanently delete 84 buckets from Trash?          │
- │ This cannot be undone. Undo does not reach here and  │
- │ there is no second copy.                             │
- │        [ Download first ]  [ Cancel ]  [ Delete ]    │
- └──────────────────────────────────────────────────────┘
-   emptyTrash and deleteBoard. Danger styling belongs here
-   and nowhere else: if everything is red, red means nothing.
-```
-
 Picture: [destructive action dialogs](ui-mocks/destructive-dialogs/)
 
 ![destructive action dialogs, Level 1 toast](ui-mocks/destructive-dialogs/tier1-toast.svg)
 
 #### Sorting
-
-```
- ┌── Sort ▾ ───────────────────┐
- │  A → Z            title asc │
- │  Z → A            title desc│
- │  Oldest first   created asc │
- │  Newest first  created desc │
- │  Most children children desc│
- │  ─────────────────────────  │
- │  ☐ Include sub-buckets      │
- └─────────────────────────────┘
-```
 
 Picture: [sort menu](ui-mocks/sort-menu/)
 
@@ -2799,17 +2216,6 @@ With fewer than two children the menu is **disabled with a reason**
 rather than absent, so its position stays learnable.
 
 #### Restoring from Trash
-
-```
- ┌──────────────────────────────────┐
- │ Restore "Testing"                │
- │  ( ) empty                       │
- │  (•) with its 2 former children  │
- │      [ Rule A ]  [ Rule B ]      │
- │  ⓘ Rule B has since moved to     │
- │    Accepted → Review             │
- └──────────────────────────────────┘
-```
 
 Picture: [restore from Trash](ui-mocks/restore-from-trash/)
 
@@ -3023,28 +2429,6 @@ Picture: [Checkpoints panel](ui-mocks/checkpoints-panel/)
 
 ![Checkpoints panel, List](ui-mocks/checkpoints-panel/list.svg)
 
-```
-┌─ ⠿ CHECKPOINTS — Q3 Rules ───────────────────── ⋮ ──┐
-│  [ + Snapshot now ]              3 of 10 · 640 KB    │
-├──────────────────────────────────────────────────────┤
-│  before the big reorg                                │
-│  84 buckets · 312 KB · 2 hours ago                   │
-│                            [ Restore ]  [ ✕ ]        │
-│  after Ana's import                                  │
-│  91 buckets · 198 KB · Tuesday 14:20                 │
-│                            [ Restore ]  [ ✕ ]        │
-└──────────────────────────────────────────────────────┘
-
- RESTORE — a dialog because of scale; nothing is deleted
- ┌────────────────────────────────────────────────┐
- │ Restore "before the big reorg"?                │
- │ The board becomes 84 buckets as of 2 hours ago.│
- │ 7 buckets made since then will move to Trash.  │
- │ ☑ Snapshot the current board first             │
- │              [ Cancel ]  [ Restore ]           │
- └────────────────────────────────────────────────┘
-```
-
 Picture: [restore dialog](ui-mocks/restore-dialog/)
 
 ![restore dialog, Alone](ui-mocks/restore-dialog/alone.svg)
@@ -3058,13 +2442,7 @@ danger styling.
 
 **A restore names what it did, in two notices.**
 
-```
- TO THE PERSON WHO RESTORED — a toast
-   Restored 'before the big reorg'. 7 buckets moved to Trash. [ Undo ]
- TO EVERY OTHER PEER IN A LIVE SESSION — a notice
-   Dana restored 'before the big reorg'. 3 of your buckets are in
-   Trash. [ Show them ]
-```
+![restore notices, To every other peer](ui-mocks/restore-notices/to-other-peers.svg)
 
 Picture: [restore notices](ui-mocks/restore-notices/)
 
@@ -3107,14 +2485,6 @@ the standard dangling-reference banner.
 
 #### When a write fails
 
-```
- ┌──────────────────────────────────────────────────────────┐
- │ ⚠ Autosave failed — browser storage is full.             │
- │   Your work exists only in this tab.                     │
- │              [ Download a backup ]  [ Free up space ]    │
- └──────────────────────────────────────────────────────────┘
-```
-
 Picture: [autosave failed bar](ui-mocks/autosave-failed-bar/)
 
 ![autosave failed bar, Failed](ui-mocks/autosave-failed-bar/failed.svg)
@@ -3145,16 +2515,6 @@ the moment a write succeeds.
  resolved    the bar is removed, and there is no success toast
 ```
 
-```
- ┌──────────────────────────────────────────────────────────┐
- │ Free up space                        3.9 MB of ~5 MB     │
- │  ▸ Checkpoints            6 · 1.8 MB    [ Review ]       │
- │  ▸ Other boards           3 · 1.1 MB    [ Review ]       │
- │  ▸ This board                 890 KB                     │
- │  ⓘ Emptying Trash frees 210 KB          [ Empty Trash ]  │
- └──────────────────────────────────────────────────────────┘
-```
-
 Picture: [free up space dialog](ui-mocks/free-up-space-dialog/)
 
 ![free up space dialog, All rows](ui-mocks/free-up-space-dialog/all-rows.svg)
@@ -3176,14 +2536,6 @@ gains rows as things to reclaim appear, and it is never a dead button.
 > boards*; a private store would list only this one.
 
 #### A board saved by a different version
-
-```
- ┌──────────────────────────────────────────────────────────┐
- │ This board was saved by a different version of the app   │
- │ (v4, this is v5).                                        │
- │  [ Download it ]   [ Open it anyway ]   [ Start fresh ]  │
- └──────────────────────────────────────────────────────────┘
-```
 
 Picture: [different version dialog](ui-mocks/version-mismatch-dialog/)
 
@@ -3214,12 +2566,6 @@ board keys rather than offering to discard anything.
  version 4                    → move ui and drop replicaId (§8.9),
                                 then validate as v5
  valid shape, fails validate  → structurally broken
-
- ┌──────────────────────────────────────────────────────────┐
- │ This board's saved data could not be read.               │
- │ The raw text has been kept. Nothing has been overwritten.│
- │  [ Copy the raw text ]  [ Start fresh ]  [ Try again ]   │
- └──────────────────────────────────────────────────────────┘
 ```
 
 Picture: [unreadable board dialog](ui-mocks/unreadable-board-dialog/)
@@ -3232,46 +2578,6 @@ recoverable board is overwritten by the demo. Failing to read must never
 cause a write.
 
 ### 9.7 · Saving and sharing
-
-```
-┌── Save & share ──────────────────────────────────────────┐
-│  Download file                            [ Download ]   │
-│  Readable JSON, any size.                                │
-│                                                          │
-│  Commit to repo                           [ Open ▸  ]    │
-│  Opens GitHub with the file filled in; you press Commit. │
-│  ▓▓▓▓▓░░░░░░░░░░░  2.5 KB of 6 KB                        │
-│                                                          │
-│  Commit compressed                        [ Open ▸  ]    │
-│  Same, but squeezed so bigger boards fit. The file in    │
-│  the repo becomes an unreadable blob — no diffs, and     │
-│  only this app can open it.                              │
-│  ▓░░░░░░░░░░░░░░░  1.2 KB of 6 KB                        │
-│                                                          │
-│  Share link                               [ Copy    ]    │
-│  A URL carrying the whole board. No account needed.      │
-│  ▓▓░░░░░░░░░░░░░░  2.5 KB                                │
-│  ┌────────────────────────────────────────────────────┐  │
-│  │ What travels                                       │  │
-│  │  ☑ Collapse state      ☑ Density                   │  │
-│  │  ☑ Filter              ☐ Focus on selected bucket  │  │
-│  │  ☐ Camera — the area you're looking at, refitted   │  │
-│  │      to their screen                               │  │
-│  │  ☐ 📦 Archive (41 buckets, 12 KB)                  │  │
-│  │  ☐ 🗑 Trash (2 buckets, 4 KB)                      │  │
-│  │  ⓘ Remembered for this board                       │  │
-│  └────────────────────────────────────────────────────┘  │
-│                                                          │
-│  Live session                             [ Start ▸ ]    │
-│  Edit together, now. People join through a link. Needs   │
-│  the relay to start; the board never passes through it.  │
-│  Everyone who joins gets the whole board, Trash and      │
-│  Archive included.                                       │
-│                                                          │
-│  Open a file                              [ Choose… ]    │
-│  …or drop a .json anywhere on the page.                  │
-└──────────────────────────────────────────────────────────┘
-```
 
 Picture: [save and share panel](ui-mocks/save-and-share-panel/)
 
@@ -3399,15 +2705,7 @@ falls back to selecting the text and telling you to press Ctrl+C.
 **Opening a file** has three routes into one loader: a picker, a drop
 anywhere on the page, and pasting JSON into the modal.
 
-```
- DRAGGING A FILE OVER THE PAGE
- ╭──────────────────────────────────────────────╮
- │            📄  rules-export.json             │
- │        Add its buckets to this board         │
- │     ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄       │
- │      hold  ⇧ Shift  to open as a new board   │
- ╰──────────────────────────────────────────────╯
-```
+![file drop overlay, Shift held](ui-mocks/file-drop-overlay/shift-held.svg)
 
 Shift swaps the overlay live, and a setting flips which is the default;
 the overlay always names both, so the setting never leaves you guessing.
@@ -3415,16 +2713,9 @@ the overlay always names both, so the setting never leaves you guessing.
 destructive act should not be one slip of a modifier away — and stays an
 explicit action with its own confirmation.
 
-```
- NOT JSON — the overlay refuses in place
- ╭──────────────────────────────────────────────╮
- │            📄  notes.pdf                     │
- │      Only .json files can be opened          │
- ╰──────────────────────────────────────────────╯
-   overlay turns neutral, the drop is refused, and there
-   is NO error modal — a rejected drag is a miss, not a
-   mistake, and a modal is punishment for a miss
-```
+![file drop overlay, Not JSON](ui-mocks/file-drop-overlay/not-json.svg)
+
+The overlay turns neutral, the drop is refused, and there is no error modal. A rejected drag is a miss, not a mistake, and a modal is punishment for a miss.
 
 Picture: [file drop overlay](ui-mocks/file-drop-overlay/)
 
@@ -3437,22 +2728,7 @@ is refused and the modal keeps focus.
 
 ### 9.8 · Boards
 
-```
- ┌────────────────────────────────────────────────────────────┐
- │ 📋 Q3 Rules ▾ │ + Bucket │ + Child │ ↶ ↷ │ … │ 84 buckets │
- └────────────────────────────────────────────────────────────┘
-
- ┌──────────────────────────────────────┐
- │ 🔍 [                              ]  │
- ├──────────────────────────────────────┤
- │ ● Q3 Rules              84   2m ago  │
- │   Onboarding notes      31   Tuesday │
- │   Scratch               3    12 Aug  │
- ├──────────────────────────────────────┤
- │ + New board                          │
- │ ⇱ Open a file…                       │
- └──────────────────────────────────────┘
-```
+![board switcher, Open](ui-mocks/board-switcher/open.svg)
 
 Picture: [board switcher](ui-mocks/board-switcher/)
 
@@ -3468,16 +2744,6 @@ switcher and editing the root are one field on two surfaces.
 Trash lives inside a board. Every other destructive action became
 reversible; this one cannot be, since the container of the undo stack is
 the thing being removed.
-
-```
- ┌────────────────────────────────────────────┐
- │ Delete "Scratch"?                          │
- │ 3 buckets, and 2 more in its Trash.        │
- │ This cannot be undone — undo is per-board   │
- │ and dies with the board.                    │
- │       [ Download it first ]  [ Delete ]    │
- └────────────────────────────────────────────┘
-```
 
 Picture: [delete board dialog](ui-mocks/delete-board-dialog/)
 
@@ -3496,17 +2762,6 @@ per-board storage keys that means an orphaned blob per reload —
 accumulating toward exactly the quota exhaustion the failure path exists
 to catch. Loading a document whose root id differs is a **board switch**
 rather than an edit, and says so.
-
-```
- ┌──────────────────────────────────────────────────────┐
- │ You already have this board.                         │
- │ "Q3 Rules" — 84 buckets, last opened 2 hours ago.    │
- │ The file has 91 buckets, saved Tuesday.              │
- │   ◉ Merge into the board you have                    │
- │   ○ Open as a separate board (a new identity)        │
- │   ○ Replace the board you have                       │
- └──────────────────────────────────────────────────────┘
-```
 
 Picture: [same board dialog](ui-mocks/same-board-dialog/)
 
@@ -3563,17 +2818,7 @@ outcomes are genuinely different and none of them is safe to guess.
 Merge is the default for the same reason it is on the file path: a
 document coming home is the common case.
 
-```
- ┌──────────────────────────────────────────────────────┐
- │ This link is a copy of "Q3 Rules".                   │
- │ Yours: 84 buckets, edited 2 hours ago.               │
- │ The link: 91 buckets.                                │
- │   ◉ Merge into the board you have                    │
- │   ○ Open as a separate board (a new identity)        │
- │   ○ Replace the board you have                       │
- │  ⓘ Nothing is written until you choose.              │
- └──────────────────────────────────────────────────────┘
-```
+![same board dialog, Link](ui-mocks/same-board-dialog/link-opened.svg)
 
 That last line is load-bearing: it is the difference between a dialog
 the user reads and one they dismiss. Replace is offered here but not on
@@ -3650,19 +2895,7 @@ Picture: [reference picker](ui-mocks/reference-picker/)
 
 ![reference picker, After two brackets](ui-mocks/reference-picker/after-two-brackets.svg)
 
-```
- you type "[["      ┌──────────────────────────────┐
-                    │ 🚫 Rejected           a68abe │
-                    │ ✅ Accepted           55ee19 │
-                    │ ⚠️ Needs example      3f9c11 │
-                    └──────────────────────────────┘
- you type "[[rev"   filters by title or by id, using the same
-                    matcher as the filter, so one behaviour is
-                    learned once
- Enter              inserts [[a68abe]]
- Tab                inserts [[a68abe|Rejected]] with the label
-                    selected, ready to retype
-```
+![reference picker, Filtered](ui-mocks/reference-picker/filtered.svg)
 
 **References are stored as text**, and links are parsed at render time.
 The body is the source of truth. Because ids are stable and titles are
@@ -3677,48 +2910,12 @@ Picture: [reference chips](ui-mocks/reference-chips/)
 
 ![reference chips, All kinds](ui-mocks/reference-chips/all-kinds.svg)
 
-```
- live       [🚫 Rejected]     the meaning's optional icon plus the LIVE title
- no colour  [Rejected]        no glyph, no reserved slot — inline
-                              text, not a column
- trashed    [🗑 Rejected]     muted; clicking offers RESTORE
- archived   [📦 Q2 rules]     muted; clicking jumps to it
- unknown    [? 019f…]         pale and dotted; create, remap, drop
- self       [↻ this bucket]   legal, rendered plainly
- ambiguous  matches two → renders as unknown with "matches 2
-            buckets", and the repair offers both. It never picks
-            one.
-```
-
 A reference into Trash or Archive still resolves, because those are
 locations rather than absences. Deleting a bucket therefore does not
 break every bucket that mentions it.
 
 Outline rows show titles only, never chips: a row is one line and
 embedded chips would break the indent column.
-
-```
-┌── REFERENCES ────────────────────────────────────────────┐
-│ focus  [ 🚫 Rejected  a68abe        ]   ⌖ centre on card │
-│ show   (•) outgoing  ( ) incoming  ( ) both              │
-│ depth  [ 3 ▾ ]        filter [ inherit from Outline ▾ ]  │
-├──────────────────────────────────────────────────────────┤
-│ 🚫 Rejected                                              │
-│ ├─→ ⚠️  Needs example              3f9c11                │
-│ │   ├─→ 🧪 Testing                 77aa02                │
-│ │   │   └─→ ✅ Rule: fail first    0b41de                │
-│ │   └─→ 🚫 Rejected                a68abe   ↩ cycle      │
-│ ├─→ 📥 Inbox                       19ff03                │
-│ │   └─ … 4 more (depth limit)              [ expand ]    │
-│ └─→ 🗑 Old rationale               8c2b77   in Trash     │
-│                                                          │
-│ ── incoming, 2 ─────────────────────────────────────     │
-│ ←─ ✅ Accepted                     55ee19                │
-│ ←─ 🧪 Testing                      77aa02                │
-├──────────────────────────────────────────────────────────┤
-│ 9 nodes · 11 edges · 1 cycle    [ Select all 9 ]         │
-└──────────────────────────────────────────────────────────┘
-```
 
 **A tree from a focus, not a graph.** A tree has a reading order and a
 root; a force-directed graph has neither, which is why it looks
@@ -3732,34 +2929,13 @@ which a graph view can never do.
 
 **States.**
 
-```
- NO FOCUS CHOSEN
- ┌──────────────────────────────────────────────┐
- │ focus  [ none                             ]  │
- ├──────────────────────────────────────────────┤
- │   Select a bucket to see what it links to    │
- │   and what links to it.                      │
- │   Write [[a68abe]] in a body to make a link. │ ← teaches the
- └──────────────────────────────────────────────┘   syntax at the
-                                                    moment it is
- FOCUSED, NOTHING TO SHOW                           relevant
- ┌──────────────────────────────────────────────┐
- │ 🚫 Rejected                                  │
- │   No outgoing references.                    │
- │   ── incoming, none ──────────────────────   │ ← the section
- └──────────────────────────────────────────────┘   stays, empty
+![references panel, No focus](ui-mocks/references-panel/no-focus.svg)
 
- FOCUSED ON A BUCKET SINCE TRASHED — it follows
- ┌──────────────────────────────────────────────┐
- │ focus  [ 🗑 Old rationale   8c2b77         ]  │
- │ ⚠ This bucket is in Trash.                   │
- │   [ Restore it ]   [ Focus something else ]  │
- ├──────────────────────────────────────────────┤
- │ 🗑 Old rationale                             │
- │ ├─→ ⚠️  Needs example        (still live)    │
- │ └─→ 📥 Inbox                 (still live)    │
- └──────────────────────────────────────────────┘
-```
+![references panel, Nothing to show](ui-mocks/references-panel/nothing-to-show.svg)
+
+![references panel, Focus in Trash](ui-mocks/references-panel/focus-in-trash.svg)
+
+The empty-state line teaches the link syntax at the moment it is relevant.
 
 Picture: [references panel](ui-mocks/references-panel/)
 
@@ -3825,34 +3001,9 @@ instead. Feedback belongs on the control you touched.
 first"*, *"Too big for a URL — use Download"*, *"one bucket at a time"*.
 A disabled control with no reason is a bug report waiting to be filed.
 
-```
- TOASTS
-   Deleted <short> +N                       [ Undo ]
-   Unwrapped <short> — N buckets moved up   [ Undo ]
-   Restored <short> — N were unwrapped out  [ Bring them back ]
-   Archived <short>                         [ Undo ]
-   Set N cards to <state>                   [ Undo ]
-   Colour → <meaning name>                  [ Undo ]
-   Sorted <short> by <key>                  [ Undo ]
-   Inserted N buckets — M ids regenerated (collision)
-   State replaced — N buckets
-   Closed "<panel>"                         [ Undo ]
-   Copied <full uuid>   ·   Cut / Copied <short>
-   The bucket you cut was permanently deleted.
-   Select a bucket first  ·  Nothing to undo / redo
-   This window now owns the board
- PERSISTENT BARS
-   ⚠ Autosave failed — browser storage is full…
-   ⚠ This board's saved data could not be read…
-   ● disconnected — the main window closed
- DISMISSIBLE BANNERS
-   Shared view: filtered to 6 of 84 · 12 collapsed · view set
-     to Compact                          [ Show everything ]
-   2 buckets show grey: 'Rejected' has no colour in this palette
-     [ Switch palette ]   (the empty colour box holds a +, §9.1)
-   This board uses 4 tags you don't have
-                       [ Add to my tags ] [ Keep board-only ]
-```
+![system feedback, Toast texts](ui-mocks/system-feedback/toast-texts.svg)
+
+![system feedback, Bars and banners](ui-mocks/system-feedback/bars-and-banners-texts.svg)
 
 The status bar reports bucket count, maximum depth and the selected
 short id.
@@ -3966,34 +3117,6 @@ text out of a card still works.
 Focusing the board with nothing selected selects the first top-level
 bucket, which is how a keyboard-only user gets a first selection at all.
 
-```
-┌── Keyboard ───────────────────────────────────── ✕ ──┐
-│ [ 🔍 filter…                    ]     [ Assign keys… ]│
-├───────────────────────────────────────────────────────┤
-│ THIS PANEL — Outline                                  │
-│   ↑ ↓        previous / next row                      │
-│   ← →        collapse · expand                        │
-│   Enter      edit the title                           │
-│                                                       │
-│ ANYWHERE                                              │
-│   Tab ⇧Tab   next / previous panel                    │
-│   /          focus the filter                         │
-│   A          select all filter matches                │
-│   Ctrl+Z     undo        Ctrl+Shift+Z  redo           │
-│   ?          this overlay                             │
-│                                                       │
-│ IN A TEXT FIELD — only three are ours                 │
-│   Escape     commit and leave                         │
-│   Tab        title → body                             │
-│   Ctrl+Enter done here, give me the next one          │
-│                                                       │
-│ AVAILABLE, NOT ASSIGNED                               │
-│   split · zoom pane · hide panel · layout undo ·       │
-│   named layouts 1–9                                    │
-│   ⓘ All of these work by mouse. [ Assign keys… ]      │
-└───────────────────────────────────────────────────────┘
-```
-
 Picture: [keyboard rebind panel](ui-mocks/keyboard-rebind-panel/)
 
 ![keyboard rebind panel, List](ui-mocks/keyboard-rebind-panel/list.svg)
@@ -4005,30 +3128,11 @@ panel** — "what do my keys do right now" is one keypress away. The
 honest: without it a user sees a short list and concludes there is no
 keyboard support.
 
-```
-┌── KEYBOARD ─────────────────────────────────────── ✕ ──┐
-│ [ 🔍 filter actions…            ]   [ Reset all ]      │
-├────────────────────────────────────────────────────────┤
-│ ▾ BOARD                                                │
-│   select all filter matches        A             ⟲ ✎  │
-│   duplicate                        Ctrl+D        ⟲ ✎  │
-│   move to Trash                    Delete        ⟲ ✎  │
-│   unwrap                           Shift+Delete  ⟲ ✎  │
-│   archive                          Ctrl+Shift+A  ⟲ ✎  │
-│ ▾ PANELS & LAYOUT                                      │
-│   next / previous panel            Tab / ⇧Tab    ⟲ ✎  │
-│   split vertical                   — unassigned  ⟲ ✎  │
-│   zoom pane                        — unassigned  ⟲ ✎  │
-├────────────────────────────────────────────────────────┤
-│ ✎ = record · ⟲ = restore default (dim when default)    │
-└────────────────────────────────────────────────────────┘
+![keyboard rebind panel, Recording](ui-mocks/keyboard-rebind-panel/recording.svg)
 
- RECORDING          press ✎ then a chord; Esc cancels
- CONFLICT           "Ctrl+D is already 'duplicate' in BOARD.
-                     [ Use it here and unbind duplicate ] [ Cancel ]"
- RESERVED           "Ctrl+T opens a browser tab and never reaches
-                     the page. Pick another combination."
-```
+![keyboard rebind panel, Conflict](ui-mocks/keyboard-rebind-panel/conflict.svg)
+
+![keyboard rebind panel, Reserved chord](ui-mocks/keyboard-rebind-panel/reserved-chord.svg)
 
 Conflicts are shown and resolved explicitly, never silently.
 Browser-reserved chords are refused **with the reason**. A rebound
@@ -4308,12 +3412,7 @@ order skips the move that closes it.
 bucket where the shared board has it now, and a notice says why, naming
 the other person and the bucket:
 
-```
- ┌──────────────────────────────────────────────────────────────┐
- │ Your move of 'A' was not done: Sam moved 'B' into 'A' at the │
- │ same moment.                                                 │
- └──────────────────────────────────────────────────────────────┘
-```
+![live session notice, Cycle skipped](ui-mocks/live-session-notices/cycle-skipped-toast.svg)
 
 It is a toast with the usual lifetime (§9.10), and for a skip found in
 a merge it is one row of the list of what the merge replaced. It has no
@@ -4340,29 +3439,13 @@ Picture: [merge notice](ui-mocks/merge-notice/)
 
 ![merge notice, Notice](ui-mocks/merge-notice/notice.svg)
 
-```
- ┌──────────────────────────────────────────────────────────┐
- │ 2 edits from another copy replaced yours   [ see them ]  │
- └──────────────────────────────────────────────────────────┘
-```
-
 `[ see them ]` opens a list of exactly what was replaced — one row per
 field or edge, naming the bucket, what your side held, and what replaced
 it. Each row offers to put your version back, which is an ordinary edit
 with a new stamp rather than a rollback, so it needs no special
 machinery and merges normally in turn.
 
-```
- ┌── What the merge replaced ───────────────────── ✕ ──┐
- │ Rule: fail first        title                       │
- │   yours   "Fail fast, then fix"                     │
- │   kept    "Fail first, then fix"        [ Restore ] │
- │ ─────────────────────────────────────────────────   │
- │ Review                  moved                       │
- │   yours   under Accepted                            │
- │   kept    under Rejected                [ Restore ] │
- └─────────────────────────────────────────────────────┘
-```
+![merge notice, What the merge replaced](ui-mocks/merge-notice/what-the-merge-replaced.svg)
 
 The notice counts **only what was replaced**, never what was added or
 what merged cleanly — a count that included clean merges would be large,
@@ -4393,14 +3476,7 @@ Picture: [popped-out window bar](ui-mocks/popped-out-window-bar/)
 
 ![popped-out window bar, Connected](ui-mocks/popped-out-window-bar/connected.svg)
 
-```
- ┌─ WINDOW A  ★ writer ─────────┐   ┌─ WINDOW B  follower ────┐
- │  Outline │ Canvas            │   │  References             │
- │  owns the document           │   │  renders from the       │
- └──────────────┬───────────────┘   └───────────┬─────────────┘
-                └──── BroadcastChannel ─────────┘
-                      navigator.locks · localStorage is durable
-```
+![popped-out window, Writer and follower](ui-mocks/popped-out-window-bar/writer-and-follower.svg)
 
 A follower's action is broadcast as an intent, applied by the writer,
 and broadcast back as state. When the writer's window closes the lock
@@ -4429,16 +3505,9 @@ Selecting a bucket in a popped-out panel may or may not move the main
 window's canvas to it, controlled by a per-window *follow selection*
 toggle — sometimes two windows should look at different things.
 
-```
- ┌─ Bucket Tree — References ──────────────── ─ □ ✕ ─┐
- │ ● connected to "Q3 Rules"      [ ⇲ dock back ]    │
- └───────────────────────────────────────────────────┘
-   ● green  connected to a writer
-   ● amber  this window IS the writer
-   ● grey   disconnected — the main window closed
-            [ Take ownership ]  [ Dock back ]
-            content stays visible and dimmed rather than blanking
-```
+![popped-out window bar, Writer](ui-mocks/popped-out-window-bar/writer.svg)
+
+![popped-out window bar, Disconnected](ui-mocks/popped-out-window-bar/disconnected.svg)
 
 ### Live co-editing
 
@@ -4462,22 +3531,7 @@ A board owner opens a live session from *Save & share* and copies its
 link. Anyone who opens the link joins. Browsers connect to each other over
 WebRTC data channels, every peer to every other peer.
 
-```
-          ┌──────────── relay ────────────┐
-          │ passes sealed connection      │   used only to START
-          │ offers; sees no board, no key │   or to JOIN
-          └──────┬───────────────┬────────┘
-     offer/answer│               │offer/answer
-          ┌──────┴─────┐   ┌─────┴──────┐
-          │  BROWSER A │◀─▶│  BROWSER B │   data channels,
-          │  own copy  │   │  own copy  │   browser to browser,
-          └──────┬─────┘   └─────┬──────┘   encrypted end to end
-                 └──────▶◀───────┘
-                    ┌────┴───────┐
-                    │  BROWSER C │
-                    │  own copy  │
-                    └────────────┘
-```
+![live session diagram, Mesh](ui-mocks/live-session-diagram/mesh.svg)
 
 **The relay only introduces browsers.** A joining browser posts a
 connection offer to the relay under a room name. The relay hands it to the
@@ -4516,11 +3570,7 @@ back; meanwhile it keeps editing its own copy, and it merges on return
 unaffected. The *Start* button says why it is disabled, the same way the
 save panel does for a path that cannot carry a board:
 
-```
- Live session                                  [ Start ▸ ]  (disabled)
- Can't reach the relay right now. Your board is fine; only
- starting a session needs it.                  [ Try again ]
-```
+![save and share panel, Relay down](ui-mocks/save-and-share-panel/relay-down.svg)
 
 > Platform constraint: two browsers cannot open a direct connection
 > without first swapping offers through a third party, and WebRTC is the
@@ -4686,14 +3736,6 @@ Picture: [presence](ui-mocks/presence/)
 
 ![presence, Field and header](ui-mocks/presence/field-and-header.svg)
 
-```
- ┌─ Review ─────────────────────────────── ●Dana ●Sam ─┐
- │ All changes land through a pull re▌quest            │
- │                                   └ Dana            │
- │ ┃Sam is selecting this bucket                       │
- └─────────────────────────────────────────────────────┘
-```
-
 **Presence is one message, and it says where the editing field is.**
 
 ```
@@ -4856,12 +3898,7 @@ promise: undo must never remove someone else's work. The rules:
                then applies it.
 ```
 
-```
- ┌──────────────────────────────────────────────────────────┐
- │ Undid colour on Review. Title not undone: Dana changed   │
- │ it after you.                               [ show it ]  │
- └──────────────────────────────────────────────────────────┘
-```
+![live session notice, Undo partly skipped](ui-mocks/live-session-notices/undo-partly-skipped.svg)
 
 **The test is the value, not the time.** "Is this still what I wrote"
 can be answered from the current board alone. "Did anybody touch it since"

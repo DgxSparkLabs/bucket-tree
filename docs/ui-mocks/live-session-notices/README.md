@@ -30,7 +30,7 @@ A toast: *Sam moved Review to Rejected just after you* with *Move it back*. The 
 
 ![A cycle](cycle-skipped-toast.svg)
 
-The person whose move was skipped gets the notice, with no *Move it back* button. draft: not fixed by the document. The exact words.
+The person whose move was skipped gets the notice, naming the other person and the bucket, with no *Move it back* button. It says *at the same moment* only when the two moves did not see each other. When the other move came first it ends *… because 'B' is already inside 'A'.* It never says *after*.
 
 ### Edited bucket trashed
 
@@ -44,4 +44,3 @@ A bar: *Dana moved this to Trash. Your edits are kept there.* with *Restore it*.
 
 ## Still to be decided
 
-- The words of the cycle notice. The document says it follows the move notice, without the button.

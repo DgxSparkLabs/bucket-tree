@@ -35,3 +35,9 @@ A grey dot: the main window closed. *Take ownership* and *Dock back*. The panel 
 
 - The place of the *follow selection* toggle. The document names the toggle and does not draw it.
 - The words of the writer state.
+
+## Two windows and their link
+
+![Writer and follower](writer-and-follower.svg)
+
+Window A is the writer. It shows the Outline and the Canvas and owns the document. Window B is a follower. It shows the References panel and renders from the writer. They talk over a BroadcastChannel and share one lock. The saved copy in the browser storage is the durable one. The follower sends intents; the writer applies them and sends state back.

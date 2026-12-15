@@ -152,4 +152,13 @@ Every screen part the document defines has a folder. Looks the document does not
 | [merge-notice](merge-notice/) | The notice that says a merge replaced something of the user's own |
 | [popped-out-window-bar](popped-out-window-bar/) | The strip in a popped-out panel window that shows if it is connected to the window that holds the board |
 | [live-session-notices](live-session-notices/) | The short messages in a live session that tell the user that something changed under them |
+| [live-session-diagram](live-session-diagram/) | How browsers in a live session connect through the relay |
 | [presence](presence/) | How the user sees where the other people in a live session are |
+
+### Remove and unwrap
+
+| Folder | What it is |
+|---|---|
+| [remove-versus-unwrap](remove-versus-unwrap/) | What Trash and Unwrap each do to a bucket and its children |
+
+The pictures are the source of truth for how each part looks. The document has no text drawings of screens.
