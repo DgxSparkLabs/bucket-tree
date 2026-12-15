@@ -27,17 +27,21 @@ drive it.
 ## 2 · Who it is for
 
 **People, teams and AI agents who structure work together, with no
-server between them.**
+server holding their work.**
 
-Bucket Tree runs entirely in the browser. There is no account, no sync
-service and no install. Collaboration is exchanging the work itself — a
-file, a link, a commit — and having it merge cleanly when it comes back.
+Bucket Tree runs entirely in the browser. There is no account, no
+service that stores a board and no install. Collaboration takes two forms,
+and both use one merge. The first is exchanging the work itself — a file, a
+link, a commit — and having it merge cleanly when it comes back. The second
+is a **live session**, when people want to work at the same moment. Their
+browsers connect directly, and each one sees the others' edits and cursors
+as they happen (§10, *Live co-editing*).
 
 Three kinds of user, treated equally:
 
 - a **person** sorting their own material, pointing and dragging;
 - a **team** exchanging a board and getting their changes back without
-  loss;
+  loss, or editing it together in a live session;
 - an **AI agent** driving the page through `window.BT`, reading
   `BT.outline()` as text rather than scraping pixels.
 
@@ -130,25 +134,37 @@ obsolescence.
 | **leaf** | one cell of the tiled layout, holding one or more panels as tabs. |
 | **workspace** | all your boards, plus what outlives any one of them: the tag and palette library, the layout, key bindings. |
 | **replica** | one browser that has written to a document, identified by `replicaId`, used for merge. |
+| **live session** | browsers editing one board at the same moment, connected directly to each other. Started by one person, joined through a link. |
+| **peer** | one browser in a live session. One tab per browser takes part; peers are always different browsers. |
+| **presence** | what a peer shows of itself to the others: name, colour, cursor, selection, current panel. Never saved. |
+| **relay** | the small signalling service that introduces browsers to each other at the start of a live session. It never sees a board. |
 
 ---
 
 ## 6 · Non-goals
 
-- **A server, an account, or a sync service.** Not now, not later. It is
-  the constraint the design is built on.
+- **An account, or a server that stores or reads a board.** Not now, not
+  later. It is the constraint the design is built on. One small service is
+  allowed: a **signalling relay** that introduces browsers to each other
+  when a live session starts (§10, *Live co-editing*). It passes connection
+  offers, sealed so it cannot read them, and nothing else. The board
+  travels browser to browser, encrypted end to end. Without the relay the
+  product works exactly as today; only starting or joining a live session
+  needs it.
 - **A GitHub token.** Rejected on setup cost, not on leak risk. A user
   will do a few manual steps every time rather than one painful setup
   once.
-- **A CRDT library.** Of the libraries surveyed, only Loro supports
+- **A general CRDT library.** Live typing in one field uses a small
+  in-house text sequence merge, for `title` and `body` only; structure keeps
+  the merge in §10. Of the libraries surveyed, only Loro supports
   moving a subtree, and it is 1.51 MB gzipped against a 65 KB
   application, with a binary durable format that would cost the readable
   JSON export. Naming it matters: the measurement is re-runnable and the
-  number will change.
+  number will change. The in-house text merge has its own budget (§10,
+  *Live co-editing*), and its per-character data never reaches the stored
+  JSON.
 - **A general-purpose window manager.** Panels tile; they do not float,
   and a panel cannot be popped into a window unconnected to a board.
-- **Real-time collaborative editing with cursors.** Merge on exchange,
-  not keystroke streaming.
 - **Mobile as a first-class target.** Below 640px the tiling collapses
   to tabs. Touch gestures are not designed.
 - **A build step.** No bundler, no transpiler, no framework. ES modules
@@ -216,8 +232,13 @@ Serving is over HTTP or HTTPS; GitHub Pages is the reference deployment.
 Opening from `file://` is not supported: an opaque origin has no
 `localStorage`, so the entire persistence layer would be unreachable.
 
+A live session also needs WebRTC data channels and the Web Crypto API on
+the supported browsers. Neither is needed for solo work, so a browser that
+lacks them still runs everything except a live session.
+
 The application ships zero runtime dependencies. The test harness may
-have them.
+have them. The signalling relay is not part of the application: it is a
+separate small service, and the page runs without it.
 
 ### 7.2 · Payload expectations
 
@@ -233,6 +254,7 @@ platform choice, not a failure of the product.
 | `localStorage` per origin | ~5 MB, browser-documented | one board of a few hundred buckets, tens of KB | no, not with merge metadata |
 | Application payload | none imposed | ~65 KB across three files | incidentally |
 | Merge metadata overhead | — | unknown; metadata is never omitted | **no — measure before the format ships** |
+| Live layer: session, presence and text merge | budget 10 KB gzipped, of which the text merge 4 KB | not built | **no — measure as part of the application payload** |
 
 Every expectation has a surface. The save panel shows a live meter per
 option and disables a row with a stated reason when a board outgrows it.
@@ -289,12 +311,15 @@ The application's contract is with a browser, so it is tested in one.
 ```
  MODEL      plain Node, no DOM. create · move · remove · validate ·
             resolve · sortChildren · settleIds · shape · roots · the
-            clipboard rule · merge. Milliseconds, no browser.
+            clipboard rule · merge · the text merge, fed operations in
+            every order. Milliseconds, no browser.
  CONTRACT   a real headless browser. Every window.BT member —
             arguments, defaults, return shapes, throw conditions —
             driven exactly as an agent drives it.
  BEHAVIOUR  a real headless browser. Layout, the text clamp, drag,
-            hover, quota, two pages in one context, screenshots.
+            hover, quota, two pages in one context, screenshots, and
+            two browser contexts in one live session over a local
+            relay.
 ```
 
 **An emulated renderer is not an acceptable substitute for the top two
@@ -2404,6 +2429,10 @@ write failed — which is exactly the board already carrying a warning.
 *Held by another window* is **not** in the index, because it is live
 state that a stored value would strand as a permanent lie after a crash.
 It is answered by asking for the lock at the moment the switcher opens.
+The lock is per browser. A board open in a live session in another browser
+is not "held": each peer holds its own copy under its own lock (§10,
+*Live co-editing*). For the same reason, "in a live session" is not in the
+index either; the switcher asks the tab that holds the lock.
 
 **The workspace key holds what is not a board**: the tag library, the
 palette library and which palette is active, the layout tree and any
@@ -2478,12 +2507,18 @@ Typing does not push an entry per keystroke. One entry is pushed on
 blur, holding the field's value as it was when editing began, so a
 paragraph rewritten in one sitting reverts in one press.
 
+**In a live session the stack holds only your own gestures**, and an undo
+reverts a field only if it still holds what you wrote. Other people's edits
+never enter your stack, and your undo never removes their work. The full
+rules are in §10, *Undo with several people*; everything above still holds
+for a person alone.
+
 **A board switch clears the stack.** The alternative — keeping a stack
 per board and restoring it on return — was rejected on a specific
 failure: the board can change underneath a retained stack, through a
-merge, another window, or a checkpoint restore, and an entry recorded
-against a state that no longer exists reverts to something the user
-never saw. A stack that is sometimes valid is worse than no stack,
+merge, another window, a peer in a live session, or a checkpoint
+restore, and an entry recorded against a state that no longer exists
+reverts to something the user never saw. A stack that is sometimes valid is worse than no stack,
 because there is nothing on screen distinguishing the two.
 
 So the switch is a boundary and says so. Where the outgoing board has
@@ -2680,6 +2715,10 @@ cause a write.
 │  │  ☐ 🗑 Trash (2 buckets, 4 KB)                      │  │
 │  │  ⓘ Remembered for this board                       │  │
 │  └────────────────────────────────────────────────────┘  │
+│                                                          │
+│  Live session                             [ Start ▸ ]    │
+│  Edit together, now. People join through a link. Needs   │
+│  the relay to start; the board never passes through it.  │
 │                                                          │
 │  Open a file                              [ Choose… ]    │
 │  …or drop a .json anywhere on the page.                  │
@@ -2953,9 +2992,10 @@ demo alongside a board someone sent you answers a question nobody asked.
 never appears or disappears. There is no "no boards" state: a board is
 created and written at first run. A board that failed its last write
 shows a warning beside its name. A board held open by another window
-is marked as held, and switching to it focuses that window rather
-than opening
-it twice.
+of this browser is marked as held, and switching to it focuses that
+window rather than opening it twice. A board in a live session shows the
+people in it beside its name; other browsers never mark it as held,
+because each peer edits its own copy.
 
 #### First run, end to end
 
@@ -3373,7 +3413,7 @@ Bindings are user data, travelling with an export if you tick them, and
 
 ## 10 · Merging
 
-Two channels need different mechanisms, and they are not alternatives.
+Three channels need different mechanisms, and they are not alternatives.
 
 ```
  SAME ORIGIN, LIVE      two tabs · a popped-out panel · a second
@@ -3385,7 +3425,16 @@ Two channels need different mechanisms, and they are not alternatives.
                         colleague's copy six hours later
    coordination does NOT EXIST — no lock, no channel, no common
    ancestor
+
+ DIFFERENT BROWSERS,    a live session: several people on one
+ LIVE                   board at the same moment
+   a CHANNEL exists, a shared lock does NOT — each browser holds
+   its own copy, and operations arrive late, twice or out of order
 ```
+
+The third channel adds no new merge. It runs the second channel's merge
+continuously, on small pieces instead of whole documents (*Live
+co-editing*, below).
 
 The literature does not divide into CRDT and not-CRDT. It divides by
 **what the merge function is allowed to read**, and that decides
@@ -3399,7 +3448,11 @@ page has none of the three.
 
 Approaches that read **per-node metadata carried inside the document**
 need no log, no server, no causal delivery and no base snapshot. That is
-the family available here, and it is why every node carries `meta`.
+the family available here, and it is why every node carries `meta`. The
+same property is what lets a live session run without a server that holds
+the board: each operation carries its own metadata, so a peer can merge it
+on arrival, in any order, with nothing else to consult. The relay a live
+session uses only introduces browsers; the merge never reads it.
 
 **The document format comes first, and the live-window mechanism is
 designed against it.** The format is what persists, what travels and
@@ -3414,6 +3467,7 @@ permits several would arrive and make that layer redundant.
 | structural convergence | guaranteed. No lost subtrees, no cycles, no unreachable nodes |
 | two people edit different fields | both survive |
 | two people edit the same title | one edit is discarded. The result is a real title a human typed, and the merge says what it replaced |
+| two people type in the same title or body at once, in a live session | both survive, character by character (*Live co-editing*) |
 | move against move | resolved **deterministically**, not **correctly**. One person's move is discarded, because no tree has B inside A and A inside B at once |
 
 That last row is the honest limit and the product states it rather than
@@ -3600,7 +3654,8 @@ removing the feature: a References panel that cannot restore a bucket
 from Trash is a worse panel than one docked.
 
 **Within one origin, one window writes at a time.** A popped-out panel
-is a view, not a replica.
+is a view, not a replica. In a live session that writer is also the
+browser's only peer (*Live co-editing*, below).
 
 ```
  ┌─ WINDOW A  ★ writer ─────────┐   ┌─ WINDOW B  follower ────┐
@@ -3648,6 +3703,393 @@ toggle — sometimes two windows should look at different things.
             [ Take ownership ]  [ Dock back ]
             content stays visible and dimmed rather than blanking
 ```
+
+### Live co-editing
+
+Several people edit one board at the same moment, each in their own
+browser. Each one sees the others' edits as they happen, along with
+their cursors and selections. This is the third channel in the table at
+the top of this section. It adds one new piece, a character-level merge
+inside a text field. Everything else is the merge already specified above,
+run continuously.
+
+**No server holds the board, and the session does not need one to run.**
+Each peer keeps its own full copy under its own storage key and lock, and
+saves it exactly as it does alone. Leaving a session, closing the tab or
+losing the network leaves you with a complete board. The alternative, a
+host or a server holding the one true copy, was rejected on the constraint
+in §6. It would also make the host's crash everyone's data loss.
+
+#### The session
+
+A board owner opens a live session from *Save & share* and copies its
+link. Anyone who opens the link joins. Browsers connect to each other over
+WebRTC data channels, every peer to every other peer.
+
+```
+          ┌──────────── relay ────────────┐
+          │ passes sealed connection      │   used only to START
+          │ offers; sees no board, no key │   or to JOIN
+          └──────┬───────────────┬────────┘
+     offer/answer│               │offer/answer
+          ┌──────┴─────┐   ┌─────┴──────┐
+          │  BROWSER A │◀─▶│  BROWSER B │   data channels,
+          │  own copy  │   │  own copy  │   browser to browser,
+          └──────┬─────┘   └─────┬──────┘   encrypted end to end
+                 └──────▶◀───────┘
+                    ┌────┴───────┐
+                    │  BROWSER C │
+                    │  own copy  │
+                    └────────────┘
+```
+
+**The relay only introduces browsers.** A joining browser posts a
+connection offer to the relay under a room name. The relay hands it to the
+peers already in that room and passes their answers back. After that, all
+traffic goes directly between browsers, and the relay has no further part.
+The offers are sealed with the session key (see *Security*), so the relay
+carries bytes it cannot read or change.
+
+**Every peer connects to every other peer.** The rejected alternative was
+a star through the owner. In a star, the owner closing the tab ends the
+session for everyone, and the owner's upload carries everyone's traffic. A
+full mesh costs one connection per pair, which grows fast with the number
+of people. This design expects a small group at one board. The real
+ceiling is not measured and is an open question below.
+
+**The session lives as long as any peer is in it.** The owner who started
+it has no special role after the start. When the owner leaves, the others
+go on.
+
+**When the relay is down, a session cannot start, and nobody new can join.**
+Peers already connected stay connected, because their channels do not go
+through the relay. A peer that drops cannot reconnect until the relay is
+back; meanwhile it keeps editing its own copy, and it merges on return
+(*Offline and back*, below). Solo work never touches the relay, so it is
+unaffected. The *Start* button says why it is disabled, the same way the
+save panel does for a path that cannot carry a board:
+
+```
+ Live session                                  [ Start ▸ ]  (disabled)
+ Can't reach the relay right now. Your board is fine; only
+ starting a session needs it.                  [ Try again ]
+```
+
+> Platform constraint: two browsers cannot open a direct connection
+> without first swapping offers through a third party, and WebRTC is the
+> only browser API for a direct connection.
+> Elsewhere: a native application can use any peer-to-peer transport and
+> any way of exchanging addresses. What survives is the shape: **the
+> introducer never holds the board, the session runs without it once
+> started, and solo work never needs it.**
+
+#### What is sent
+
+**The same operations the merge already understands**, and nothing else
+about the board:
+
+```
+ FIELD   { bucket, field, value, stamp: [ts, replicaId] }
+         title, body (see the text merge below for typing),
+         each key of render, tags
+ EDGE    { bucket, edge: { parent, counter, ts, replicaId, index } }
+         create · move · reorder · trash · restore · archive
+ TEXT    character inserts and deletes inside title or body,
+         while someone is typing (below)
+```
+
+A receiving peer applies each one with MERGE-FIELD or LATER-EDGE, exactly
+as if it had come inside a file. Those rules are already order-free and
+repeat-safe: an operation that arrives twice, or after a newer one, changes
+nothing. So the channel needs no ordering guarantee and no
+acknowledgement. **Live editing is the existing merge, run continuously.**
+The rejected alternative was a separate live protocol with its own
+ordering. It would be a second definition of "what the board is" that
+could disagree with the first.
+
+Edge counters behave better live than on exchange. A peer sees the other
+moves as they happen, so "one more than the highest counter seen" almost
+always outranks the move just made by someone else. Two moves rank by
+clock only when they are truly at the same moment.
+
+**A late joiner gets a full snapshot, then the stream.** The joiner asks
+any one peer for its whole board document, the same document a file
+would carry. The joiner buffers operations from the other peers until the
+snapshot is merged, then applies the buffer. Order does not matter, for the
+reason above. If the joiner already has this board (the same root uuid),
+the snapshot is merged into its copy by the normal rules. Anything that
+merge replaces raises the normal *what the merge replaced* notice,
+because those are edits the joiner did not see happen.
+
+**One tab per browser takes part, and peers are other browsers.** The tab
+that holds the board's lock (`navigator.locks`, above) is the browser's
+only peer. Other tabs and popped-out panels of that browser stay
+followers: they send intents to the writer as they do today, and the
+writer sends the resulting operations to the session. If the writer tab
+closes, the lock passes to another tab of the same browser. That tab
+announces that it now owns the board, then joins the session again,
+because a writer change is never silent.
+
+Two tabs of one browser cannot be two peers, because they share one
+`replicaId`. Two writers with one `replicaId` could make two different
+stamps that tie, and the tie-break by `replicaId` would then have
+nothing to break on. Keeping one writer per browser keeps "one replicaId,
+one writer" true, which every stamp rule above assumes.
+
+The session key is kept in this browser's view document for the board
+while the session is open, so a refresh rejoins without the link. It is
+removed when you leave. The view document is never shared (§8.1), so the
+key does not travel with a share link or a file.
+
+#### Presence
+
+Each peer sends what it is doing, live: its name, its colour, the buckets
+it has selected, the bucket and field it is editing, its caret and text
+selection inside that field, and the panel it is working in.
+
+```
+ ┌─ Review ─────────────────────────────── ●Dana ●Sam ─┐
+ │ All changes land through a pull re▌quest            │
+ │                                   └ Dana            │
+ │ ┃Sam is selecting this bucket                       │
+ └─────────────────────────────────────────────────────┘
+```
+
+**Presence is drawn from the same view state that the view document
+holds** (§8.1): selection, focus, the editing field and the panel. A peer
+sends a live slice of its own view state. A receiver holds other people's
+presence in memory only. Presence is **never saved**: it is not written to
+the board document or to the receiver's view document. It is **never
+merged**, because it is not board state. It is **never undone**: it is not
+in `board.<uuid>`, so the undo test in §9.6 already excludes it. This
+follows from the split in §8.1 and needs no exception.
+
+Presence is lossy by design. A lost presence update is replaced by the
+next one, so it is sent without a retry. A peer that stops sending fades
+out, then disappears.
+
+**A caret is placed by character id, not by offset.** An offset goes wrong
+as soon as someone types earlier in the field. A character id (below)
+keeps the caret in place while text around it changes.
+
+**Names and colours belong to people, not to the board.** You type your
+name once, and the workspace keeps it for every session. Each peer gets a
+colour from a separate presence palette, never from the board's palette,
+because a board colour carries a meaning (a palette key such as `reject`).
+A person in the colour of "rejected" would read as a statement about the
+bucket. Colour is never the only signal (§12): the name is always
+shown next to it.
+
+#### Text typed by two people at once in one field
+
+On exchange, a field is last-writer-wins by stamp. One person's words are
+discarded, and the merge says so. Live, that would discard someone's
+typing every few seconds while they watch, so **`title` and `body` get a
+character-level merge during a session**. Other fields stay
+last-writer-wins: a colour, a tag or a layout has no "both at once".
+
+```
+ CHAR    { id: [replicaId, counter], after: <char id | START>,
+           ch, deleted: false }
+
+ INSERT  new char with a fresh id, placed after its left neighbour
+         as the typist saw it
+ DELETE  set deleted: true. The char stays as a TOMBSTONE, so an
+         insert that names it as a neighbour still finds its place.
+ ORDER   chars with the same `after` are sorted by id, HIGHER
+         counter first, then the greater replicaId as bytes. Then
+         read the result depth-first from START.
+ counter one more than the highest counter seen in this field, the
+         same "outrank what you have seen" rule the edges use
+```
+
+**Text that existed before the session needs no metadata.** Its characters
+get ids that every peer derives in the same way, from the field's stamp
+and each character's position. Every peer holding the same field value
+with the same stamp derives the same ids without sending them. Only
+characters typed during the session carry metadata.
+
+**The stored JSON stays readable.** A save writes the field as a plain
+string, as it does today, with a new field stamp, so a file exported in
+the middle of a session merges normally elsewhere. The per-character data
+lives in memory for the session only. When the last person stops editing a
+field, or the session ends, its characters are compacted back to a plain
+string and the tombstones are dropped. Nothing about characters ever
+reaches `board.<uuid>`, a share link or a file. The rejected alternative
+was to store character metadata in the document. That would cost the
+readable export, which is the reason §6 rejects a CRDT library.
+
+**The size budget.** The text merge is in-house because only two fields
+need it, and it must cost little: a budget of 4 KB gzipped for the text
+merge, and 10 KB gzipped for the whole live layer, against a 65 KB
+application (§7.2). Memory per character typed in a session is not
+measured yet. Going over the budget is a signal to revisit the design, as
+in §7.2.
+
+The edge cases, each with what the person sees:
+
+```
+ SAME SPOT       Dana and Sam both type after "pull ".
+                 Both inserts name the same left neighbour; ORDER
+                 sorts them by id. Each person's next char names
+                 their OWN previous char as its neighbour, so each
+                 word stays whole: "pull <Dana's><Sam's>" or "pull
+                 <Sam's><Dana's>", never letters mixed together. Every
+                 peer shows the same one, because ORDER reads only ids.
+
+ DELETE UNDER    Dana deletes a sentence while Sam types inside it.
+ A TYPIST        Dana's chars become tombstones; Sam's new chars
+                 still find their neighbours among the tombstones.
+                 Result: the sentence is gone, and Sam's new words
+                 remain where it was. Nobody's NEW work is lost.
+
+ OFFLINE AND     Sam's network drops; Sam keeps typing.
+ BACK            Sam's chars wait in memory. On reconnect, Sam's
+                 browser sends them, and the other peers send what
+                 they typed meanwhile. Both sides merge by the same
+                 rules, and the field converges with both texts.
+                 If Sam refreshed while offline, the char data is
+                 gone and only the plain string is left. The field
+                 then merges by stamp, as on exchange: one version
+                 wins, and the what-the-merge-replaced notice
+                 offers the other back with [ Restore ].
+```
+
+The last case is the honest limit of the text merge. Character merge needs
+both sides' character data, and that data is deliberately never saved. The
+fallback is the exchange merge, which loses one version but never in
+silence.
+
+#### Undo with several people
+
+Undo in §9.6 assumes one author. With several people, undo must never
+remove someone else's work. The rules:
+
+```
+ OWN STACK     each person's stack holds only that person's own
+               gestures. Others' edits never enter it.
+ REVERT        undo writes the old value back as a NEW edit with a
+               fresh stamp. It is an ordinary operation and is sent
+               to everyone. History is never rewound.
+ STILL YOURS?  a field is reverted only if it still holds the value
+               this person wrote. Otherwise it is SKIPPED, and the
+               person is told who changed it.
+ MOVES         a move is undone by a new move back, with a counter
+               higher than any seen, and only if the bucket's edge is
+               still the one this person wrote. Otherwise skipped.
+ REDO          the same rules: it applies only where the value still
+               equals what the undo wrote.
+ VIEW FIRST    undo first moves your view to what it reverts (§9.6),
+               then applies it.
+```
+
+```
+ ┌──────────────────────────────────────────────────────────┐
+ │ Undid colour on Review. Title not undone: Dana changed   │
+ │ it after you.                               [ show it ]  │
+ └──────────────────────────────────────────────────────────┘
+```
+
+**The test is the value, not the time.** "Is this still what I wrote"
+can be answered from the current board alone. "Did anybody touch it since"
+would need a history that the design keeps out on purpose. An entry that
+touches several fields reverts the ones that are still yours and names the
+ones it skipped, so a partial undo is never presented as a whole one.
+
+The rejected alternative was one shared stack for the whole session. Then
+Ctrl+Z would undo whatever the last person did. On a shared board, that
+is someone else's edit, made somewhere you are not looking.
+
+**Text undo works on your own characters only.** A text entry is pushed on
+blur, as today, and records the characters you inserted and deleted in
+that sitting. Undo deletes your inserted characters that still exist, and
+puts back the characters you deleted as new inserts in the same place.
+Other people's characters in between are untouched. A revive of a
+tombstone was rejected: if two people deleted the same word, one person's
+undo must not cancel the other person's delete.
+
+**Emptying Trash by any peer empties the matching part of every stack.** It
+removes buckets on every copy. On each peer, entries that name those
+buckets are dropped, and their owner is told once. This is the rule in
+§9.6, applied to several stacks.
+
+#### Conflicts people can see
+
+Live, most conflicts are visible as they happen, so the merge notice is
+not raised for each operation. It is raised only for what a person could
+not have seen: the snapshot merge on joining, and the merge after
+reconnecting. What is left are the cases where a person's own action is
+overruled while they watch:
+
+```
+ TWO MOVES OF    The higher counter wins (LATER-EDGE). The loser
+ ONE BUCKET      sees the bucket move to the winner's place, and a
+                 toast says "Sam moved Review to Rejected just after
+                 you  [ Move it back ]". Moving it back is a new move
+                 with a higher counter, so it is sent like any other.
+
+ TRASH UNDER     Dana moves a bucket to Trash while Sam edits inside
+ AN EDITOR       it. The trash is a move (an edge); Sam's edit is a
+                 field. They merge independently, so Sam's edit lands
+                 in the bucket in Trash. Sam's open field stays open
+                 and a bar says "Dana moved this to Trash. Your edits
+                 are kept there. [ Restore it ]".
+
+ A CYCLE         Dana moves A into B while Sam moves B into A. Each
+                 move was legal where it was made. The render-time
+                 rule above suppresses the newer edge, so no bucket
+                 becomes unreachable. The person whose move was
+                 suppressed is told, as for two moves of one bucket.
+```
+
+The toast and the bar follow the surface rule in §9.10. A toast is for
+something that happened and may need undoing; a bar is for a condition
+that is still true, such as editing a bucket that is now in Trash.
+
+#### Security
+
+**Only people with the link can join.** The link carries the session key in
+the URL fragment:
+
+```
+ https://…/#live=<room>.<key>
+                 └─ never sent to any server: a browser does not
+                    send the fragment with a request
+```
+
+The relay sees only the room name, and the room name is a one-way hash of
+the key, so the relay cannot work back to the key. Each connection offer is
+encrypted and signed with the key before it reaches the relay. The offer
+contains the fingerprint that WebRTC uses to encrypt the channel, so
+sealing the offer means the relay cannot put itself in the middle. The
+channel that results is encrypted end to end between holders of the link.
+The rejected alternative was unsealed offers with the board encrypted a
+second time on the channel. That protects the board but leaves the relay
+able to impersonate a peer.
+
+**Anyone with the link can edit.** The link is the permission, as a share
+link is today. Forwarding it gives edit access, and there is no way yet to
+take that back from one person, except to end the session and start a new
+one with a new link. Names are typed by each person and are not checked.
+
+#### Open questions
+
+- **Read-only links.** Whether a session can hand out a link that lets a
+  person watch without editing, and how a peer enforces it when every peer
+  holds a full copy.
+- **Taking access back** from one person without ending the session for
+  everyone.
+- **Networks where a direct connection fails.** A TURN relay would carry
+  the encrypted channel through a server. The server could not read it,
+  but it would still carry the board. Whether that is acceptable under §6
+  is not decided.
+- **Group size.** The full mesh is not measured: at how many people does
+  it slow down, and what replaces it then.
+- **Memory per character** typed in a session, before the 4 KB budget is
+  tested against real typing.
+- **Who runs the relay,** and how a team can point the page at its own.
+- **Agents in a session.** Whether an agent driving `window.BT` in its own
+  browser joins as a peer with its own presence.
 
 ---
 
@@ -3773,6 +4215,8 @@ path a live drag uses, so an agent can aim before it acts.
   every mutation and is unmeasured at 500 buckets with autosave running.
 - **Merge metadata overhead**, which must be measured before the format
   ships, because it lands directly on the share-link budget.
+- **Live co-editing** has its own open questions, listed at the end of
+  its section in §10.
 
 ---
 
