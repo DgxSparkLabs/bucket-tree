@@ -61,7 +61,7 @@ observable rather than to a feeling.
 | - | --------- | ------------ |
 | 1 | **Low mental load.** Each audience works in its own interface directly: a person never reads JSON to understand shape, an agent never parses a rendering to understand structure. | any task that forces either audience through the other's representation |
 | 2 | **Reader comprehension.** Someone opens a board you exported and understands its structure without you explaining it. | they ask what a colour means and the artifact carries no legend |
-| 3 | **Round-trip integrity.** Export, edit elsewhere, re-import: no loss, no duplicate ids, no orphaned references, no silently dropped fields. | an automated test. It fails today: `shape()` keeps four fields and discards the rest |
+| 3 | **Round-trip integrity.** Export, edit elsewhere, re-import: no loss, no duplicate ids, no orphaned references, no silently dropped fields. | an automated test that round-trips every declared field |
 | 4 | **Agent drivability, concurrently.** An agent with no documentation drives the page from `BT.help()` alone, and several people or agents drive it at once without losing each other's work. | give a blind agent a task and count its questions; run two writers and diff the result |
 | 5 | **Zero setup.** URL to first bucket: no account, no install, no build. | anything that adds a step |
 | 6 | **Durability.** No data-loss event in real use. | one loss is a failure |
@@ -149,7 +149,7 @@ obsolescence.
   when a live session starts (§10, *Live co-editing*). It passes connection
   offers, sealed so it cannot read them, and nothing else. The board
   travels browser to browser, encrypted end to end. Without the relay the
-  product works exactly as today; only starting or joining a live session
+  product works fully; only starting or joining a live session
   needs it.
 - **A GitHub token.** Rejected on setup cost, not on leak risk. A user
   will do a few manual steps every time rather than one painful setup
@@ -179,7 +179,7 @@ obsolescence.
 
 ### 7.0 · Reading this on another platform
 
-The reference implementation is a web page. The design is not. Someone
+The first target platform is a web page. The design is not tied to it. Someone
 building this in Rust and GTK, or in Swift, should be able to work from
 this document without inheriting assumptions they cannot honour — and
 without having to guess which requirements were the product and which
@@ -208,8 +208,8 @@ is a platform habit, and belongs in the first tier.
 Two consequences worth stating plainly. Numbers like `24px`, `640px` and
 five pixels of drag threshold are UI dimensions, not platform leakage —
 they survive a port unchanged, in whatever unit that platform measures
-in. And **provenance is not requirement**: why a requirement exists,
-including the defects that motivated it, lives in the appendix, which an
+in. And **provenance is not requirement**: why a requirement exists
+lives in the appendix, which an
 implementor may ignore entirely.
 
 **Section 7 is platform-bound in its entirety.**
@@ -295,8 +295,7 @@ Re-run when a platform is added, or when a host changes.
 ### 7.4 · Board size
 
 **500 buckets is the current expectation, not a limit.** It is the size
-at which the tool should stay comfortable given a renderer that rebuilds
-via `innerHTML` on every mutation.
+at which the tool must stay comfortable.
 
 No cap is enforced and none is planned. If real use needs substantially
 more and the tool becomes slow, that is a signal to change the
@@ -634,10 +633,10 @@ with reality; a query cannot, because it is reality. The snapshot on
 copy is what keeps a clipboard behaving like a clipboard: what you
 pasted is what you copied, not what the original has since become.
 
-Without this, cut is a data-loss path. The old implementation held the
-subtree as JSON in a variable and deleted it from the document; once
-autosave ships, the deletion becomes durable within half a second, and a
-refresh takes both the undo stack and the variable with it.
+Without this, cut is a data-loss path. A cut that held the subtree only
+in memory and deleted it from the document would lose it on refresh:
+autosave makes the deletion durable within half a second, and a refresh
+clears memory and the undo stack.
 
 ### 8.6 · The field schema
 
@@ -645,12 +644,9 @@ One declared allowlist governs serialisation. Adding a field is one
 edit, and a field absent from the list is a **validation error**, not a
 silent deletion.
 
-This exists because the current `shape()` builds a node from `id`,
-`title`, `body` and `children` only, and `shapeRender()` keeps `layout`
-and nothing else. Every field this document defines — `text`, `color`,
-`tintSubtree`, `trashedFrom`, `tags`, `meta` — would be deleted on the
-next export-and-reimport, with `validate()` reporting success
-afterwards.
+Every field this document defines — `text`, `color`, `tintSubtree`,
+`trashedFrom`, `tags`, `meta` — survives an export and re-import, and
+validation never reports success on a document that lost a field.
 
 **`update()`'s render patch is a merge, not a replacement.**
 
@@ -1089,7 +1085,7 @@ beneath it, and the filter is the thing that changes what that tree
 shows. Splitting them would let a user put the key on one side of the
 screen and the thing it explains on the other. Should they ever need to
 separate, the legend becomes a fourth panel kind and this section is
-where that is recorded — but it is one panel today, deliberately.
+where that is recorded — but it is one panel, deliberately.
 
 **Two Outline panels are legal and each keeps its own scroll, its own
 collapse set and its own rail states.** They share the legend's counts
@@ -1299,17 +1295,12 @@ short enough not to overflow shows no control at all.
 
 #### Escape, and the layers it resolves against
 
-A modal cannot currently be closed with Escape at all. The global key
-handler returns early for any editable target, and opening a modal
-focuses its textarea, so the key never reaches a handler that could
-close it — the only routes out are the close button, the cancel button
-and a click on the backdrop.
-
 **Escape closes the modal from anywhere inside it, including the
 textarea, discarding unsaved content without confirmation.** A modal is
 a transient surface whose content is either pasted or generated, so
 there is nothing to protect. This applies to every mode the modal
-serves: export, wipe, load state, and add from JSON.
+serves: export, wipe, load state, and add from JSON. Focus inside an
+editable field does not stop Escape from reaching the modal.
 
 That makes Escape ambiguous, because the product has several things it
 could reasonably mean. **Escape resolves against the topmost layer
@@ -1440,7 +1431,7 @@ doing nothing.
 Panning starts on the middle button anywhere, or the left button on
 empty background, never on a card. "Reset view" means zoom 1 at pan
 24,24 — the boot defaults — not the origin. "Fit" insets by 48px and
-returns early when the canvas measures zero.
+does nothing when the canvas measures zero.
 
 **Panning never changes the selection.**
 
@@ -1536,18 +1527,17 @@ A focus that names a bucket in a **different root** from the panel's own
 is legal and is how the Trash case above renders: the panel binds to the
 root its focus lives in.
 
-This rule cannot be reviewed by reading code. Pointer capture on the
-viewport makes the target of the synthesised click ambiguous between the
-canvas and the viewport, so whether the selection currently survives a
-pan is not answerable from the source and is not answerable in a DOM
-emulator either. It is one assertion in a real browser.
+This rule is verified by one assertion in a real browser. Pointer
+capture on the viewport makes the target of the synthesised click
+ambiguous between the canvas and the viewport, so a DOM emulator cannot
+check it.
 
 > Platform constraint: pointer capture retargets the click synthesised
 > at the end of a drag, so the event's target does not identify what was
 > pressed.
 > Elsewhere: the rule above still holds and is still worth one test; the
-> paragraph explaining why it cannot be read off the source disappears
-> on any platform that reports press and release against the same node.
+> reason it needs a real browser disappears on any platform that reports
+> press and release against the same node.
 
 **Dragging.** A drag begins only from the card header, on the left
 button, and is suppressed when the press lands on a button, the id chip
@@ -4052,7 +4042,7 @@ whatever the joiner edited alone; they merge it by the same rules.
 **One tab per browser takes part, and peers are other browsers.** The tab
 that holds the board's lock (`navigator.locks`, above) is the browser's
 only peer. Other tabs and popped-out panels of that browser stay
-followers: they send intents to the writer as they do today, and the
+followers: they send intents to the writer, as outside a session, and the
 writer sends the resulting operations to the session. If the writer tab
 closes, the lock passes to another tab of the same browser. That tab
 announces that it now owns the board, then joins the session again,
@@ -4156,7 +4146,7 @@ with the same stamp derives the same ids without sending them. Only
 characters typed during the session carry metadata.
 
 **The stored JSON stays readable.** A save writes the field as a plain
-string, as it does today, so a file exported in the middle of a session
+string, as outside a session, so a file exported in the middle of a session
 merges normally elsewhere. The stamp it writes is **the same on every
 peer**: `[ts, replicaId]` of the LATER of all the field's character
 operations. Two peers that have applied the same operations therefore hold
@@ -4264,7 +4254,7 @@ Ctrl+Z would undo whatever the last person did. On a shared board, that
 is someone else's edit, made somewhere you are not looking.
 
 **Text undo works on your own characters only.** A text entry is pushed on
-blur, as today, and records the characters you inserted and deleted in
+blur, as outside a session, and records the characters you inserted and deleted in
 that sitting. Undo deletes your inserted characters that still exist, and
 puts back the characters you deleted as new inserts in the same place.
 Other people's characters in between are untouched. A revive of a
@@ -4345,7 +4335,7 @@ second time on the channel. That protects the board but leaves the relay
 able to impersonate a peer.
 
 **Anyone with the link can edit.** The link is the permission, as a share
-link is today. Forwarding it gives edit access, and there is no way yet to
+link is. Forwarding it gives edit access, and there is no way yet to
 take that back from one person, except to end the session and start a new
 one with a new link. Names are typed by each person and are not checked.
 
@@ -4418,10 +4408,10 @@ deep copy.
  TEST SEAM  saveNow() · settleRaster()
 ```
 
-**Argument validation throws rather than degrading.** `setLayout` and
-`sortChildren` already reject unknown values, so a zoom call that
-silently produces a broken transform from a non-numeric argument is the
-outlier, not the norm.
+**Argument validation throws rather than degrading.** Every call that
+takes a value, `setLayout`, `sortChildren` and the zoom calls included,
+throws on an unknown or non-numeric argument instead of producing a
+broken result.
 
 `create` with `parentId` **absent** targets the current selection, or
 the primary root when nothing is selected; with `parentId` **present**
@@ -4490,8 +4480,8 @@ path a live drag uses, so an agent can aim before it acts.
   card depends on hover, which has no touch equivalent.
 - **Internationalisation.**
 - **The merge conflict surface** beyond showing what was discarded.
-- **Render cost at scale.** The renderer rebuilds through `innerHTML` on
-  every mutation and is unmeasured at 500 buckets with autosave running.
+- **Render cost at scale.** Unmeasured at 500 buckets with autosave
+  running.
 - **Merge metadata overhead**, which must be measured before the format
   ships, because it lands directly on the share-link budget.
 - **Live co-editing** has its own open questions, listed at the end of
@@ -4502,44 +4492,11 @@ path a live drag uses, so an agent can aim before it acts.
 ## Appendix A · Provenance
 
 **An implementor may ignore this appendix entirely.** Nothing in it is a
-requirement. It records why certain requirements exist, in the form of
-the defects that produced them, against the reference implementation
-only. It is kept because a requirement whose reason is lost is a
-requirement someone eventually optimises away.
+requirement. It records the design reasons behind certain requirements.
+It is kept because a requirement whose reason is lost is a requirement
+someone eventually optimises away.
 
-Every reference here is to the reference web implementation. On any
-other platform the file and line numbers mean nothing and the failures
-they describe may not be reachable at all.
-
-### A.1 · The defect that started the project
-
-A control hid the affordance that undid it.
-
-```
- ① a long body      ┌────────────────────┐
-                    │ three lines of te… │
-                    │ more               │ ← shown only while
-                    └────────────────────┘   the clamp is active
- ② click "more"     ┌────────────────────┐
-                    │ all of it, however │
-                    │ long it runs …     │
-                    └────────────────────┘ ← "less" IS GONE:
- ③ no way back.                              expanding removed
-                                             the very state the
-                                             control tested for
-```
-
-`app.js:663` removed the `clamped` class from any node carrying the
-expanded marker, and the control rendered only while `clamped` was
-present. So expanding deleted the condition that drew the control, and
-the expanded state became unreachable in reverse.
-
-This produced the general rule in *Principles* — **any state that hides
-UI must keep its own way back** — which now also governs the density
-lens, the collapsed-panel rail and the close toast. Those three are
-requirements. This paragraph is not.
-
-### A.2 · Why an emulated renderer was rejected
+### A.1 · Why an emulated renderer was rejected
 
 Measured against jsdom 30.0.1, and the reason the testing tiers are
 shaped as they are.
@@ -4551,32 +4508,32 @@ shaped as they are.
  clientHeight              0        no layout engine
 ```
 
-With both measurements zero, `clampPass()` evaluates `scrollHeight >
-clientHeight + 1` as `0 > 1` — always false. The clamp class is
-therefore never applied under emulation, so the defect in A.1 is
-**structurally invisible** to the suite written to protect against it.
-The assertion runs, passes, and proves nothing.
+With both measurements zero, the clamp check `scrollHeight >
+clientHeight + 1` evaluates as `0 > 1` — always false. The clamp is
+therefore never applied under emulation, so a test of the clamp control
+is **structurally invisible** to the suite written to protect it. The
+assertion runs, passes, and proves nothing.
 
-`fitView()` fails the same way from the other direction: it returns
-early when the canvas measures zero, so the early return is the only
-branch a test can reach. And two pages in one context cannot be
-expressed at all, so nothing about concurrent editing is testable.
+Fit fails the same way from the other direction: it does nothing when
+the canvas measures zero, so that is the only branch a test can reach.
+And two pages in one context cannot be expressed at all, so nothing
+about concurrent editing is testable.
 
 The general lesson, which is a requirement and lives in *Testing*: a
 test that cannot come out differently is not a test. This appendix is
 the evidence for it.
 
-### A.3 · Behaviours whose reason is a stylesheet
+### A.2 · Behaviours whose reason is a stylesheet
 
-- **Child combinators for card-scoped rules** — `app.css:97` and
-  neighbours. Buckets nest, so a descendant selector reaches into every
-  card inside a card. The requirement is the four acceptance statements
-  in *The card*; this is why they are stated at all.
+- **Child combinators for card-scoped rules.** Buckets nest, so a
+  descendant selector reaches into every card inside a card. The
+  requirement is the four acceptance statements in *The card*; this is
+  why they are stated at all.
 - **The drop indicator's form** — a 3px accent bar inserted into the
-  real container, plus a dashed accent border on that container.
-  `app.js:875-882`, `app.css:57,109-111`. The requirement is that a
-  drop's landing place is shown before release; the thickness is not.
-- **The canvas gutter** — the 64px padding at `app.css` is functional.
-  The canvas is shrink-to-fit, so without it a full board offers no
-  background to drop onto and a card can never return to the top level.
-  The requirement is the reachability, not the number.
+  real container, plus a dashed accent border on that container. The
+  requirement is that a drop's landing place is shown before release;
+  the thickness is not.
+- **The canvas gutter** — the 64px padding is functional. The canvas is
+  shrink-to-fit, so without it a full board offers no background to drop
+  onto and a card can never return to the top level. The requirement is
+  the reachability, not the number.
