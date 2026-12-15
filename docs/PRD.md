@@ -320,7 +320,13 @@ The application's contract is with a browser, so it is tested in one.
  BEHAVIOUR  a real headless browser. Layout, the text clamp, drag,
             hover, quota, two pages in one context, screenshots, and
             two browser contexts in one live session over a local
-            relay.
+            relay. Delivery: no receipt message is ever sent and no
+            operation is sent twice on one link while it stays up; a
+            peer away for 40 s, or for 6 min, gets exactly the
+            operations after its "I have" list and no more; with the
+            link between A and B cut, B's edits reach A through C;
+            two boards that differ re-sync at the next compare (2 s
+            while editing, 10 s idle).
 ```
 
 **An emulated renderer is not an acceptable substitute for the top two
@@ -4072,11 +4078,72 @@ DELETE by adding the ids to `deleted` and dropping those buckets
 (*Deleted ids win over everything*, above), exactly as if it had come inside a
 file. Those rules are already order-free and
 repeat-safe: an operation that arrives twice, or after a newer one, changes
-nothing. So the channel needs no ordering guarantee and no
-acknowledgement. **Live editing is the existing merge, run continuously.**
-The rejected alternative was a separate live protocol with its own
-ordering. It would be a second definition of "what the board is" that
-could disagree with the first.
+nothing. The result never depends on the order of arrival. But every
+operation must arrive, so the channel follows these delivery rules:
+
+```
+ DELIVERY
+ 1 SENT ONCE. Data channels are opened reliable and ordered. Each
+   operation is sent once to every peer this browser is linked to,
+   and carries [replicaId, epoch, seq]. There are no
+   per-operation receipts and no re-send timer: while a channel is
+   up, the channel itself re-sends what a bad network loses.
+   epoch is 16 random bytes, new each time this browser joins or
+   rejoins the session, a refresh and a writer handover included.
+   seq counts up by one per operation sent in that epoch, from 1.
+   A sender is the pair (replicaId, epoch).
+ 2 FORWARD ON GAP. A peer forwards an operation to a neighbour only
+   when a compare (rule 3) shows that the neighbour lacks it. So one
+   failed pair link does not cut a peer off, and an operation is not
+   sent again to a neighbour that already has it. Repeats are
+   harmless.
+ 3 COMPARE. Per link, the two browsers swap their "I have" lists
+   (rule 5) and a short fingerprint of the board: every 2 s while
+   anyone in the session is editing, and every 10 s when nobody is.
+   "Anyone is editing" means that this browser has made or received
+   an operation in the last 10 s. A gap between the lists is filled
+   by rule 5. If the lists agree and the fingerprints differ, the two
+   browsers swap their whole board documents and merge them by the
+   merge in this section, as for a file.
+ 4 RECONNECT. When a pair link opens or comes back, and on a join, a
+   refresh and a writer change, the two browsers first swap "I have"
+   lists (rule 5), and only then send live operations on it.
+ 5 SESSION LOG AND "I HAVE". Each browser keeps a session log: every
+   operation it has made or received since it joined, indexed by
+   (replicaId, epoch, seq). It keeps the log until it leaves the
+   session. An "I have" list holds, per sender, the highest seq the
+   browser holds with no gap before it. Given the other side's list,
+   a browser sends exactly the operations after those seqs, from its
+   log, and nothing else. If its log does not go back far enough, as
+   for a browser that joined later and holds only a snapshot of what
+   came before, it sends the whole board instead and the two merge it
+   (rule 3).
+```
+
+**Where these rules come from.** The "I have" swap on connecting is the
+sync handshake of Yjs, where each side sends a state vector and gets back
+what it lacks
+([Yjs sync protocol](https://github.com/yjs/y-protocols/blob/master/PROTOCOL.md);
+[Yjs internals](https://github.com/yjs/yjs/blob/main/INTERNALS.md)), as in
+the browser mesh [y-webrtc](https://github.com/yjs/y-webrtc), which sends
+every update once over the data channel and uses no receipt. The
+periodic compare is the repair that Demers and others call anti-entropy:
+direct delivery first, and two peers comparing what they hold as the
+backup ([Demers et al., 1987, *Epidemic Algorithms for Replicated
+Database Maintenance*](https://ftp.mirrorservice.org/sites/www.bitsavers.org/pdf/xerox/parc/techReports/CSL-89-1_Epidemic_Algorithms_for_Replicated_Database_Maintenance.pdf)).
+The fingerprint is the end-to-end check: it finds a fault that no
+delivery layer can see.
+
+**Live editing is the existing merge, run continuously**, under a
+delivery layer whose only job is that every operation arrives. One
+rejected alternative was a separate live protocol with its own ordering.
+It would be a second definition of "what the board is" that could
+disagree with the first. The second trusted the channel with no repair:
+one lost operation or one failed pair link in the mesh left two peers
+different for the rest of the session, with nothing to detect it. The
+third was a receipt for every operation with a re-send after 2 s. Over a
+channel that already re-sends, it only added duplicates, and it could not
+say what to send after a break; the "I have" lists do.
 
 Edge counters behave better live than on exchange. A peer sees the other
 moves as they happen, so "one more than the highest counter seen" almost
@@ -4094,6 +4161,9 @@ them, a buffered TEXT operation names a character id that the joiner's
 plain string does not have, and it could not be placed. The joiner
 buffers operations from the other peers until the snapshot is merged,
 then applies the buffer. Order does not matter, for the reason above.
+**The snapshot carries the sender's "I have" list**, so the joiner knows
+which operations the snapshot already holds and asks only for those after
+it. A first join is a reconnect with an empty list.
 
 **A joiner who already has this board is asked first** (the same root
 uuid). The dialog is the three-option one a share link uses for a board
@@ -4421,6 +4491,9 @@ one with a new link. Names are typed by each person and are not checked.
   is not decided.
 - **Group size.** The full mesh is not measured: at how many people does
   it slow down, and what replaces it then.
+- **How long "editing" lasts.** The compare runs every 2 s until 10 s
+  after the last operation, then every 10 s. The 10 s is a proposal; it
+  is not measured against real sessions.
 - **Memory per character** typed in a session, before the 4 KB budget is
   tested against real typing.
 - **Who runs the relay,** and how a team can point the page at its own.
